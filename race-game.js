@@ -85,7 +85,7 @@ const ITEM_NAMES = {
   gas: { icon: "☁️", en: "Gas cloud", he: "עֲנַן גַּז", tipEn: "☁️ Gas! Tap the button: the sleds close behind you will hardly see a thing", tipHe: "☁️ עֲנַן גַּז!" },
   anona: { icon: "🍈", en: "Anona: speed boost", he: "אֲנוֹנָה", tipEn: "🍈 An anona! Tap the button for a burst of speed", tipHe: "🍈 אֲנוֹנָה! מְהִירוּת!" },
   orange: { icon: "🍊", en: "Orange: super burst", he: "תַּפּוּז", tipEn: "🍊 An orange! Tap the button for a very fast, very short burst", tipHe: "🍊 תַּפּוּז! מְהִירוּת עֲנָקִית!" },
-  penguin: { icon: "🐧", en: "Penguin", he: "פִּינְגְּוִין", tipEn: "🐧 A penguin! Tap the button: it slides after the sled in front of you and drags it off the path", tipHe: "🐧 פִּינְגְּוִין!" },
+  penguin: { icon: "🐧", en: "Penguin", he: "פִּינְגְּוִין", tipEn: "🐧 A penguin! Tap the button: it slides all the way to the sled in FIRST place and drags it off the path", tipHe: "🐧 פִּינְגְּוִין!" },
   rimon: { icon: "💣", en: "Throw rimon", he: "לִזְרֹק רִמּוֹן", tipEn: "💣 A rimon! Big button = throw it ahead. Small button = drop it behind you", tipHe: "💣 רִמּוֹן!" },
 };
 const raceWinnerEl = document.getElementById("winner");

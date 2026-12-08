@@ -438,7 +438,7 @@ const RACE = {
   // Gifts: a RIGHT answer at a gate also puts a gift in your hands: a banana peel (dropped behind you), a mango
   // (thrown ahead; it steers itself toward the sled in front), a rimon, a pomegranate grenade (thrown ahead OR
   // dropped behind), or GAS (a thick cloud pours out behind you: the sleds close behind can hardly see).
-  // …or a PENGUIN (it slides on its belly all the way to the sled just in front of you and drags it off the path).
+  // …or a PENGUIN (it slides on its belly all the way to the sled in FIRST place and drags it off the path).
   giftsInFront: { banana: 0.3, gas: 0.3, rimon: 0.2, mango: 0.05, anona: 0.15, orange: 0.15, penguin: 0 }, // what you get when you are in first place (nobody ahead to throw at)…
   giftsBehind: { banana: 0.1, gas: 0.1, rimon: 0.25, mango: 0.3, anona: 0.25, orange: 0.2, penguin: 0.2 }, // …and when somebody is ahead of you
   anonaSpeed: 1.45,       // an ANONA (a cherimoya: sweet and full of energy) is a speed boost: top speed goes up to 145%…
@@ -465,7 +465,7 @@ const RACE = {
   itemSafeTime: 2.5,      // after being hit, nothing can hit you again for this many seconds
   mangoSpeed: 3000,       // a thrown mango flies this much faster than the sled that threw it
   mangoRange: 32000,      // …and this far before it lands and splats (was 18000). A mango that misses its sled keeps flying, so it can still hit one further on
-  // The PENGUIN: it slides on its belly down the path after the sled just in front of the one that let it go
+  // The PENGUIN: it slides on its belly down the path after the sled in FIRST place (not the one that let it go)
   // (whoever that is, however far ahead), catches it, and drags it sideways off the path.
   penguinSpeed: 3300,     // it slides this much faster than the sled it is chasing
   penguinHome: 4,         // it steers toward that sled this fast (road widths per second): it hardly ever misses
@@ -660,7 +660,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-08d";
+const GAME_VERSION = "2026-12-08e";
 
 // ---------- Helpers ----------
 

@@ -1,7 +1,8 @@
 # Next session
 
 ## Where we stopped (2026-12-08)
-- Live version: **v 2026-12-08d**. Everything is uploaded; the project folder matches the repo.
+- Live version: **v 2026-12-08e**. Everything is uploaded; the project folder matches the repo.
+- **12-08e:** the penguin always goes for whoever is in first place right now.
 - **12-08d:** turning further has no wait and no jerk; a penguin drags the LEADER much further (3.5 s); after a penguin drag there is no "back to the path" button: ride back yourself.
 - **12-08c:** while anyone carries a flag, CTF bots only shop if they have no weapons.
 - **12-08b:** deep snow off the path: 70% for 5 s, then 85%. Capture the Flag bots answer 1.6× slower and shop at quiet moments (flag just home, a teammate already chasing or fighting).

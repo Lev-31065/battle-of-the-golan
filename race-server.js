@@ -171,7 +171,7 @@ function raceUpdate(dt) {
 //   a rimon (a pomegranate grenade): THROWN ahead, it flies in an arc and blows up where it lands;
 //     DROPPED behind, it waits on the path and blows up when a sled comes close. The explosion is
 //     wide, so it can catch several sleds at once.
-//   a penguin: slides on its belly down the path after the sled just in front (however far ahead),
+//   a penguin: slides on its belly down the path after the sled in FIRST place (however far ahead),
 //     catches it and drags it sideways off the path.
 // The phone says "I got gate 5 right" and "I'm using it"; the referee decides the rest:
 // which gift it is, where the peels lie, where the mangoes fly, and who gets hit.
@@ -222,10 +222,11 @@ function raceUseItem(p, how) {
   } else if (kind === "mango") {
     race.things.push({ id: race.nextThing++, kind, x: p.x, y: p.y + RACE.sledLength + 100, speed: Math.max(p.speed, 2500) + RACE.mangoSpeed, owner: p.id, endY: p.y + RACE.mangoRange });
   } else if (kind === "penguin") {
-    // A penguin: it picks the sled just in front of me (the nearest one ahead that hasn't finished) and goes after it.
+    // A penguin: it goes after the sled in FIRST place (the one furthest down the path that hasn't
+    // finished), however far ahead it is. (Daniel 2026-12-08.) If I am in first place, nobody.
     let target = null;
     for (const q of Object.values(server.players)) {
-      if (q !== p && !q.finished && q.y > p.y && (!target || q.y < target.y)) target = q;
+      if (q !== p && !q.finished && q.y > p.y && (!target || q.y > target.y)) target = q;
     }
     race.things.push({ id: race.nextThing++, kind, x: p.x, y: p.y + RACE.sledLength, speed: Math.max(p.speed, 2500) + RACE.penguinSpeed, owner: p.id, target: target ? target.id : null, from: server.time, until: server.time + RACE.penguinLife });
   } else if (how === "drop") {
@@ -295,6 +296,16 @@ function raceUpdateThings(dt) {
 // when it catches it, it holds on and drags it sideways for RACE.penguinDrag seconds.
 // Returns false when it is gone.
 function racePenguin(thing, dt) {
+  if (!thing.drag) {
+    // It always goes for whoever is in FIRST place RIGHT NOW (the lead can change while it slides).
+    // (Never its own owner: if the owner takes the lead, it goes for the best of the others. It
+    // never turns back for a sled behind it: with nobody ahead it just slides off.)
+    let leader = null;
+    for (const q of Object.values(server.players)) {
+      if (q.id !== thing.owner && !q.finished && q.y > thing.y - RACE.sledLength * 2 && (!leader || q.y > leader.y)) leader = q;
+    }
+    thing.target = leader ? leader.id : null;
+  }
   const target = server.players[thing.target];
   if (thing.drag) {
     // Dragging: it stays beside the sled it caught (the phones draw it there), then lets go and is gone.
