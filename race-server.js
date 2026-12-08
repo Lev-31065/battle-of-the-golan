@@ -65,6 +65,9 @@ function raceResetSled(p) {
   p.gasUntil = LONG_AGO;    // gas pours out behind it until then (every phone sees this)
   p.orangeUntil = LONG_AGO; // (bots) an orange: a huge burst of speed until then
   p.anonaUntil = LONG_AGO;  // (bots) an anona speeds it up until then
+  p.dragCount = 0;          // goes up by 1 every time a penguin catches it (that is how the phone notices)…
+  p.dragDir = 1;            // …and which way the penguin drags it (-1 = left, 1 = right)
+  p.dragUntil = LONG_AGO;   // (bots) a penguin drags it until then
 }
 
 // The host tapped Start: line everyone up behind the start line, RACE.gridRow sleds per row
@@ -168,6 +171,8 @@ function raceUpdate(dt) {
 //   a rimon (a pomegranate grenade): THROWN ahead, it flies in an arc and blows up where it lands;
 //     DROPPED behind, it waits on the path and blows up when a sled comes close. The explosion is
 //     wide, so it can catch several sleds at once.
+//   a penguin: slides on its belly down the path after the sled just in front (however far ahead),
+//     catches it and drags it sideways off the path.
 // The phone says "I got gate 5 right" and "I'm using it"; the referee decides the rest:
 // which gift it is, where the peels lie, where the mangoes fly, and who gets hit.
 
@@ -216,6 +221,13 @@ function raceUseItem(p, how) {
     race.things.push({ id: race.nextThing++, kind, x: p.x, y: p.y - 350, speed: 0, owner: p.id, ownerSafeUntil: server.time + 1, until: server.time + RACE.bananaLife });
   } else if (kind === "mango") {
     race.things.push({ id: race.nextThing++, kind, x: p.x, y: p.y + RACE.sledLength + 100, speed: Math.max(p.speed, 2500) + RACE.mangoSpeed, owner: p.id, endY: p.y + RACE.mangoRange });
+  } else if (kind === "penguin") {
+    // A penguin: it picks the sled just in front of me (the nearest one ahead that hasn't finished) and goes after it.
+    let target = null;
+    for (const q of Object.values(server.players)) {
+      if (q !== p && !q.finished && q.y > p.y && (!target || q.y < target.y)) target = q;
+    }
+    race.things.push({ id: race.nextThing++, kind, x: p.x, y: p.y + RACE.sledLength, speed: Math.max(p.speed, 2500) + RACE.penguinSpeed, owner: p.id, target: target ? target.id : null, from: server.time, until: server.time + RACE.penguinLife });
   } else if (how === "drop") {
     // A rimon left lying behind the sled, waiting. (Its owner is safe from it for a moment.)
     race.things.push({ id: race.nextThing++, kind, x: p.x, y: p.y - 350, speed: 0, air: 0, owner: p.id, ownerSafeUntil: server.time + 1.5, until: server.time + RACE.rimonLife });
@@ -232,6 +244,7 @@ function raceUpdateThings(dt) {
   const race = server.race;
   race.booms = race.booms.filter((boom) => server.time - boom.at < 1.5);
   race.things = race.things.filter((thing) => {
+    if (thing.kind === "penguin") return racePenguin(thing, dt);
     const from = thing.y;
     if (thing.kind === "mango" || thing.thrown) {
       thing.y += thing.speed * dt;
@@ -276,6 +289,54 @@ function raceUpdateThings(dt) {
     }
     return true;
   });
+}
+
+// A penguin, every moment: it slides down the path after its sled, steering toward it, and
+// when it catches it, it holds on and drags it sideways for RACE.penguinDrag seconds.
+// Returns false when it is gone.
+function racePenguin(thing, dt) {
+  const target = server.players[thing.target];
+  if (thing.drag) {
+    // Dragging: it stays beside the sled it caught (the phones draw it there), then lets go and is gone.
+    if (!target || server.time > thing.until) return false;
+    thing.x = target.x + thing.dir * 0.32;
+    thing.y = target.y + RACE.sledLength * 0.45;
+    thing.speed = Math.max(0, target.speed || 0);
+    return true;
+  }
+  if (!target || target.finished) {
+    // Nobody to chase (nobody was ahead, or that sled finished or left): it slides on down the path for 3 seconds, then it's gone.
+    thing.y += thing.speed * dt;
+    return server.time < thing.from + 3 && thing.y < TRACK.waterZ;
+  }
+  if (server.time > thing.until) return false; // (sliding for too long: it gives up)
+  thing.speed = Math.max(target.speed || 0, 2500) + RACE.penguinSpeed;
+  // (Never past the sled: if it is flying over, or safe for a moment, the penguin waits right behind it.)
+  thing.y = Math.min(thing.y + thing.speed * dt, target.y);
+  thing.x += Math.max(-RACE.penguinHome * dt, Math.min(RACE.penguinHome * dt, target.x - thing.x));
+  thing.x = Math.max(-RACE.maxSide, Math.min(RACE.maxSide, thing.x));
+  // (A player's spot can be a tenth of a second old, so "close" reaches a little way behind the sled too.)
+  const close = target.y - thing.y < 300 + Math.max(0, target.speed || 0) * 0.12 && Math.abs(target.x - thing.x) < RACE.penguinReach;
+  if (close && (target.air || 0) < 150 && server.time >= target.safeUntil) raceDrag(target, thing);
+  return true;
+}
+
+// A penguin caught a sled: it drags it sideways off the path (toward the nearer edge) and slows it down.
+// (A player's phone does that itself when it sees dragCount go up; the referee does it for bots.)
+function raceDrag(q, thing) {
+  const dir = q.x < 0 ? -1 : 1;
+  thing.drag = true;
+  thing.dir = dir;
+  thing.until = server.time + RACE.penguinDrag;
+  q.dragCount = (q.dragCount || 0) + 1;
+  q.dragDir = dir;
+  q.safeUntil = server.time + RACE.penguinDrag + RACE.itemSafeTime;
+  if (q.bot) {
+    q.dragUntil = server.time + RACE.penguinDrag;
+    q.speed = Math.min(q.speed, RACE.maxSpeed * RACE.penguinKeep);
+  } else toast("🐧 A penguin caught you! It's dragging you off the path!", "🐧 פִּינְגְּוִין תָּפַס אֶתְכֶם!", q.id);
+  const owner = server.players[thing.owner];
+  if (owner && !owner.bot && owner.id !== q.id) toast(`🐧 Your penguin caught ${q.name}!`, `🐧 הַפִּינְגְּוִין תָּפַס אֶת ${q.name}!`, owner.id);
 }
 
 // A rimon blows up: every sled close enough spins out. (Not the sled that THREW it; one that
@@ -499,6 +560,18 @@ function raceMoveBot(p, dt) {
     return;
   }
 
+  // A penguin has it: dragged sideways off the path, slowly, with no steering.
+  if (server.time < p.dragUntil) {
+    p.ride = null;
+    p.steer = 0;
+    p.x += p.dragDir * RACE.penguinPull * dt;
+    p.speed = Math.min(p.speed, RACE.maxSpeed * RACE.penguinKeep);
+    p.y += p.speed * dt;
+    sledFlight(p, oldY, oldX, dt);
+    raceCheckFinish(p);
+    return;
+  }
+
   // Riding a secret trail, or dropping through a gap in a zigzag: it follows the line by itself.
   if (p.ride) {
     raceBotRide(p, dt, spinning);
@@ -659,7 +732,9 @@ function raceMoveBot(p, dt) {
   if (p.item && server.time > p.useAt && !spinning) {
     const others = Object.values(server.players).filter((other) => other !== p && !other.finished);
     if (p.item === "rimon") {
-      const lands = RACE.rimonRange * RACE.maxSpeed / (RACE.maxSpeed + RACE.rimonSpeed); // about how far ahead of ME it comes down
+      // (About how far ahead of me a sled must be NOW to be where it comes down: it lands RACE.rimonRange
+      // from here, and meanwhile that sled moves on about as fast as I do. Fixed 2026-12-08: this used to work out the wrong part.)
+      const lands = RACE.rimonRange * RACE.rimonSpeed / (RACE.maxSpeed + RACE.rimonSpeed);
       const ahead = others.some((other) => Math.abs(other.y - p.y - lands) < RACE.rimonBlastLong * 1.5 && Math.abs(other.x - p.x) < RACE.rimonBlast);
       const behind = others.some((other) => other.y < p.y && other.y > p.y - 5000);
       if (ahead) raceUseItem(p);
@@ -669,7 +744,9 @@ function raceMoveBot(p, dt) {
         other.y > p.y + RACE.sledLength && other.y < p.y + RACE.mangoRange * 0.7 && Math.abs(other.x - p.x) < 0.4);
       // (Gas: when somebody is close behind, to blind them.)
       const chased = p.item === "gas" && others.some((other) => other.y < p.y && p.y - other.y < RACE.gasReach);
-      if (p.item === "banana" || p.item === "anona" || p.item === "orange" || target || chased || server.time > p.useAt + 5) raceUseItem(p);
+      // (A penguin: as soon as there is anybody ahead to chase.)
+      const chase = p.item === "penguin" && others.some((other) => other.y > p.y);
+      if (chase || p.item === "banana" || p.item === "anona" || p.item === "orange" || target || chased || server.time > p.useAt + 5) raceUseItem(p);
     }
   }
   raceCheckFinish(p);
@@ -679,7 +756,8 @@ function raceSnapshot(snap) {
   const race = server.race;
   snap.race = {
     startAt: race.startAt, finishers: race.finishers,
-    things: race.things.map((thing) => ({ id: thing.id, kind: thing.kind, x: thing.x, y: thing.y, speed: thing.speed, air: Math.round(thing.air || 0) })),
+    // (A penguin that has caught a sled also says whose: drag = that sled's id, dir = which way it pulls.)
+    things: race.things.map((thing) => ({ id: thing.id, kind: thing.kind, x: thing.x, y: thing.y, speed: thing.speed, air: Math.round(thing.air || 0), drag: thing.drag ? thing.target : undefined, dir: thing.dir })),
     booms: race.booms.map((boom) => ({ id: boom.id, x: boom.x, y: boom.y })), // rimonim that blew up in the last moment
     goats: Object.keys(race.goats).filter((id) => server.time - race.goats[id].at < RACE.goatAway).map((id) => ({ id: Number(id), at: race.goats[id].at, dir: race.goats[id].dir })), // goats that are away right now
   };

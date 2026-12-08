@@ -65,6 +65,8 @@ const bouldersDone = new Set(); // the boulders I already answered (their ids): 
 const hardHits = new Map(); // the trees and rocks I hit lately, and when (for a moment they can not stop me again)
 let mySkid = false;       // am I skidding right now? (holding a skid button)
 let steerLimit = 1;       // how far my sled may swing round right now (1 normally, more in a skid)
+let pushPast = 0;        // how long I have held the arrow with my sled turned as far as the path allows (then it turns further: RACE.turnPast)
+let dragAt = -Infinity, dragDir = 0, myDragCount = 0; // a PENGUIN caught me: when, which way it drags me (-1 left, 1 right), and how many times it has happened (the referee counts)
 const seenBooms = new Set(); // the rimon explosions this phone has already shown (their ids)
 const goatHits = new Map();  // the goats that were bumped lately: goat id → { at (when), dir (which way it flew: -1 left, 1 right) }
 const GOAT = { x: 0, z: 0, facing: 1 }; // (a spare spot for goatSpot to fill in)
@@ -80,6 +82,7 @@ const ITEM_NAMES = {
   gas: { icon: "☁️", en: "Gas cloud", he: "עֲנַן גַּז", tipEn: "☁️ Gas! Tap the button: the sleds close behind you will hardly see a thing", tipHe: "☁️ עֲנַן גַּז!" },
   anona: { icon: "🍈", en: "Anona: speed boost", he: "אֲנוֹנָה", tipEn: "🍈 An anona! Tap the button for a burst of speed", tipHe: "🍈 אֲנוֹנָה! מְהִירוּת!" },
   orange: { icon: "🍊", en: "Orange: super burst", he: "תַּפּוּז", tipEn: "🍊 An orange! Tap the button for a very fast, very short burst", tipHe: "🍊 תַּפּוּז! מְהִירוּת עֲנָקִית!" },
+  penguin: { icon: "🐧", en: "Penguin", he: "פִּינְגְּוִין", tipEn: "🐧 A penguin! Tap the button: it slides after the sled in front of you and drags it off the path", tipHe: "🐧 פִּינְגְּוִין!" },
   rimon: { icon: "💣", en: "Throw rimon", he: "לִזְרֹק רִמּוֹן", tipEn: "💣 A rimon! Big button = throw it ahead. Small button = drop it behind you", tipHe: "💣 רִמּוֹן!" },
 };
 const raceWinnerEl = document.getElementById("winner");
@@ -532,6 +535,18 @@ function raceUpdate(dt) {
   }
   const spinning = gameTime - spinAt < RACE.spinTime;
 
+  // Did a PENGUIN catch me? (The referee counts the catches, like the hits above, and says which
+  // way it drags me.) For a moment it drags me sideways, off the path, and slows me down.
+  if ((me.dragCount || 0) !== myDragCount) {
+    if ((me.dragCount || 0) > myDragCount && started) {
+      dragAt = gameTime;
+      dragDir = me.dragDir < 0 ? -1 : 1;
+      playSound("squawk");
+    }
+    myDragCount = me.dragCount || 0;
+  }
+  const dragged = gameTime - dragAt < RACE.penguinDrag;
+
   // A new gift in my hands? Say what it is (the first few times, also how to use it).
   if (me.item !== lastItem) {
     lastItem = me.item;
@@ -562,7 +577,7 @@ function raceUpdate(dt) {
       easyRepeatAt = gameTime + RACE.easyRepeat;
     }
   }
-  const steer = started && !spinning && !inWater && !easyMode ? steerInput() : 0;
+  const steer = started && !spinning && !dragged && !inWater && !easyMode ? steerInput() : 0;
   // Skidding: while I hold a skid button, the sled skids to that side. It swings round faster
   // and much further, so it can take a sharp bend, but it loses speed. Only on the ground.
   const bouncing = gameTime - bounceAt < RACE.gateBounceTime; // (a gate is bouncing me back)
@@ -649,6 +664,12 @@ function raceUpdate(dt) {
     } else if (!flying) mySlide += (wanted - mySlide) * Math.min(1, (skidding ? RACE.skidGrip : RACE.grip) * dt);
     me.x += mySlide * dt;
     me.x -= segment.curve * RACE.curvePush * fraction * fraction * dt;
+    if (dragged && !flying) {
+      // A penguin has me: it drags me sideways (off the path, into the deep snow) and slows me down.
+      me.x += dragDir * RACE.penguinPull * dt;
+      mySlide = 0;
+      mySpeed = Math.min(mySpeed, RACE.maxSpeed * RACE.penguinKeep);
+    }
     // (For the snow spray: steering, sliding or going round a bend all throw snow out sideways.)
     myCarve = flying ? 0 : skidding ? steer : Math.max(-1, Math.min(1, steer * 0.7 + (wanted - mySlide) * 0.6 + Math.sign(segment.curve) * Math.min(1, Math.abs(segment.curve) / 6) * fraction * 0.6));
 
@@ -688,6 +709,14 @@ function raceUpdate(dt) {
     const farthest = segment.walled ? segment.width - 0.17 : easyMode ? Math.max(0.1, segment.width - 0.1) : canRoam ? Infinity : segment.width + Math.min(room, RACE.shoulder * 0.8);
     me.x = Math.max(-farthest, Math.min(farthest, me.x));
     if (canRoam && !flying && Math.abs(me.x) > segment.width + room + 0.03) startRoaming(me);
+    // Turned all the way and STILL holding the arrow that way? Then the sled breaks free and
+    // keeps turning, as far round as you like, and the view turns with it (it is "roaming",
+    // like off the path, but on the path: the speed stays the same). Before, the sled and the
+    // view stopped at about 25 degrees, and players thought they were stuck on the path.
+    // (Not on a ramp: there it has to ride the ramp.)
+    const atLimit = steer !== 0 && Math.sign(steer) === Math.sign(mySteer) && Math.abs(mySteer) >= steerLimit - 0.02;
+    pushPast = atLimit && !flying && !spinning ? pushPast + dt : 0;
+    if (canRoam && !roaming && pushPast >= RACE.turnPast && rampHeightAt(me.y, me.x) === 0) startRoaming(me, true);
 
     // Off the path = much slower (deep snow up high, rough ground lower down). The island
     // in the middle of a split counts as off the path too.
@@ -909,15 +938,18 @@ function softBump(thing, me) {
 // It is riding the path again when it is back on it AND pointing more or less along it. (So
 // you can cross a stretch of path and carry on down the mountain.)
 
-function startRoaming(me) {
+// nose = true: the sled is still on the path and only turning further than the path allows
+// (see "Turned all the way" in raceUpdate). Then it carries on the way its nose points.
+function startRoaming(me, nose) {
   trackToWorld(me.y, me.x, HERE);
   roaming = true;
+  pushPast = 0;
   leaveY = me.y; // (remember where I left the path: "back to the path" brings me back here)
   leaveX = me.x;
   roamX = HERE.x;
   roamZ = HERE.z;
   // (It carries on the way it was really moving, so nothing jumps as it leaves the path.)
-  roamHeading = RACE.cameraMotion && gameTime - moveAt < 0.2 ? moveHeading : HERE.heading + Math.max(-1.3, Math.min(1.3, mySteer * RACE.maxTurn));
+  roamHeading = !nose && RACE.cameraMotion && gameTime - moveAt < 0.2 ? moveHeading : HERE.heading + Math.max(-1.3, Math.min(1.3, mySteer * RACE.maxTurn));
   roamAlt = worldHeight(roamX, roamZ, findSegment(me.y).index);
   roamVy = 0;
   mySlide = 0;
@@ -966,6 +998,14 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
   const step = Math.max(0, mySpeed) * U * dt;
   roamX += fx * step;
   roamZ += fz * step;
+  if (gameTime - dragAt < RACE.penguinDrag && !inAir) {
+    // A penguin has me (see raceUpdate): it keeps dragging me sideways, away from the path, and slows me down.
+    // (Sideways = across the nearest stretch of path; its right-hand side is (cos, sin) of its direction.)
+    const pull = dragDir * RACE.penguinPull * RACE.roadWidth * U * dt;
+    roamX += Math.cos(ROAM.heading) * pull;
+    roamZ += Math.sin(ROAM.heading) * pull;
+    mySpeed = Math.min(mySpeed, RACE.maxSpeed * RACE.penguinKeep);
+  }
   const under = worldHeight(roamX, roamZ, hint), gravity = RACE.gravity * U;
   let landed = false;
   if (inAir) {
@@ -1010,8 +1050,12 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
   const now = findSegment(me.y);
   // Much too far from any path, or down on the beach: straight back to the path.
   if (ROAM.far > RACE.roamFar || now.sand > 0.3 || me.y >= TRACK.finishZ || me.y < TRACK.startZ) { returnToPath(me, true); return; }
-  // Back on the path and pointing more or less along it: I am riding the path again.
-  if (myAir === 0 && !now.bridge && Math.abs(me.x) < now.width - 0.08 && !offThePath(now, me.x) && Math.abs(rel) < RACE.roamJoin) {
+  // Back on the path and pointing nearly along it (within RACE.turnJoin of a normal full turn):
+  // I am riding the path again. (Pointing more across it, I just carry on: across the path, or
+  // down it at an angle. So the sled never snaps back to a smaller turn.)
+  // (Coming up to a snow ramp on the path, I ride the path again anyway, so I go up the ramp.)
+  const onRamp = rampHeightAt(me.y, me.x) > 0 || rampHeightAt(me.y + RACE.sledLength * 2, me.x) > 0;
+  if (myAir === 0 && !now.bridge && Math.abs(me.x) < now.width - 0.08 && !offThePath(now, me.x) && (Math.abs(rel) < RACE.turnJoin * RACE.maxTurn || (onRamp && Math.abs(rel) < 1.3))) {
     stopRoaming();
     mySteer = Math.max(-RACE.skidTurn, Math.min(RACE.skidTurn, rel / RACE.maxTurn));
     steerLimit = Math.max(1, Math.abs(mySteer));
@@ -1215,10 +1259,15 @@ function raceRender() {
     });
   // The banana peels, mangoes and rimonim on the path.
   // (A mango or a thrown rimon flies fast, so between the referee's messages we move it along ourselves.)
-  const things = (raceInfo.things || []).map((thing) => ({
-    id: thing.id, kind: thing.kind, x: thing.x, air: thing.air || 0,
-    y: thing.y + (thing.speed || 0) * Math.max(0, Math.min(0.2, gameTime - raceInfo.thingsAt)),
-  }));
+  const things = (raceInfo.things || []).map((thing) => {
+    // (A penguin that is dragging a sled is drawn holding on to that sled's side, wherever this phone shows the sled.)
+    const victim = thing.drag ? (thing.drag === client.myId ? { y: myY, x: myX } : players[thing.drag]) : null;
+    if (victim) return { id: thing.id, kind: thing.kind, dir: thing.dir, dragging: true, air: 0, x: victim.x + thing.dir * 0.32, y: victim.y + RACE.sledLength * 0.45 };
+    return {
+      id: thing.id, kind: thing.kind, x: thing.x, air: thing.air || 0,
+      y: thing.y + (thing.speed || 0) * Math.max(0, Math.min(0.2, gameTime - raceInfo.thingsAt)),
+    };
+  });
   // The mountain goats near me: walking about, or (just bumped) flying off through the air.
   for (const goat of racing ? TRACK.goats : []) {
     if (Math.abs(goat.z - myY) > 30000) continue;
@@ -1515,6 +1564,9 @@ function raceOnPhase(phase) {
     otherSleds.clear();
     const me = myPlayer();
     mySpinCount = me ? me.spinCount || 0 : 0;
+    myDragCount = me ? me.dragCount || 0 : 0;
+    dragAt = -Infinity;
+    pushPast = 0;
     bumpAt = -Infinity;
     crashAt = -Infinity;
     myFinishedPlace = 0;

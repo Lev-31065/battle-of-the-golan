@@ -1816,6 +1816,22 @@ function makeItems() {
   M.tube([0, 1.8, 0], 0.16, [0.1, 2.5, 0], 0.12, 4, rgb3("#713f12"), true);
   M.tri([0.1, 2.4, 0], [1.3, 2.9, 0.3], [0.9, 2.2, -0.3], rgb3("#16a34a"));
   w3.mangoShape = M.geometry();
+  // A penguin lying on its belly, sliding head first (its beak points toward -z, the way it goes):
+  // a black back, a white front, an orange beak and feet, and its flippers held out like wings.
+  const N = new MeshBuilder();
+  N.smooth = true;
+  const black = rgb3("#1f2937"), white = rgb3("#f8fafc"), beak = rgb3("#f59e0b");
+  N.ball(0, 1.15, 0, 1.45, 1.05, 2.6, black);                 // its body, long and low
+  N.ball(0, 0.75, -0.2, 1.2, 0.7, 2.3, white);                // its white belly underneath
+  N.ball(0, 1.45, -2.65, 1.05, 0.95, 1.0, black);             // its head, lifted to look ahead
+  N.ball(0, 1.3, -3.05, 0.8, 0.62, 0.6, white);               // its white face
+  N.pipe([0, 1.3, -3.4], 0.32, [0, 1.15, -4.25], 0.04, beak); // its beak
+  for (const s of [-1, 1]) {
+    N.ball(s * 0.45, 1.75, -3.25, 0.17, 0.17, 0.12, [0.03, 0.03, 0.03]); // an eye
+    N.pipe([s * 1.2, 1.2, -0.8], 0.42, [s * 2.7, 0.75, 0.3], 0.14, black);  // a flipper, held out
+    N.pipe([s * 0.5, 0.9, 2.3], 0.3, [s * 0.75, 0.75, 3.2], 0.16, beak);    // a foot, trailing behind
+  }
+  w3.penguinShape = N.smoothGeometry();
 }
 
 // Every frame: put each peel, mango and rimon where it is.
@@ -1827,6 +1843,7 @@ function updateItems(view) {
     if (!mesh) {
       mesh = thing.kind === "goat" ? new THREE.Mesh(w3.goatShape, w3.smoothPaint)
         : thing.kind === "rimon" ? new THREE.Mesh(w3.rimonShape, w3.smoothPaint)
+        : thing.kind === "penguin" ? new THREE.Mesh(w3.penguinShape, w3.smoothPaint)
         : new THREE.Mesh(thing.kind === "banana" ? w3.bananaShape : w3.mangoShape, w3.paint);
       mesh.scale.setScalar(thing.kind === "goat" ? 1.15 : 1.4); // (a bit bigger than life, so you can see it coming)
       w3.scene.add(mesh);
@@ -1844,6 +1861,12 @@ function updateItems(view) {
 
       mesh.position.set(SPOT.x, SPOT.y + 0.05, SPOT.z);
       mesh.rotation.y = thing.id * 1.7;
+    } else if (thing.kind === "penguin") {
+      // Sliding on its belly down the path, wobbling from side to side. Once it has caught a
+      // sled it holds on beside it, turned sideways, pulling it off the path (flippers flapping).
+      const wobble = Math.sin(view.time * (thing.dragging ? 22 : 9) + thing.id);
+      mesh.position.set(SPOT.x, SPOT.y + 0.05, SPOT.z);
+      mesh.rotation.set(0, -SPOT.heading - (thing.dragging ? thing.dir * Math.PI / 2 : 0), wobble * (thing.dragging ? 0.12 : 0.2));
     } else if (thing.kind === "rimon") {
       // Flying: up in its arc, tumbling. Lying in wait: on the snow, rocking a little.
       const up = (thing.air || 0) * U3;

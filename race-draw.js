@@ -638,6 +638,7 @@ function drawRaceScene(ctx, w, h, scene) {
   for (const thing of scene.things || []) {
     if (thing.kind === "goat") putExtra(thing.y, thing.x, "🐐", (thing.air || 0) + 250);
     else if (thing.kind === "rimon") putExtra(thing.y, thing.x, "💣", thing.air || 0);
+    else if (thing.kind === "penguin") putExtra(thing.y, thing.x, "🐧", 0);
     else putExtra(thing.y, thing.x, thing.kind === "banana" ? "🍌" : "🥭", thing.kind === "banana" ? 0 : 250);
   }
 

@@ -364,6 +364,11 @@ const RACE = {
   steerReturn: 0,         // 0 = the sled keeps its direction when you stop steering. Higher = it slowly straightens out by itself (try 0.5 if it feels too slippery)
   turnSpeed: 4,           // how quickly a BOT's sled swings round (higher = snappier)
   maxTurn: 0.45,          // how far the sled turns round when you steer (in radians: 0.45 is about 25 degrees). Was 0.6
+  // Turning further: on the path the sled only turns `maxTurn` (more in a skid). Keep holding the arrow once it is
+  // turned all the way and it breaks free: it can turn round as far as you like (like off the path), and the view
+  // turns with it. It rides the path normally again once it points back within `turnJoin` of the path's direction.
+  turnPast: 0.15,         // how long (seconds) you hold the arrow at the limit before the sled turns further (Daniel 2026-12-08: the view seemed stuck at about 30 degrees)
+  turnJoin: 0.8,          // pointing within this much of a full normal turn (0.8 × maxTurn, about 20 degrees) of the path = riding it again
   cameraTurn: 0.9,        // how much the view turns with the sled (0 = not at all, 1 = fully: the camera sits right behind the sled, wherever it points). Was 0.35
   cameraFollow: 6,        // how quickly the camera swings round behind the sled (higher = snappier, lower = lazier)
   treesOnPath: 0.5,       // how many trees and rocks stand right ON the path, to dodge (0 = none, 1 = lots)
@@ -373,7 +378,6 @@ const RACE = {
   roamTurn: 1.15,         // how fast the sled turns round out there (radians per second: 1.15 is about a third of a full turn in 2 seconds)
   roamSkidTurn: 2.1,      // …and in a skid
   roamSlope: [0.5, 1.25], // out there the slope matters more: from 50% of your speed (struggling up a steep bank) to 125% (straight down one). Was 35% to 145%
-  roamJoin: 1.0,          // back on the path, you are "riding the path" again once you point within this much of its direction (radians: 1.0 is about 57 degrees). Pointing more across it than that, you just cross it
   roamFar: 260,           // this far from any path (map units; a sled is 6 wide) the game puts you back on the path by itself
   // Steering feel: a bit like a kart racing game (race-game.js)
   curveSteer: 0.8,        // in a bend, the path turns away under the sled, so you have to steer round it. 0 = the sled follows bends by itself, 1 = fully real. (Was 0.5.) With this, a bend sharper than about 18 can only be taken in a skid
@@ -431,8 +435,9 @@ const RACE = {
   // Gifts: a RIGHT answer at a gate also puts a gift in your hands: a banana peel (dropped behind you), a mango
   // (thrown ahead; it steers itself toward the sled in front), a rimon, a pomegranate grenade (thrown ahead OR
   // dropped behind), or GAS (a thick cloud pours out behind you: the sleds close behind can hardly see).
-  giftsInFront: { banana: 0.3, gas: 0.3, rimon: 0.2, mango: 0.05, anona: 0.15, orange: 0.15 }, // what you get when you are in first place (nobody ahead to throw at)…
-  giftsBehind: { banana: 0.1, gas: 0.1, rimon: 0.25, mango: 0.3, anona: 0.25, orange: 0.2 }, // …and when somebody is ahead of you
+  // …or a PENGUIN (it slides on its belly all the way to the sled just in front of you and drags it off the path).
+  giftsInFront: { banana: 0.3, gas: 0.3, rimon: 0.2, mango: 0.05, anona: 0.15, orange: 0.15, penguin: 0 }, // what you get when you are in first place (nobody ahead to throw at)…
+  giftsBehind: { banana: 0.1, gas: 0.1, rimon: 0.25, mango: 0.3, anona: 0.25, orange: 0.2, penguin: 0.2 }, // …and when somebody is ahead of you
   anonaSpeed: 1.45,       // an ANONA (a cherimoya: sweet and full of energy) is a speed boost: top speed goes up to 145%…
   anonaTime: 3.5,         // …for this many seconds
   orangeSpeed: 2,         // an ORANGE is a very fast, very short burst: top speed doubles (2 = 200%)…
@@ -444,8 +449,8 @@ const RACE = {
   gasThick: 0.9,          // how much of the view the thickest gas hides (1 = everything)
   gasBotSpeed: 0.85,      // a bot in the gas slows down to this much (it can't see either)
   mangoSee: 9000,         // a flying mango steers itself toward the nearest sled up to this far ahead of it…
-  mangoHome: 1.6,         // …this fast (road widths per second)
-  rimonSpeed: 2400,       // a thrown rimon flies this much faster than the sled that threw it…
+  mangoHome: 0.9,         // …this fast (road widths per second). Was 1.6. A sled that steers hard moves sideways faster than this, so a quick turn dodges it (and the mango flies on)
+  rimonSpeed: 5000,       // a thrown rimon flies this much faster than the sled that threw it… (was 2400: too slow)
   rimonRange: 13000,      // …and lands this far down the path, where it blows up
   rimonArc: 900,          // how high it flies on the way
   rimonBlast: 0.9,        // the explosion reaches this far sideways (in road widths; a banana peel only reaches 0.3)…
@@ -456,7 +461,16 @@ const RACE = {
   spinSpeed: 0.35,        // …and drop to this much of your speed
   itemSafeTime: 2.5,      // after being hit, nothing can hit you again for this many seconds
   mangoSpeed: 3000,       // a thrown mango flies this much faster than the sled that threw it
-  mangoRange: 18000,      // …and this far before it lands and splats
+  mangoRange: 32000,      // …and this far before it lands and splats (was 18000). A mango that misses its sled keeps flying, so it can still hit one further on
+  // The PENGUIN: it slides on its belly down the path after the sled just in front of the one that let it go
+  // (whoever that is, however far ahead), catches it, and drags it sideways off the path.
+  penguinSpeed: 3300,     // it slides this much faster than the sled it is chasing
+  penguinHome: 4,         // it steers toward that sled this fast (road widths per second): it hardly ever misses
+  penguinReach: 0.5,      // it catches the sled when it is this close sideways (road widths)
+  penguinLife: 25,        // it gives up after this many seconds (the sled finished, or kept flying over it)
+  penguinDrag: 1.5,       // it drags the sled for this many seconds…
+  penguinPull: 2.4,       // …sideways this fast (road widths per second: a normal path is about 2 wide, so it ends up in the deep snow)…
+  penguinKeep: 0.45,      // …and the sled is slowed to this much of top speed meanwhile
   bananaLife: 60,         // a banana peel that nobody hits melts away after this many seconds
   // Running into things. SOFT things (a bush, a snowman): you plough through in a spray of snow, but slower.
   // HARD things (a tree, a rock, a cabin): CLACK! You keep a little of your speed and get knocked round, away from it.
@@ -631,7 +645,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-11-18c";
+const GAME_VERSION = "2026-12-08a";
 
 // ---------- Helpers ----------
 

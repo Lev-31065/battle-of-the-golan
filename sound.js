@@ -119,6 +119,7 @@ const SOUNDS = {
   land:    () => tone(120, 0.16, { type: "sine", slideTo: 60, volume: 0.25 }),       // …and coming down: a soft thump
   splash:  () => { tone(900, 0.5, { type: "sawtooth", slideTo: 90, volume: 0.12 }); tone(1400, 0.7, { type: "triangle", slideTo: 200, volume: 0.1, delay: 0.05 }); tone(70, 0.5, { type: "sine", slideTo: 40, volume: 0.3 }); }, // into the Kinneret!
   item:    () => melody([784, 988, 1175, 1568], 0.06, { type: "triangle", volume: 0.14 }), // driving through a gift box
+  squawk:  () => { tone(780, 0.12, { type: "square", slideTo: 520, volume: 0.07 }); tone(820, 0.16, { type: "square", slideTo: 480, volume: 0.07, delay: 0.16 }); noise(0.9, { volume: 0.18, from: 900, to: 250, delay: 0.1 }); }, // a penguin grabs your sled: two honks, then dragging through the snow
   spin:    () => { noise(0.3, { volume: 0.4, from: 1200, to: 150 }); noise(0.7, { volume: 0.16, from: 2600, to: 400, delay: 0.1 }); tone(420, 0.6, { type: "sine", slideTo: 140, volume: 0.08 }); }, // hit by a banana peel, a mango or a rimon: a soft thud, then sliding round on the snow
 };
 
