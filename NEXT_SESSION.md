@@ -1,7 +1,8 @@
 # Next session
 
 ## Where we stopped (2026-12-08)
-- Live version: **v 2026-12-08c**. Everything is uploaded; the project folder matches the repo.
+- Live version: **v 2026-12-08d**. Everything is uploaded; the project folder matches the repo.
+- **12-08d:** turning further has no wait and no jerk; a penguin drags the LEADER much further (3.5 s); after a penguin drag there is no "back to the path" button: ride back yourself.
 - **12-08c:** while anyone carries a flag, CTF bots only shop if they have no weapons.
 - **12-08b:** deep snow off the path: 70% for 5 s, then 85%. Capture the Flag bots answer 1.6× slower and shop at quiet moments (flag just home, a teammate already chasing or fighting).
 - **12-08a (Mt Hermon Racing, details at the top of STATE.md):** the sled and view can now turn past about 25 degrees (hold the arrow); the rimon flies faster; the mango flies further and a quick turn dodges it; new **penguin** gift slides after the sled in front and drags it off the path.
@@ -14,6 +15,7 @@
 - Daniel said the race bots are good for now.
 
 ## Next steps
+0. Daniel tests 12-08d: does turning past the limit feel smooth now? Is the penguin on the leader too harsh (`penguinFirst…`)? Is riding back after a penguin OK, or do players get lost?
 0. Daniel tests 12-08b: deep snow (5 s slow, then faster), CTF bots slower to answer, and their shopping (do they now shop at sensible times, or too often?).
 0. Daniel tests 12-08a in the race: turning past the old limit (does it feel free now, or too loose?), the rimon speed, dodging a mango, and the penguin (how often it comes: `giftsBehind.penguin` 0.2; how far it drags: `penguinPull`, `penguinDrag`).
 1. Daniel tests 18c on his phone (check the version under Privacy): the shop tap, prices, buying 2 spears, the smaller shop, bots healing, and the new outfits in Capture the Flag.

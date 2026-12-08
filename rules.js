@@ -370,7 +370,7 @@ const RACE = {
   // Turning further: on the path the sled only turns `maxTurn` (more in a skid). Keep holding the arrow once it is
   // turned all the way and it breaks free: it can turn round as far as you like (like off the path), and the view
   // turns with it. It rides the path normally again once it points back within `turnJoin` of the path's direction.
-  turnPast: 0.15,         // how long (seconds) you hold the arrow at the limit before the sled turns further (Daniel 2026-12-08: the view seemed stuck at about 30 degrees)
+  turnPast: 0,            // how long (seconds) you must hold the arrow at the limit before the sled turns further. 0 = no wait at all (Daniel 2026-12-08: the wait felt glitchy)
   turnJoin: 0.8,          // pointing within this much of a full normal turn (0.8 × maxTurn, about 20 degrees) of the path = riding it again
   cameraTurn: 0.9,        // how much the view turns with the sled (0 = not at all, 1 = fully: the camera sits right behind the sled, wherever it points). Was 0.35
   cameraFollow: 6,        // how quickly the camera swings round behind the sled (higher = snappier, lower = lazier)
@@ -474,6 +474,11 @@ const RACE = {
   penguinDrag: 1.5,       // it drags the sled for this many seconds…
   penguinPull: 2.4,       // …sideways this fast (road widths per second: a normal path is about 2 wide, so it ends up in the deep snow)…
   penguinKeep: 0.45,      // …and the sled is slowed to this much of top speed meanwhile
+  // A sled in FIRST place gets it much worse (Daniel 2026-12-08: "much more annoying"):
+  penguinFirstDrag: 3.5,  // dragged for this many seconds…
+  penguinFirstPull: 3.2,  // …this fast (about 11 road widths in all: far out into the deep snow)…
+  penguinFirstKeep: 0.3,  // …slowed to this much of top speed.
+  // After a penguin drags you off, the ↩ "back to the path" button is gone: you have to ride back yourself.
   bananaLife: 60,         // a banana peel that nobody hits melts away after this many seconds
   // Running into things. SOFT things (a bush, a snowman): you plough through in a spray of snow, but slower.
   // HARD things (a tree, a rock, a cabin): CLACK! You keep a little of your speed and get knocked round, away from it.
@@ -655,7 +660,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-08c";
+const GAME_VERSION = "2026-12-08d";
 
 // ---------- Helpers ----------
 

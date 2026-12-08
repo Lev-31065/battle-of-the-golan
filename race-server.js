@@ -325,16 +325,21 @@ function racePenguin(thing, dt) {
 // (A player's phone does that itself when it sees dragCount go up; the referee does it for bots.)
 function raceDrag(q, thing) {
   const dir = q.x < 0 ? -1 : 1;
+  // (The sled in FIRST place gets it much worse: dragged longer, faster and further, and slowed more.)
+  const first = Object.values(server.players).every((other) => other === q || other.finished || other.y <= q.y);
+  q.dragTime = first ? RACE.penguinFirstDrag : RACE.penguinDrag;
+  q.dragPull = first ? RACE.penguinFirstPull : RACE.penguinPull;
+  q.dragKeep = first ? RACE.penguinFirstKeep : RACE.penguinKeep;
   thing.drag = true;
   thing.dir = dir;
-  thing.until = server.time + RACE.penguinDrag;
+  thing.until = server.time + q.dragTime;
   q.dragCount = (q.dragCount || 0) + 1;
   q.dragDir = dir;
-  q.safeUntil = server.time + RACE.penguinDrag + RACE.itemSafeTime;
+  q.safeUntil = server.time + q.dragTime + RACE.itemSafeTime;
   if (q.bot) {
-    q.dragUntil = server.time + RACE.penguinDrag;
-    q.speed = Math.min(q.speed, RACE.maxSpeed * RACE.penguinKeep);
-  } else toast("🐧 A penguin caught you! It's dragging you off the path!", "🐧 פִּינְגְּוִין תָּפַס אֶתְכֶם!", q.id);
+    q.dragUntil = server.time + q.dragTime;
+    q.speed = Math.min(q.speed, RACE.maxSpeed * q.dragKeep);
+  } else toast(first ? "🐧 A penguin caught the leader! It's dragging you way off the path! Find your own way back!" : "🐧 A penguin caught you! It's dragging you off the path! Find your own way back!", "🐧 פִּינְגְּוִין תָּפַס אֶתְכֶם! תִּמְצְאוּ אֶת הַדֶּרֶךְ חֲזָרָה!", q.id);
   const owner = server.players[thing.owner];
   if (owner && !owner.bot && owner.id !== q.id) toast(`🐧 Your penguin caught ${q.name}!`, `🐧 הַפִּינְגְּוִין תָּפַס אֶת ${q.name}!`, owner.id);
 }
@@ -564,8 +569,8 @@ function raceMoveBot(p, dt) {
   if (server.time < p.dragUntil) {
     p.ride = null;
     p.steer = 0;
-    p.x += p.dragDir * RACE.penguinPull * dt;
-    p.speed = Math.min(p.speed, RACE.maxSpeed * RACE.penguinKeep);
+    p.x += p.dragDir * (p.dragPull || RACE.penguinPull) * dt;
+    p.speed = Math.min(p.speed, RACE.maxSpeed * (p.dragKeep || RACE.penguinKeep));
     p.y += p.speed * dt;
     sledFlight(p, oldY, oldX, dt);
     raceCheckFinish(p);

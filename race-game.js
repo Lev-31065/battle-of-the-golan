@@ -66,7 +66,10 @@ const hardHits = new Map(); // the trees and rocks I hit lately, and when (for a
 let mySkid = false;       // am I skidding right now? (holding a skid button)
 let steerLimit = 1;       // how far my sled may swing round right now (1 normally, more in a skid)
 let pushPast = 0;        // how long I have held the arrow with my sled turned as far as the path allows (then it turns further: RACE.turnPast)
+let turnBlendAt = -Infinity, turnBlendBy = 0; // (just broke free to turn further: how the drawing of the sled is eased across, see startRoaming)
 let dragAt = -Infinity, dragDir = 0, myDragCount = 0; // a PENGUIN caught me: when, which way it drags me (-1 left, 1 right), and how many times it has happened (the referee counts)
+let dragTime = 0, dragPull = 0, dragKeep = 1; // (how long, how fast and how slowed this drag is)
+let penguinStranded = false; // a penguin dragged me off the path: no "back to the path" button until I ride back onto it myself
 const seenBooms = new Set(); // the rimon explosions this phone has already shown (their ids)
 const goatHits = new Map();  // the goats that were bumped lately: goat id → { at (when), dir (which way it flew: -1 left, 1 right) }
 const GOAT = { x: 0, z: 0, facing: 1 }; // (a spare spot for goatSpot to fill in)
@@ -541,11 +544,17 @@ function raceUpdate(dt) {
     if ((me.dragCount || 0) > myDragCount && started) {
       dragAt = gameTime;
       dragDir = me.dragDir < 0 ? -1 : 1;
+      dragTime = me.dragTime || RACE.penguinDrag; // (the leader gets dragged longer, faster and further: the referee says how much)
+      dragPull = me.dragPull || RACE.penguinPull;
+      dragKeep = me.dragKeep || RACE.penguinKeep;
+      penguinStranded = true; // (and the "back to the path" button is gone: I have to ride back myself)
       playSound("squawk");
     }
     myDragCount = me.dragCount || 0;
   }
-  const dragged = gameTime - dragAt < RACE.penguinDrag;
+  const dragged = gameTime - dragAt < dragTime;
+  // (Dragged by a penguin but never left the path, like in easy mode: nothing to ride back from.)
+  if (penguinStranded && !dragged && !roaming) penguinStranded = false;
 
   // A new gift in my hands? Say what it is (the first few times, also how to use it).
   if (me.item !== lastItem) {
@@ -666,9 +675,9 @@ function raceUpdate(dt) {
     me.x -= segment.curve * RACE.curvePush * fraction * fraction * dt;
     if (dragged && !flying) {
       // A penguin has me: it drags me sideways (off the path, into the deep snow) and slows me down.
-      me.x += dragDir * RACE.penguinPull * dt;
+      me.x += dragDir * dragPull * dt;
       mySlide = 0;
-      mySpeed = Math.min(mySpeed, RACE.maxSpeed * RACE.penguinKeep);
+      mySpeed = Math.min(mySpeed, RACE.maxSpeed * dragKeep);
     }
     // (For the snow spray: steering, sliding or going round a bend all throw snow out sideways.)
     myCarve = flying ? 0 : skidding ? steer : Math.max(-1, Math.min(1, steer * 0.7 + (wanted - mySlide) * 0.6 + Math.sign(segment.curve) * Math.min(1, Math.abs(segment.curve) / 6) * fraction * 0.6));
@@ -716,7 +725,7 @@ function raceUpdate(dt) {
     // (Not on a ramp: there it has to ride the ramp.)
     const atLimit = steer !== 0 && Math.sign(steer) === Math.sign(mySteer) && Math.abs(mySteer) >= steerLimit - 0.02;
     pushPast = atLimit && !flying && !spinning ? pushPast + dt : 0;
-    if (canRoam && !roaming && pushPast >= RACE.turnPast && rampHeightAt(me.y, me.x) === 0) startRoaming(me, true);
+    if (canRoam && !roaming && pushPast > 0 && pushPast >= RACE.turnPast && rampHeightAt(me.y, me.x) === 0) startRoaming(me, true);
 
     // Off the path = much slower (deep snow up high, rough ground lower down). The island
     // in the middle of a split counts as off the path too.
@@ -966,7 +975,20 @@ function startRoaming(me, nose) {
   roamX = HERE.x;
   roamZ = HERE.z;
   // (It carries on the way it was really moving, so nothing jumps as it leaves the path.)
-  roamHeading = !nose && RACE.cameraMotion && gameTime - moveAt < 0.2 ? moveHeading : HERE.heading + Math.max(-1.3, Math.min(1.3, mySteer * RACE.maxTurn));
+  // (Turning further on the path: a sled turned all the way SLIDES at a steeper angle than its
+  // nose points, so it carries on the way it slides too, as long as that is a real turn and
+  // to the same side; otherwise the way its nose points.)
+  const nosed = HERE.heading + Math.max(-1.3, Math.min(1.3, mySteer * RACE.maxTurn));
+  const movedRel = Math.atan2(Math.sin(moveHeading - HERE.heading), Math.cos(moveHeading - HERE.heading));
+  const recent = RACE.cameraMotion && gameTime - moveAt < 0.2;
+  const slideOk = recent && Math.sign(movedRel) === Math.sign(mySteer) && Math.abs(movedRel) > RACE.turnJoin * RACE.maxTurn + 0.08 && Math.abs(movedRel) < 1.3;
+  roamHeading = nose ? (slideOk ? moveHeading : nosed) : recent ? moveHeading : nosed;
+  // The sled was drawn turned a little further than it moves (see raceRender): keep drawing it
+  // like that and let the difference fade away, so the picture doesn't jerk either.
+  if (nose && recent) {
+    turnBlendBy = movedRel + mySteer * RACE.maxTurn * 0.3 - Math.atan2(Math.sin(roamHeading - HERE.heading), Math.cos(roamHeading - HERE.heading));
+    turnBlendAt = gameTime;
+  }
   roamAlt = worldHeight(roamX, roamZ, findSegment(me.y).index);
   roamVy = 0;
   mySlide = 0;
@@ -974,6 +996,7 @@ function startRoaming(me, nose) {
 
 function stopRoaming() {
   roaming = false;
+  penguinStranded = false; // (back on the path, however: the button works again next time)
   myAir = 0;
   myVy = 0;
 }
@@ -1016,13 +1039,13 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
   const step = Math.max(0, mySpeed) * U * dt;
   roamX += fx * step;
   roamZ += fz * step;
-  if (gameTime - dragAt < RACE.penguinDrag && !inAir) {
+  if (gameTime - dragAt < dragTime && !inAir) {
     // A penguin has me (see raceUpdate): it keeps dragging me sideways, away from the path, and slows me down.
     // (Sideways = across the nearest stretch of path; its right-hand side is (cos, sin) of its direction.)
-    const pull = dragDir * RACE.penguinPull * RACE.roadWidth * U * dt;
+    const pull = dragDir * dragPull * RACE.roadWidth * U * dt;
     roamX += Math.cos(ROAM.heading) * pull;
     roamZ += Math.sin(ROAM.heading) * pull;
-    mySpeed = Math.min(mySpeed, RACE.maxSpeed * RACE.penguinKeep);
+    mySpeed = Math.min(mySpeed, RACE.maxSpeed * dragKeep);
   }
   const under = worldHeight(roamX, roamZ, hint), gravity = RACE.gravity * U;
   let landed = false;
@@ -1114,6 +1137,9 @@ function hitBoulder(boulder) {
 // It costs a moment: you start again from a standstill. (auto = the game did it, not me.)
 function returnToPath(me, auto) {
   if (!roaming) return;
+  // A penguin dragged me off: no button, I have to find my own way back. (Lost far away, the game
+  // still brings me back by itself: auto.)
+  if (penguinStranded && !auto) { showToast("🐧 No way back for you: ride back to the path yourself!", "🐧 תַּחְזְרוּ לַשְּׁבִיל לְבַד!"); return; }
   worldToTrack(roamX, roamZ, ROAM, findSegment(me.y).index);
   // The nearest stretch of path. But if another stretch is nearly as close and further down
   // the race, that one: the button never sends you back up the mountain if it can help it.
@@ -1321,6 +1347,8 @@ function raceRender() {
     const moving = RACE.cameraMotion && !easyMode && !roaming && gameTime - moveAt < 0.2 && gameTime - spinAt > RACE.spinTime;
     // (The sled is then drawn pointing the way it moves, with its nose a little further into the turn.)
     if (moving) sledTurn = around(moveHeading - HERE.heading) + mySteer * RACE.maxTurn * 0.3;
+    // (Just broke free to turn further: the little difference in how the sled is drawn fades out over 0.4 s.)
+    if (roaming && gameTime - turnBlendAt < 0.4) sledTurn += turnBlendBy * (1 - (gameTime - turnBlendAt) / 0.4);
     const wanted = roaming ? roamHeading : moving ? moveHeading : HERE.heading + Math.max(-1.6, Math.min(1.6, mySteer)) * RACE.maxTurn * RACE.cameraTurn;
     const since = Math.max(0, Math.min(0.05, gameTime - lastRenderAt));
     lastRenderAt = gameTime;
@@ -1584,6 +1612,7 @@ function raceOnPhase(phase) {
     mySpinCount = me ? me.spinCount || 0 : 0;
     myDragCount = me ? me.dragCount || 0 : 0;
     dragAt = -Infinity;
+    penguinStranded = false;
     pushPast = 0;
     deepSnowFrom = -Infinity;
     deepSnowLast = -Infinity;
@@ -1615,7 +1644,7 @@ function raceUpdateHud(p, playing) {
   const names = playing && p.item && gameTime - itemUsedAt > 0.5 ? ITEM_NAMES[p.item] : null;
   itemButton.hidden = !names;
   dropButton.hidden = !names || p.item !== "rimon";
-  returnButton.hidden = !(playing && roaming && !easyRide); // "back to the path": only while I am off it (not on an easy-mode shortcut: that comes back by itself)
+  returnButton.hidden = !(playing && roaming && !easyRide && !penguinStranded); // "back to the path": only while I am off it (not on an easy-mode shortcut: that comes back by itself)
   // The two skid buttons, in the bottom corners. (The one being held lights up.)
   // (Easy mode has no skidding, so no skid buttons.)
   const skid = playing && !easyMode ? skidInput() : 0;
