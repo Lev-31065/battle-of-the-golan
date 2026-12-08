@@ -351,7 +351,10 @@ const RACE = {
   accel: 1400,            // how fast you speed up on the path
   coast: 380,             // MOMENTUM: going faster than the slope here allows (after a steep bit, or a boost), you only lose this much speed each second, so you keep your speed for a while
   roamCoast: 1100,        // …and off the path (deep snow, running up a bank) you lose it this fast
-  offTrackSpeed: 0.7,     // off the path, in the deeper snow, your top speed drops to 70% (was 30%)
+  offTrackSpeed: 0.7,     // off the path, in the deeper snow, your top speed drops to 70% (was 30%)…
+  offTrackSlowFor: 5,     // …for the first this many seconds (Daniel 2026-12-08). After that the sled has broken a trail and goes faster…
+  offTrackLater: 0.85,    // …up to this much of top speed (85%: still slower than the path)…
+  offTrackRamp: 1.5,      // …picking up to it over this many seconds. (Back on the path for more than a second = the 5 seconds start again)
   offTrackSlowdown: 2500, // how fast going off the path (or anything else) slows you down to your top speed
   // The slope: a sled goes faster where the path is steep, and slower where it is flat or goes uphill.
   // (Apart from this, a skid, and the boost at a gate, the speed stays the same: no surprise boosts.)
@@ -559,7 +562,14 @@ const CTF_BOTS = {
   players: 6,            // …until there are this many in all, half on each team (6 = 3 against 3). If one team already has more people than that, the other team is filled up to match (up to 8 in all). 0 = no bots
   names: ["🤖 אוּרִי", "🤖 מַיָּה", "🤖 אִיתַי", "🤖 שִׁירָה", "🤖 נָדָב", "🤖 תָּמָר", "🤖 רוֹנִי", "🤖 עִדּוֹ"],
   speed: [0.96, 0.9, 0.94, 0.99, 0.88, 0.92, 0.96, 0.86], // each bot's walking speed (1 = as fast as a player). (Raised 2026-11-17: Daniel wanted the bots a little better)
-  answerTime: [1.2, 2.5],  // a bot "answers a question" in this many seconds (between the two numbers)
+  answerTime: [1.9, 4.0],  // a bot "answers a question" in this many seconds (between the two numbers). Was 1.2–2.5: too fast (Daniel 2026-12-08: 1.6 times as long on average)
+  // Shopping at a good moment (besides right after coming back to life): a bot without much to fight with
+  // goes to the shop when it is a quiet moment for it: its flag just came home, a teammate is already chasing
+  // the enemy who has the flag, or a teammate is already fighting the enemy near it.
+  restockNear: 900,       // …only if its shop is this close (it won't walk across the whole map for it)
+  restockGap: 15,         // …and not more often than once every this many seconds
+  flagBackTime: 8,        // "its flag just came home" = in the last this many seconds
+  helpNear: 220,          // a teammate this close to an enemy counts as "already fighting / chasing" them
   shopChance: 0.65,       // how often an ATTACKER goes to the shop first when it comes (back) to life (a guard always does). Otherwise it sets off with empty hands
   // What a bot buys: one of these lists, picked by its chance (the first number). It buys the things in
   // order, waiting each item's cost in answers. It holds whichever thing suits the moment (ctfBotChoose in ctf-bots.js).
@@ -645,7 +655,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-08a";
+const GAME_VERSION = "2026-12-08b";
 
 // ---------- Helpers ----------
 

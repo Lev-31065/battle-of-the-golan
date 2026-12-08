@@ -34,6 +34,9 @@ function ctfRemoveBots() {
 // Called when a game starts: fill both teams up with bots.
 function ctfAddBots() {
   const people = Object.values(server.players).filter((p) => !p.bot);
+  // (A new game: both flags start at home; nothing "just came back" yet.)
+  ctfFlagWas.blue = ctfFlagWas.red = "home";
+  ctfFlagBackAt.blue = ctfFlagBackAt.red = -Infinity;
   if (!CTF_BOTS.players || people.length >= CTF_BOTS.fewerThan) return;
   const count = { blue: 0, red: 0 };
   for (const p of people) count[p.team] += 1;
@@ -145,16 +148,53 @@ function ctfBotNewLife(p) {
   m.plantSpot = null;    // (a guard with a tree) where it will plant it
   m.plantTries = 0;
   m.nextTrap = server.time + 3; // (a guard with grenades) when it may leave the next one
-  if (p.role === "defend" || Math.random() < CTF_BOTS.shopChance) { // (a guard always gets something to guard with)
-    // Pick a shopping list, by the lists' chances.
-    const lists = CTF_BOTS.shopping[p.role] || CTF_BOTS.shopping.attack;
-    let roll = Math.random() * lists.reduce((sum, list) => sum + list[0], 0);
-    for (const [chance, items] of lists) {
-      roll -= chance;
-      if (roll <= 0) { m.shopList = items.filter((id) => ITEMS[id]); break; }
-    }
-    m.shopItem = m.shopList.shift() || null;
+  m.nextRestock = server.time + CTF_BOTS.restockGap; // (the soonest it may go shopping again at a quiet moment)
+  if (p.role === "defend" || Math.random() < CTF_BOTS.shopChance) ctfBotPickList(p); // (a guard always gets something to guard with)
+}
+
+// Pick a shopping list, by the lists' chances. (Things it already has are left out, except
+// ones that run out, like rocks and ninja stars: more of those is always useful.)
+function ctfBotPickList(p) {
+  const m = ctfMind(p);
+  const lists = CTF_BOTS.shopping[p.role] || CTF_BOTS.shopping.attack;
+  let roll = Math.random() * lists.reduce((sum, list) => sum + list[0], 0);
+  for (const [chance, items] of lists) {
+    roll -= chance;
+    if (roll <= 0) { m.shopList = items.filter((id) => ITEMS[id] && (!p.items.includes(id) || ITEMS[id].perBuy)); break; }
   }
+  m.shopItem = m.shopList.shift() || null;
+}
+
+// How many things does this bot have to fight with? (A hand weapon, a spear, or something to throw that it still has some of.)
+function ctfBotWeapons(p) {
+  return p.items.filter((id) => ["melee", "throw", "spear"].includes(ITEMS[id].kind) && (ITEMS[id].kind !== "throw" || p.ammo[id] > 0)).length;
+}
+
+// Is a TEAMMATE of p already dealing with this enemy (closer to it than p, and close to it)?
+function ctfBotHelped(p, enemy) {
+  return Object.values(server.players).some((q) => q !== p && q.alive && q.team === p.team && !q.carrying
+    && distance(q, enemy) < Math.max(CTF_BOTS.helpNear, distance(p, enemy) * 0.8) && distance(q, enemy) < distance(p, enemy));
+}
+
+// When did each team's flag last come back home? (ctfMoveBots watches the flags.)
+const ctfFlagWas = { blue: "home", red: "home" };
+const ctfFlagBackAt = { blue: -Infinity, red: -Infinity };
+
+// A quiet moment to go shopping? Only for a bot with less than 2 things to fight with, near
+// its shop, not too soon after the last time. It is quiet when its flag just came home, or a
+// teammate is already chasing the enemy with our flag, or a teammate is already fighting the
+// enemy nearest to it. Returns true if it decided to go (and picked what to buy).
+function ctfBotRestock(p, thief, nearestEnemy) {
+  const m = ctfMind(p);
+  const shop = MAP.bases[p.team].shop;
+  if (server.time < m.nextRestock || ctfBotWeapons(p) >= 2 || Math.hypot(shop.x - p.x, shop.y - p.y) > CTF_BOTS.restockNear) return false;
+  const flagBack = server.time - ctfFlagBackAt[p.team] < CTF_BOTS.flagBackTime;
+  const othersChasing = thief && ctfBotHelped(p, thief);
+  const othersFighting = nearestEnemy && distance(nearestEnemy, p) < 500 && ctfBotHelped(p, nearestEnemy);
+  if (!flagBack && !othersChasing && !othersFighting) return false;
+  m.nextRestock = server.time + CTF_BOTS.restockGap;
+  ctfBotPickList(p);
+  return Boolean(m.shopItem);
 }
 
 // ---------- Which thing to hold ----------
@@ -212,12 +252,19 @@ function ctfBotGoal(p, enemies) {
 
   // Carrying a flag: take it home.
   if (p.carrying) return { x: home.x, y: home.y, why: "home" };
-  // A trip to the shop first (the shopkeeper stands a little above the flag).
+
+  const thief0 = carrierOf(own);
+  const thief = thief0 && thief0.team !== p.team && !thief0.inLog ? thief0 : null;
+  // Somebody is running off with OUR flag, near me, and no teammate is after them yet: that
+  // comes first, even before the shop (the shopping waits).
+  if (thief && distance(thief, p) < 600 && !ctfBotHelped(p, thief)) return { x: thief.x, y: thief.y, why: "chase", enemy: thief };
+  // A quiet moment (our flag just came home, or a teammate is already chasing or fighting): a good time to shop.
+  if (!m.shopItem) ctfBotRestock(p, thief, nearest(visible, p));
+  // A trip to the shop (the shopkeeper stands a little above the flag).
   if (m.shopItem) return { x: home.shop.x, y: home.shop.y + 60, why: "shop" };
 
   // Somebody is running off with OUR flag: after them! (Defenders always; attackers if they are near.)
-  const thief = carrierOf(own);
-  if (thief && thief.team !== p.team && !thief.inLog && (p.role === "defend" || distance(thief, p) < 600)) {
+  if (thief && (p.role === "defend" || distance(thief, p) < 600)) {
     return { x: thief.x, y: thief.y, why: "chase", enemy: thief };
   }
   // Our flag is lying on the ground: pick it up (defenders always; attackers if it is near).
@@ -488,6 +535,12 @@ function ctfMoveBots(dt) {
       }
       v.x = p.x; v.y = p.y; v.t = server.time;
     } else if (secs > 0.3) { v.vx = 0; v.vy = 0; } // (standing still)
+  }
+  // Has a flag just come back home? (Then it's a quiet moment for that team's bots to go shopping: ctfBotRestock.)
+  for (const team of ["blue", "red"]) {
+    const state = server.flags[team].state;
+    if (state === "home" && ctfFlagWas[team] !== "home") ctfFlagBackAt[team] = server.time;
+    ctfFlagWas[team] = state;
   }
   for (const p of Object.values(server.players)) {
     if (p.bot) ctfMoveBot(p, dt);

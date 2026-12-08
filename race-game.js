@@ -722,6 +722,7 @@ function raceUpdate(dt) {
     // in the middle of a split counts as off the path too.
     // A right answer at a gate = a boost (faster for a moment).
     inDeepSnow = !flying && !inWater && offThePath(segment, me.x);
+    noteDeepSnow(!inWater && offThePath(segment, me.x)); // (flying over the deep snow still counts as being in it)
     // The shortcut down the mountain face is steeper, so it is faster; so is a tilted bend.
     const onShortcut = !inDeepSnow && segment.fork && segment.fork.fastSide && segment.island > 0.3 && (me.x - segment.islandAt) * segment.fork.fastSide > segment.island;
     // (Found a SECRET shortcut? Say so, once for each one.)
@@ -732,7 +733,7 @@ function raceUpdate(dt) {
     }
     const anona = gameTime < anonaUntil; // (I ate an anona: a burst of speed)
     const orange = gameTime < orangeUntil; // (I ate an orange: a huge burst, for a moment)
-    const top = RACE.maxSpeed * (inDeepSnow ? RACE.offTrackSpeed : 1)
+    const top = RACE.maxSpeed * (inDeepSnow ? deepSnowSpeed() : 1)
       * (boosting ? RACE.boostSpeed : 1) * (anona ? RACE.anonaSpeed : 1) * (orange ? RACE.orangeSpeed : 1) * (spinning ? RACE.spinSpeed : 1)
       * (skidding ? RACE.skidSpeed : 1) * (onShortcut ? segment.fork.fastSpeed : 1) * (easyMode ? RACE.easySpeed : 1)
       * slopeSpeed((segment.p2.world.y - segment.p1.world.y) / RACE.segmentLength); // (faster where the path is steep, slower where it is flat or uphill)
@@ -871,6 +872,22 @@ function raceUpdate(dt) {
   }
 }
 
+// ---------- Deep snow ----------
+// Off the path the snow is deep: for the first RACE.offTrackSlowFor seconds the sled is slow
+// (RACE.offTrackSpeed). After that it has found its feet and goes faster (RACE.offTrackLater),
+// but never as fast as on the path. deepSnowFrom = when this stretch in the deep snow began.
+let deepSnowFrom = -Infinity, deepSnowLast = -Infinity;
+// off = am I off the path (and off any secret trail) right now, on the ground or flying over it?
+function noteDeepSnow(off) {
+  if (!off) return;
+  if (gameTime - deepSnowLast > 1) deepSnowFrom = gameTime; // (back on a path or trail for more than a second: a new stretch)
+  deepSnowLast = gameTime;
+}
+function deepSnowSpeed() {
+  const later = Math.max(0, Math.min(1, (gameTime - deepSnowFrom - RACE.offTrackSlowFor) / RACE.offTrackRamp));
+  return RACE.offTrackSpeed + (RACE.offTrackLater - RACE.offTrackSpeed) * later;
+}
+
 // ---------- Running into things ----------
 // Every solid thing is a spot on the map with a size (TRACK.solids in race-track.js, plus the
 // scenery trees of the mountain around me). Is my sled touching one? wx, wz = where my sled
@@ -974,11 +991,12 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
   const onPath = !offThePath(here, me.x);
   const trail = onPath ? null : trailAt(roamX, roamZ);
   inDeepSnow = !inAir && !onPath && !trail;
+  noteDeepSnow(!onPath && !trail);
   const boosting = gameTime < boostUntil;
   const steep = 1 - (slope + RACE.slopeNormal) * RACE.slopeSpeed;
   const anona = gameTime < anonaUntil;
   const orange = gameTime < orangeUntil, fading = gameTime - orangeUntil >= 0 && gameTime - orangeUntil < 2;
-  const top = RACE.maxSpeed * (onPath ? 1 : trail ? trail.trail.speed : RACE.offTrackSpeed)
+  const top = RACE.maxSpeed * (onPath ? 1 : trail ? trail.trail.speed : deepSnowSpeed())
     * (boosting ? RACE.boostSpeed : 1) * (anona ? RACE.anonaSpeed : 1) * (orange ? RACE.orangeSpeed : 1) * (spinning ? RACE.spinSpeed : 1) * (skidding ? RACE.skidSpeed : 1)
     * Math.max(RACE.roamSlope[0], Math.min(RACE.roamSlope[1], steep));
   if (!inAir) {
@@ -1567,6 +1585,8 @@ function raceOnPhase(phase) {
     myDragCount = me ? me.dragCount || 0 : 0;
     dragAt = -Infinity;
     pushPast = 0;
+    deepSnowFrom = -Infinity;
+    deepSnowLast = -Infinity;
     bumpAt = -Infinity;
     crashAt = -Infinity;
     myFinishedPlace = 0;
