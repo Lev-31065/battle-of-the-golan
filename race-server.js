@@ -324,7 +324,23 @@ function racePenguin(thing, dt) {
   thing.speed = Math.max(target.speed || 0, 2500) + RACE.penguinSpeed;
   // (Never past the sled: if it is flying over, or safe for a moment, the penguin waits right behind it.)
   thing.y = Math.min(thing.y + thing.speed * dt, target.y);
-  thing.x += Math.max(-RACE.penguinHome * dt, Math.min(RACE.penguinHome * dt, target.x - thing.x));
+  // It steers toward its sled… unless a tree or a rock stands on the path just ahead of it: then
+  // it slides round it, on the side it is already on (like the bots do).
+  let aim = target.x;
+  const here = findSegment(thing.y).index;
+  for (let i = here; i <= Math.min(TRACK.segments.length - 1, here + RACE.penguinLook); i++) {
+    for (const sprite of TRACK.segments[i].sprites) {
+      const size = SPRITE_SIZES[sprite.type];
+      if (!size.solid || size.soft) continue;
+      const reach = (SLED_WIDTH * 0.4 + size.hit / 2) / RACE.roadWidth + 0.08;
+      // (In the way = where it is going passes it, or it is right in front of it now.)
+      const between = (aim - sprite.offset) * (thing.x - sprite.offset) < 0 && i - here < 8;
+      if (Math.abs(aim - sprite.offset) >= reach && Math.abs(thing.x - sprite.offset) >= reach && !between) continue;
+      aim = sprite.offset + (thing.x >= sprite.offset ? 1 : -1) * reach;
+    }
+  }
+  if (target.y - thing.y < RACE.sledLength * 0.7) aim = target.x; // (grabbing its sled: straight for it, the last moment)
+  thing.x += Math.max(-RACE.penguinHome * dt, Math.min(RACE.penguinHome * dt, aim - thing.x));
   thing.x = Math.max(-RACE.maxSide, Math.min(RACE.maxSide, thing.x));
   // (A player's spot can be a tenth of a second old, so "close" reaches a little way behind the sled too.)
   const close = target.y - thing.y < 300 + Math.max(0, target.speed || 0) * 0.12 && Math.abs(target.x - thing.x) < RACE.penguinReach;
@@ -349,6 +365,7 @@ function raceDrag(q, thing) {
   q.safeUntil = server.time + q.dragTime + RACE.itemSafeTime;
   if (q.bot) {
     q.dragUntil = server.time + q.dragTime;
+    q.freeUntil = q.dragUntil + 1.5; // (nothing stops it while it is dragged, or just after, so it never ends up stuck in a tree)
     q.speed = Math.min(q.speed, RACE.maxSpeed * q.dragKeep);
   } else toast(first ? "🐧 A penguin caught the leader! It's dragging you way off the path! Find your own way back!" : "🐧 A penguin caught you! It's dragging you off the path! Find your own way back!", "🐧 פִּינְגְּוִין תָּפַס אֶתְכֶם! תִּמְצְאוּ אֶת הַדֶּרֶךְ חֲזָרָה!", q.id);
   const owner = server.players[thing.owner];

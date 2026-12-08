@@ -470,10 +470,12 @@ const RACE = {
   penguinSpeed: 3300,     // it slides this much faster than the sled it is chasing
   penguinHome: 4,         // it steers toward that sled this fast (road widths per second): it hardly ever misses
   penguinReach: 0.5,      // it catches the sled when it is this close sideways (road widths)
+  penguinLook: 15,        // it looks this many pieces of path ahead for trees and rocks on the path, and slides round them
   penguinLife: 25,        // it gives up after this many seconds (the sled finished, or kept flying over it)
   penguinDrag: 1.5,       // it drags the sled for this many seconds…
   penguinPull: 2.4,       // …sideways this fast (road widths per second: a normal path is about 2 wide, so it ends up in the deep snow)…
   penguinKeep: 0.45,      // …and the sled is slowed to this much of top speed meanwhile
+  penguinGhost: 0.8,      // while dragged, and this many seconds after, the sled goes straight through trees, rocks and boulders (and anything it went through can't stop it for 3 s more), so it never ends up stuck
   // A sled in FIRST place gets it much worse (Daniel 2026-12-08: "much more annoying"):
   penguinFirstDrag: 3.5,  // dragged for this many seconds…
   penguinFirstPull: 3.2,  // …this fast (about 11 road widths in all: far out into the deep snow)…
@@ -660,7 +662,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-08e";
+const GAME_VERSION = "2026-12-08f";
 
 // ---------- Helpers ----------
 

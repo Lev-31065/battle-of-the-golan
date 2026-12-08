@@ -798,7 +798,7 @@ function raceUpdate(dt) {
       goatSpot(goat, gameTime, GOAT);
       const dir = me.x >= GOAT.x ? -1 : 1; // it flies off to the side away from me
       goatHits.set(goat.id, { at: gameTime, dir, mine: true });
-      mySpeed *= RACE.goatHitSpeed;
+      if (gameTime - dragAt >= dragTime + RACE.penguinGhost) mySpeed *= RACE.goatHitSpeed; // (dragged by a penguin: the goat flies, but I don't slow down)
       carveTime = 0;
       softAt = gameTime;
       playSound("thump");
@@ -904,14 +904,19 @@ function deepSnowSpeed() {
 // (The sled is long: we look from its back to its NOSE. A sled flying high enough goes over it.
 // A bush slows me only once; a tree or a rock I hit a moment ago can not stop me again, so a
 // sled can never get stuck bouncing between two things.)
+// A penguin is dragging me (and for a moment after): I go straight THROUGH everything, and
+// everything I touch meanwhile can't stop me for 3 seconds after I leave it either, so the
+// drag never ends with my sled stuck in a tree. (Daniel 2026-12-08)
 function sledHits(wx, wz, heading) {
   const fx = Math.sin(heading), fz = -Math.cos(heading);
+  const ghost = gameTime - dragAt < dragTime + RACE.penguinGhost;
   let found = null;
   const look = (thing) => {
     if (found || myAir > thing.tall * 0.5 || (thing.boulder && bouldersDone.has(thing.id))) return;
     for (const along of [1.5, 5, 8.5]) {
       const dx = thing.x - wx - fx * along, dz = thing.z - wz - fz * along, reach = thing.r + 2.7;
       if (dx * dx + dz * dz > reach * reach) continue;
+      if (ghost) { forgetOld(thing.soft ? softHits : hardHits).set(thing, gameTime); return; } // (passing through it)
       if (thing.soft ? gameTime - softAt < 0.35 || gameTime - (softHits.get(thing) || -Infinity) < 3
         : gameTime - crashAt <= (roaming ? 1.4 : 0.8) || gameTime - (hardHits.get(thing) || -Infinity) < 3) return;
       found = thing;
@@ -921,11 +926,15 @@ function sledHits(wx, wz, heading) {
   solidsNear(wx + fx * 5, wz + fz * 5, look);
   if (roaming && race3dAvailable()) landTreesNear(wx + fx * 5, wz + fz * 5, look);
   if (!found) return null;
-  const memory = found.soft ? softHits : hardHits;
-  if (memory.size > 40) memory.clear();
-  memory.set(found, gameTime);
+  forgetOld(found.soft ? softHits : hardHits).set(found, gameTime);
   found.onRight = (found.x - wx) * Math.cos(heading) + (found.z - wz) * Math.sin(heading) > 0; // is it to the right of my sled?
   return found;
+}
+
+// (The lists of things I hit lately: when one gets long, forget the ones from more than 3 seconds ago.)
+function forgetOld(memory) {
+  if (memory.size > 60) for (const [thing, at] of memory) if (gameTime - at >= 3) memory.delete(thing);
+  return memory;
 }
 
 // A tree or a rock: CLACK. How hard depends on how fast I was going (crashPower: 0 … 1).

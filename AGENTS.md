@@ -111,6 +111,7 @@
     - **Question panel:** `drawGatePanel` (race-draw.js) is ONE thin row (English word, then the 3 answers); `RACE.panelSee` (how dark its box is), `panelWide`. The "Correct!" box is smaller and more see-through.
   - **Since v 2026-12-08a (this REPLACES what is said above about `RACE.roamJoin` and the turn stopping at `maxTurn`):**
     - **Turning further:** holding the arrow `RACE.turnPast` s with the sled turned all the way starts roaming on the path (`startRoaming(me, true)`, `pushPast`), so the sled and the view can turn any amount. It rides the path again within `RACE.turnJoin` × `maxTurn` of the path's direction, or just before a ramp.
+    - **12-08f:** dragged sleds pass through solids (`sledHits` ghost, `RACE.penguinGhost`, `forgetOld`; bots `freeUntil`); the penguin weaves round path obstacles (`RACE.penguinLook`).
     - **12-08e:** the penguin targets whoever is FIRST right now (`racePenguin` re-picks `thing.target` every moment; not its owner; not behind it).
     - **12-08d:** `turnPast` 0 (breaks free at once; carries on the way it slides; `turnBlendAt/By` ease the drawing). Penguin on the leader: `penguinFirstDrag/Pull/Keep` (`q.dragTime/dragPull/dragKeep`). After a penguin drag `penguinStranded` hides the return button until you ride back.
     - **Deep snow (12-08b):** `deepSnowSpeed()`: `offTrackSpeed` for `offTrackSlowFor` s, then up to `offTrackLater`.
