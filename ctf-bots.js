@@ -258,10 +258,14 @@ function ctfBotGoal(p, enemies) {
   // Somebody is running off with OUR flag, near me, and no teammate is after them yet: that
   // comes first, even before the shop (the shopping waits).
   if (thief && distance(thief, p) < 600 && !ctfBotHelped(p, thief)) return { x: thief.x, y: thief.y, why: "chase", enemy: thief };
+  // Is anybody running with a flag right now (either flag, either team)? Then a bot only goes
+  // shopping if it has NOTHING to fight with; otherwise its shopping waits until later. (Daniel 2026-12-08)
+  const flagRun = own.state === "carried" || theirs.state === "carried";
+  const mayShop = !flagRun || ctfBotWeapons(p) === 0;
   // A quiet moment (our flag just came home, or a teammate is already chasing or fighting): a good time to shop.
-  if (!m.shopItem) ctfBotRestock(p, thief, nearest(visible, p));
+  if (!m.shopItem && mayShop) ctfBotRestock(p, thief, nearest(visible, p));
   // A trip to the shop (the shopkeeper stands a little above the flag).
-  if (m.shopItem) return { x: home.shop.x, y: home.shop.y + 60, why: "shop" };
+  if (m.shopItem && mayShop) return { x: home.shop.x, y: home.shop.y + 60, why: "shop" };
 
   // Somebody is running off with OUR flag: after them! (Defenders always; attackers if they are near.)
   if (thief && (p.role === "defend" || distance(thief, p) < 600)) {
@@ -354,6 +358,7 @@ function ctfMoveBot(p, dt) {
   let standStill = false;
 
   // At the shop: wait as long as the answers take, then take the thing (the same as a player buying it).
+  if (goal.why !== "shop") m.buyAt = 0; // (called away in the middle of buying: it starts answering again next time)
   if (goal.why === "shop" && nearShop(p)) {
     standStill = true;
     const item = ITEMS[m.shopItem];

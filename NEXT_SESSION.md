@@ -1,7 +1,8 @@
 # Next session
 
 ## Where we stopped (2026-12-08)
-- Live version: **v 2026-12-08b**. Everything is uploaded; the project folder matches the repo.
+- Live version: **v 2026-12-08c**. Everything is uploaded; the project folder matches the repo.
+- **12-08c:** while anyone carries a flag, CTF bots only shop if they have no weapons.
 - **12-08b:** deep snow off the path: 70% for 5 s, then 85%. Capture the Flag bots answer 1.6× slower and shop at quiet moments (flag just home, a teammate already chasing or fighting).
 - **12-08a (Mt Hermon Racing, details at the top of STATE.md):** the sled and view can now turn past about 25 degrees (hold the arrow); the rimon flies faster; the mango flies further and a quick turn dodges it; new **penguin** gift slides after the sled in front and drags it off the path.
 
