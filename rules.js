@@ -671,9 +671,9 @@ const LOOKS = [
 const MOUNTS = [
   { id: "none",    cost: 0,   icon: "🛷", en: "Sled",      he: "מִזְחֶלֶת",   start: 3, top: 3, snow: 3 },
   { id: "tube",    cost: 0,   icon: "🛟", en: "Snow tube", he: "צָמִיג",      start: 5, top: 2, snow: 2 },
-  { id: "bobsled", cost: 0,   icon: "🚀", en: "Bobsled",   he: "בּוֹבְּסְלֵד", start: 2, top: 5, snow: 2 },
+  { id: "bobsled", cost: 100, icon: "🚀", en: "Bobsled",   he: "בּוֹבְּסְלֵד", start: 2, top: 5, snow: 2 },
   { id: "tractor", cost: 150, icon: "🚜", en: "Tractor",   he: "טְרַקְטוֹר",  start: 2, top: 3, snow: 5, ctf: true },
-  { id: "horse",   cost: 300, icon: "🐎", en: "Horse",     he: "סוּס",       start: 4, top: 3, snow: 4, ctf: true },
+  { id: "horse",   cost: 0,   icon: "🐎", en: "Horse",     he: "סוּס",       start: 4, top: 3, snow: 4, ctf: true },
 ];
 // What each stat (1–5) does to the sled:
 //   start = × how fast it speeds up, top = × its top speed,
@@ -741,7 +741,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-09n";
+const GAME_VERSION = "2026-12-09o";
 
 // ---------- Helpers ----------
 

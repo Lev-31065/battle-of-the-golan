@@ -69,6 +69,16 @@
   - Claude's choices, not objected to: an untouched grenade explodes by itself at 20 s; tree grenades are hidden traps (not pick-up-able); 💣 icon (no pomegranate emoji).
 - **Step 7: % mastery on deck dashboard rows (2026-11-11, v 11-11e), Daniel: "looks good" (2026-11-12):** `makeMastery(deck)` in `decks.js` = `deckProgress()` (progress.js): words at flashcard level 3+ ÷ deck words, for whoever is logged in on that computer. Bar + % under the word count (`.deck-row-right` stacks them), green at 100%. On every row except Auto. `.deck-columns` = `repeat(3, minmax(0, 1fr))` so the bars can't widen a column.
 
+## Session 2026-12-09 (later): v 12-09g → 12-09o, all uploaded and headless-tested
+- **Shop (g):** looks.js. Looks and rides are SEPARATE, bought once with mastery points (wallet = earned − price of `progress.owned`, like `look:wizard`, `mount:tractor`). Looks: Ninja 15, Farmer 50, Wizard 125, Archer 200. Opens from home and the waiting room on the Rides tab. Big race picture + small CTF figure. A look is sent as one word like `wizard+horse` (rules.js `findLook`, `lookWithMount`); server message `look` (between games only).
+- **Home screen (h):** ▶ Play (no words), אֲנִי רוֹצֶה / רוֹצָה, small tiles. Everything bilingual. The waiting room is not tidied yet.
+- **Race (i, l):** no banana/anona (code still there, never handed out); orange 3 s. Mango/rimon/pigeon hit = SPLAT + a question you must answer (the sled follows the path by itself at 60%). Penguin: flies straight, carries the sled over bridge walls without bumps, drags a third as far, out and back UP the mountain, never onto another stretch of path (`raceDragWay`). Dropped rimon blows after 4 s.
+- **CTF (j):** bots with a flag no longer loop in the river by the logs. Some CTF bots ride tractors/horses.
+- **Questions (k):** never offers a masculine/feminine pair differing only by the last vowel (quiz.js `tooAlike`).
+- **Reading levels (m):** 3 new levels before Nouns (`basics: true`): find the same letter; letter name → letter; vowels (sound → spelling). Levels 2–3 skip Chet, Chaf, Tzadi. Nouns = level 4 now (ids unchanged). Auto starts at Nouns; only someone failing Nouns twice goes to level 1.
+- **Vehicles (n, o):** sideways strip in the race waiting room (looks.js `renderVehicleStrip`). MOUNTS = vehicles with `start` / `top` / `snow` 1–5 (`VEHICLE_EFFECT`, `rideEffects`). Sled 3/3/3, Snow tube 5/2/2, Horse 4/3/4 = FREE; Bobsled 100 = 2/5/2; Tractor 150 = 2/3/5. Same rules for bots. Joining after Start = plain sled that race (`p.lateLook`). Tube/bobsled are race-only (CTF: on foot). New 3D models `buildTube`, `buildBobsled`.
+- **Not yet tried by Daniel:** the reading levels on a phone, the vehicle strip and how the stats feel.
+
 ## v 2026-12-09f (uploaded, headless-tested): horse gallop, tractor axles, bot rides, mango spin, rimon
 - race-3d.js `animateSled(sled, time, speed, dt, air)`: horse `u.gait` advances 2π(0.4 + 2.3·speed)/s, `u.body` (main mesh) bobs + rocks, legs follow the bob; `u.jump` eases to 1 when air > 30 (front legs tuck 1.25, back legs -0.85). Gallop leg phases: hind 0/0.5, front π/π+0.5. Tractor rear wheels x ±37.5, front ±27, axle housing + beams.
 - race-server.js `raceBotLook()`: 25% tembel, 25% bandit, 25% kippa, 25% none.
