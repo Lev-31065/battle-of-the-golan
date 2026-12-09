@@ -126,6 +126,9 @@ function showNewQuestion() {
   quiz.locked = false;
   quiz.shownAt = performance.now(); // to time how long you take (Auto level uses it)
   quizPrompt.textContent = quiz.entry.english;
+  // The line above it: usually "How do you say this in Hebrew?"; the reading levels have their own.
+  const ask = quiz.entry.ask || ["How do you say this in Hebrew?", "אֵיךְ אוֹמְרִים אֶת זֶה בְּעִבְרִית?"];
+  setBilingual(document.getElementById("quiz-ask"), ask[0], ask[1]);
   // The hint (like the infinitive "לֶאֱכֹל"), if this word has one.
   quizHint.hidden = !quiz.entry.hint;
   quizHint.textContent = quiz.entry.hint ? `(${quiz.entry.hint})` : "";

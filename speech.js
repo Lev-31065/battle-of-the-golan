@@ -236,7 +236,10 @@ function speakText(line, finish, attempt = 0) {
 }
 
 // Small helpers so other files don't have to build the lines by hand.
-function englishLine(entry) { return { text: entry.english, lang: "en" }; }
+// (A question that is itself Hebrew, like a letter in the first level, is read in the Hebrew voice.)
+function englishLine(entry) {
+  return entry.promptHe ? { text: entry.hebrew, lang: "he" } : { text: entry.english, lang: "en" };
+}
 function hebrewLine(entry) { return { text: entry.hebrew, lang: "he", file: entry.audio }; }
 
 // The 🗣️ button: voice on or off.

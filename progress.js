@@ -220,7 +220,8 @@ function recordAnswer(entry, correct) {
 
 function autoState() {
   if (!progress.auto || !findDeck(progress.auto.deckId)) {
-    progress.auto = { deckId: DECKS[0].id, placing: true, recent: [], updated: 0, fast: true };
+    // Everyone starts at the first real level (Nouns), never in the reading basics before it.
+    progress.auto = { deckId: LEVELS[FIRST_MAIN].id, placing: true, recent: [], updated: 0, fast: true };
   }
   const auto = progress.auto;
   // Daniel 2026-11-17: everyone whose level was found the OLD, slow way gets the fast search
@@ -241,8 +242,8 @@ function autoState() {
 }
 
 // Your Auto level's deck id, like "level-4" (level 4A) or "review-6" (level 6B).
-// (From level 11 on, the id's number is one less than the level shown, e.g. "level-11" = 12A,
-//  because the object-pronoun level was added later as level 11.)
+// (The ids don't match the numbers shown: three reading levels were added before "level-1"
+//  (Nouns, now level 4), and the object-pronoun level was added later in the middle.)
 function autoDeckId() {
   return autoState().deckId;
 }
@@ -261,7 +262,8 @@ function noteAutoAnswer(correct, seconds) {
     // 1) Still finding your level: big jumps, then halfway steps (AUTO_LEVEL in rules.js).
     //    lo = the highest main level passed so far, hi = the lowest one found too hard
     //    (both are places in the list of main levels; -1 / main.length = none yet).
-    const main = DECKS.filter((deck) => !deck.review && !deck.checkpoint);
+    //    (The reading basics are left out: only someone who can't do Nouns goes there.)
+    const main = DECKS.filter((deck) => !deck.review && !deck.checkpoint && !deck.basics);
     let at = main.findIndex((deck) => deck.id === auto.deckId);
     if (at === -1) { // (on a B level or a checkpoint: the A level before it)
       const after = main.findIndex((deck) => DECKS.indexOf(deck) > index);
@@ -280,7 +282,7 @@ function noteAutoAnswer(correct, seconds) {
       if (next <= at) found = at; // (at the top, or the next level up was already too hard)
     } else if (wrongs - rights >= AUTO_LEVEL.placeFail) {
       if (auto.lo < 0 && !auto.retried) { auto.retried = true; auto.recent = []; } // (level 1 too hard? One more go first: maybe it was just a slow start)
-      else if (auto.lo < 0) found = 0;               // level 1 is too hard: start at level 1 anyway
+      else if (auto.lo < 0) found = -1;              // Nouns is too hard: start at the very first basics (the letters)
       else {
         auto.hi = at;
         next = Math.floor((auto.lo + auto.hi) / 2);  // halfway down
@@ -292,7 +294,7 @@ function noteAutoAnswer(correct, seconds) {
       delete auto.lo;
       delete auto.hi;
       delete auto.retried;
-      auto.deckId = main[found].id;
+      auto.deckId = found === -1 ? DECKS[0].id : main[found].id;
       auto.recent = [];
       move = "found";
     } else if (next !== null) {

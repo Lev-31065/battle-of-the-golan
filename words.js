@@ -25,6 +25,115 @@
 // ⚠️ Please have a Hebrew teacher double-check the nikud (vowel marks).
 
 const LEVELS = [
+  // ---------- The very first steps: reading the letters (Daniel 2026-12-09) ----------
+  // basics: true = these three come before everything else, have no B part, are left out of the
+  // review checkpoints, and Auto never STARTS here (only someone who finds even Nouns too hard
+  // lands here).
+  // promptHe: true = the question itself is Hebrew (shown as it is, and read in the Hebrew voice).
+  {
+    id: "level-letters", english: "Hebrew letters: find the same one", hebrew: "אוֹתִיּוֹת: מוֹצְאִים אֶת אוֹתָהּ אוֹת", basics: true,
+    ask: ["Find the same letter", "מִצְאוּ אֶת אוֹתָהּ אוֹת"],
+    words: [
+      { english: "א", hebrew: "א", promptHe: true, wrong: ["ע", "צ"] },
+      { english: "ב", hebrew: "ב", promptHe: true, wrong: ["כ", "פ"] },
+      { english: "ג", hebrew: "ג", promptHe: true, wrong: ["נ", "צ"] },
+      { english: "ד", hebrew: "ד", promptHe: true, wrong: ["ר", "ך"] },
+      { english: "ה", hebrew: "ה", promptHe: true, wrong: ["ח", "ת"] },
+      { english: "ו", hebrew: "ו", promptHe: true, wrong: ["ז", "ן"] },
+      { english: "ז", hebrew: "ז", promptHe: true, wrong: ["ו", "ן"] },
+      { english: "ח", hebrew: "ח", promptHe: true, wrong: ["ה", "ת"] },
+      { english: "ט", hebrew: "ט", promptHe: true, wrong: ["מ", "ס"] },
+      { english: "י", hebrew: "י", promptHe: true, wrong: ["ו", "ז"] },
+      { english: "כ", hebrew: "כ", promptHe: true, wrong: ["ב", "פ"] },
+      { english: "ל", hebrew: "ל", promptHe: true, wrong: ["ך", "ק"] },
+      { english: "מ", hebrew: "מ", promptHe: true, wrong: ["ט", "ם"] },
+      { english: "נ", hebrew: "נ", promptHe: true, wrong: ["ג", "כ"] },
+      { english: "ס", hebrew: "ס", promptHe: true, wrong: ["ם", "ט"] },
+      { english: "ע", hebrew: "ע", promptHe: true, wrong: ["צ", "א"] },
+      { english: "פ", hebrew: "פ", promptHe: true, wrong: ["כ", "ב"] },
+      { english: "צ", hebrew: "צ", promptHe: true, wrong: ["ע", "ג"] },
+      { english: "ק", hebrew: "ק", promptHe: true, wrong: ["ה", "ך"] },
+      { english: "ר", hebrew: "ר", promptHe: true, wrong: ["ד", "ך"] },
+      { english: "ש", hebrew: "ש", promptHe: true, wrong: ["ע", "צ"] },
+      { english: "ת", hebrew: "ת", promptHe: true, wrong: ["ח", "ה"] },
+      // The five letters that look different at the END of a word:
+      { english: "ך", hebrew: "ך", promptHe: true, wrong: ["ר", "ד"] },
+      { english: "ם", hebrew: "ם", promptHe: true, wrong: ["ס", "מ"] },
+      { english: "ן", hebrew: "ן", promptHe: true, wrong: ["ו", "ז"] },
+      { english: "ף", hebrew: "ף", promptHe: true, wrong: ["ך", "פ"] },
+      { english: "ץ", hebrew: "ץ", promptHe: true, wrong: ["צ", "ע"] },
+    ],
+  },
+  {
+    // (No Chet, Chaf or Tzadi here: an English voice can't say "ch" or "tz" right. They are in the level before.)
+    id: "level-letter-names", english: "Letter names: Alef, Bet, Gimel…", hebrew: "שְׁמוֹת הָאוֹתִיּוֹת: אָלֶף, בֵּית, גִּימֶל…", basics: true,
+    ask: ["Which letter is this?", "אֵיזוֹ אוֹת זֹאת?"],
+    words: [
+      { english: "Alef", hebrew: "א", wrong: ["ע", "ה"] },
+      { english: "Bet", hebrew: "בּ", wrong: ["ב", "כּ"] },
+      { english: "Vet", hebrew: "ב", wrong: ["בּ", "ו"] },
+      { english: "Gimel", hebrew: "ג", wrong: ["נ", "ק"] },
+      { english: "Dalet", hebrew: "ד", wrong: ["ר", "ה"] },
+      { english: "Hey", hebrew: "ה", wrong: ["ת", "ק"] },
+      { english: "Vav", hebrew: "ו", wrong: ["ז", "י"] },
+      { english: "Zayin", hebrew: "ז", wrong: ["ו", "ן"] },
+      { english: "Tet", hebrew: "ט", wrong: ["ת", "מ"] },
+      { english: "Yud", hebrew: "י", wrong: ["ו", "ז"] },
+      { english: "Kaf", hebrew: "כּ", wrong: ["בּ", "ק"] },
+      { english: "Lamed", hebrew: "ל", wrong: ["ק", "ן"] },
+      { english: "Mem", hebrew: "מ", wrong: ["ם", "נ"] },
+      { english: "Nun", hebrew: "נ", wrong: ["ג", "ן"] },
+      { english: "Samech", hebrew: "ס", wrong: ["ם", "שׂ"] },
+      { english: "Ayin", hebrew: "ע", wrong: ["א", "ש"] },
+      { english: "Pey", hebrew: "פּ", wrong: ["פ", "כּ"] },
+      { english: "Fey", hebrew: "פ", wrong: ["פּ", "ף"] },
+      { english: "Kuf", hebrew: "ק", wrong: ["כּ", "ה"] },
+      { english: "Resh", hebrew: "ר", wrong: ["ד", "ו"] },
+      { english: "Shin", hebrew: "שׁ", wrong: ["שׂ", "ס"] },
+      { english: "Sin", hebrew: "שׂ", wrong: ["שׁ", "ס"] },
+      { english: "Tav", hebrew: "ת", wrong: ["ט", "ה"] },
+    ],
+  },
+  {
+    // Reading the vowel marks. You see (and hear) how a short word SOUNDS, and pick the one that
+    // is written that way: the wrong answers are the same letters with other vowels. (You don't
+    // need to know what the words mean.) No Chet, Chaf or Tzadi, like the level before.
+    id: "level-vowels", english: "Vowels: which one sounds like this?", hebrew: "תְּנוּעוֹת: אֵיזוֹ מִלָּה נִשְׁמַעַת כָּכָה?", basics: true,
+    ask: ["Which one sounds like this?", "אֵיזוֹ נִשְׁמַעַת כָּכָה?"],
+    words: [
+      { english: "sus", hebrew: "סוּס", wrong: ["סָס", "סִיס"] },
+      { english: "dag", hebrew: "דָּג", wrong: ["דּוֹג", "דִּיג"] },
+      { english: "gan", hebrew: "גַּן", wrong: ["גֵּן", "גּוֹן"] },
+      { english: "yam", hebrew: "יָם", wrong: ["יוֹם", "יֵם"] },
+      { english: "yom", hebrew: "יוֹם", wrong: ["יָם", "יוּם"] },
+      { english: "kos", hebrew: "כּוֹס", wrong: ["כּוּס", "כִּיס"] },
+      { english: "kis", hebrew: "כִּיס", wrong: ["כּוֹס", "כַּס"] },
+      { english: "tov", hebrew: "טוֹב", wrong: ["טָב", "טִיב"] },
+      { english: "shir", hebrew: "שִׁיר", wrong: ["שׁוּר", "שַׁר"] },
+      { english: "shor", hebrew: "שׁוֹר", wrong: ["שִׁיר", "שַׁר"] },
+      { english: "ir", hebrew: "עִיר", wrong: ["עוֹר", "עַר"] },
+      { english: "or", hebrew: "אוֹר", wrong: ["אוּר", "אִיר"] },
+      { english: "gur", hebrew: "גּוּר", wrong: ["גַּר", "גִּיר"] },
+      { english: "bat", hebrew: "בַּת", wrong: ["בֵּת", "בּוֹת"] },
+      { english: "dod", hebrew: "דּוֹד", wrong: ["דַּד", "דִּיד"] },
+      { english: "dov", hebrew: "דֹּב", wrong: ["דָּב", "דִּיב"] },
+      { english: "lev", hebrew: "לֵב", wrong: ["לָב", "לוֹב"] },
+      { english: "sal", hebrew: "סַל", wrong: ["סֵל", "סוּל"] },
+      { english: "nes", hebrew: "נֵס", wrong: ["נָס", "נוּס"] },
+      { english: "shem", hebrew: "שֵׁם", wrong: ["שָׁם", "שׁוּם"] },
+      { english: "sham", hebrew: "שָׁם", wrong: ["שֵׁם", "שׁוּם"] },
+      { english: "tik", hebrew: "תִּיק", wrong: ["תֵּק", "תּוֹק"] },
+      { english: "pil", hebrew: "פִּיל", wrong: ["פֵּל", "פּוּל"] },
+      { english: "sefer", hebrew: "סֵפֶר", wrong: ["סָפַר", "סִפֵּר"] },
+      { english: "safar", hebrew: "סָפַר", wrong: ["סֵפֶר", "סִפֵּר"] },
+      { english: "katuv", hebrew: "כָּתוּב", wrong: ["כָּתַב", "כְּתִיב"] },
+      { english: "gadol", hebrew: "גָּדוֹל", wrong: ["גָּדַל", "גִּדֵּל"] },
+      { english: "shalom", hebrew: "שָׁלוֹם", wrong: ["שָׁלֵם", "שִׁלֵּם"] },
+      { english: "yeled", hebrew: "יֶלֶד", wrong: ["יָלַד", "יִלֵּד"] },
+      { english: "dibur", hebrew: "דִּבּוּר", wrong: ["דִּבֵּר", "דָּבָר"] },
+    ],
+  },
+  // ---------- The levels ----------
   {
     id: "level-1", english: "Nouns", hebrew: "שְׁמוֹת עֶצֶם",
     words: [
@@ -552,10 +661,16 @@ function rememberHome(words, home) {
     }
   }
 }
+// The first "real" level (Nouns): the reading basics come before it.
+const FIRST_MAIN = LEVELS.findIndex((level) => !level.basics);
 LEVELS.forEach((level, index) => {
-  // Level 1 is just "1" (there's no 1B, so the "A" would be confusing).
-  level.number = index === 0 ? "1" : (index + 1) + "A";     // shown in English, like "3A"
-  level.numberHe = index === 0 ? "1" : (index + 1) + "א";   // shown in Hebrew, like "3א"
+  // The basics and the first real level are just "1", "2"... (they have no B part, so an "A"
+  // would be confusing).
+  const plain = level.basics || index === FIRST_MAIN;
+  level.number = plain ? String(index + 1) : (index + 1) + "A";     // shown in English, like "3A"
+  level.numberHe = plain ? String(index + 1) : (index + 1) + "א";   // shown in Hebrew, like "3א"
+  // (A level with its own question line, like "Find the same letter", gives it to each word.)
+  if (level.ask) for (const word of level.words) word.ask = level.ask;
   rememberHome(level.words, level);
 });
 
@@ -569,7 +684,8 @@ LEVELS.forEach((level, index) => {
   DECKS.push(level);
   const upTo = index + 1;
   let ownB = [];
-  if (index > 0) {
+  if (level.basics) return; // the reading basics: no B part, and not in the checkpoints
+  if (index > FIRST_MAIN) {
     ownB = (typeof LEVEL_B !== "undefined" && LEVEL_B[level.id]) || [];
     const deckB = {
       // Named after its level's id ("level-11" → "review-11"), not its number, so the ids
@@ -596,8 +712,8 @@ LEVELS.forEach((level, index) => {
       id: "checkpoint-" + level.id.replace("level-", ""),
       number: "✅" + checkpointNumber,
       numberHe: "✅" + checkpointNumber,
-      english: `Review checkpoint: levels 1–${upTo}`,
-      hebrew: `נְקֻדַּת חֲזָרָה: רָמוֹת 1–${upTo}`,
+      english: `Review checkpoint: levels ${FIRST_MAIN + 1}–${upTo}`,
+      hebrew: `נְקֻדַּת חֲזָרָה: רָמוֹת ${FIRST_MAIN + 1}–${upTo}`,
       checkpoint: true,
       parts: wordsSoFar.map((part) => part),        // each earlier level's words, kept apart
       words: wordsSoFar.flat(),                     // all of them (for mastery)
@@ -2628,8 +2744,8 @@ function premadeSections() {
 // ---------- The deck being played right now ----------
 
 // WORDS = the words of the deck being played. quiz.js and progress.js ask questions from it.
-let WORDS = LEVELS[0].words;
-let currentDeckId = LEVELS[0].id;
+let WORDS = LEVELS[FIRST_MAIN].words;
+let currentDeckId = LEVELS[FIRST_MAIN].id;
 
 // What the host picked for the room: "auto" (each player gets their own level,
 // see progress.js) or one level's id that everyone plays. (null until we join a room.)
