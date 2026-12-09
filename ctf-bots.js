@@ -32,6 +32,13 @@ function ctfRemoveBots() {
 }
 
 // Called when a game starts: fill both teams up with bots.
+// What a bot rides: about 1 in 4 a tractor, 1 in 4 a horse, the rest walk (Daniel 2026-12-09).
+// (Only a look, like a player's mount: it goes exactly as fast.)
+function ctfBotLook() {
+  const roll = Math.random();
+  return roll < 0.25 ? "none+tractor" : roll < 0.5 ? "none+horse" : "none";
+}
+
 function ctfAddBots() {
   const people = Object.values(server.players).filter((p) => !p.bot);
   // (A new game: both flags start at home; nothing "just came back" yet.)
@@ -50,7 +57,7 @@ function ctfAddBots() {
       const p = {
         id: "robot" + (i + 1),
         name: CTF_BOTS.names[i % CTF_BOTS.names.length],
-        look: "none",
+        look: ctfBotLook(), // (some ride a tractor or a horse: Daniel 2026-12-09)
         team,
         alive: true,
         spawnCount: 0,
@@ -87,7 +94,7 @@ function ctfBlocks() {
     const steps = Math.max(1, Math.round(log.length / 50));
     for (let k = 0; k <= steps; k++) {
       const along = (k / steps - 0.5) * log.length;
-      ctfBotBlocks.push({ x: log.x + log.dirX * along, y: log.y + log.dirY * along, r: LOG.width / 2 + PLAYER_RADIUS + 14 });
+      ctfBotBlocks.push({ x: log.x + log.dirX * along, y: log.y + log.dirY * along, r: LOG.width / 2 + PLAYER_RADIUS + 14, group: log });
     }
   }
   for (const [x, y, r] of MAP.bushes) ctfBotBlocks.push({ x, y, r: r + 6, soft: true });
@@ -118,9 +125,21 @@ function ctfBotSteer(p, tx, ty) {
   if (!first) return [dx, dy];
   // Round it, on the side I am already nearer to. (Once picked, keep to that side, so a bot
   // heading straight at the middle of something doesn't dither.)
-  if (m.roundBlock !== first.block) { m.roundBlock = first.block; m.roundSide = first.aside >= 0 ? 1 : -1; }
-  const b = first.block, out = b.r + 16;
-  return ctfArrow(b.x - m.roundSide * dy * out - p.x, b.y + m.roundSide * dx * out - p.y);
+  // (A log is a row of circles: the whole log counts as one thing, so the bot keeps going round the
+  // same end of it. And it never picks the way round that leads into a river if the other way stays
+  // dry: by a log next to the river it went round into the water, waded out, and tried again,
+  // over and over. Daniel, 2026-12-09.)
+  const b = first.block, out = b.r + 16, thing = b.group || b;
+  const spot = (side) => [b.x - side * dy * out, b.y + side * dx * out];
+  if (m.roundBlock !== thing) {
+    m.roundBlock = thing;
+    m.roundSide = first.aside >= 0 ? 1 : -1;
+    // (Wet = in the water, or right at its edge: a player is round, and dips in.)
+    const wet = (side) => { const [sx, sy] = spot(side), e = PLAYER_RADIUS + 10; return isInWater(sx, sy) || isInWater(sx - e, sy) || isInWater(sx + e, sy) || isInWater(sx, sy - e) || isInWater(sx, sy + e); };
+    if (wet(m.roundSide) && !wet(-m.roundSide)) m.roundSide = -m.roundSide;
+  }
+  const [rx, ry] = spot(m.roundSide);
+  return ctfArrow(rx - p.x, ry - p.y);
 }
 function ctfArrow(x, y) {
   const length = Math.hypot(x, y) || 1;
@@ -402,6 +421,10 @@ function ctfMoveBot(p, dt) {
   const errand = goal.why + (goal.flag || "");
   if (m.routeFor !== errand) { m.routeFor = errand; m.route = goal.why === "chase" ? [] : ctfBotRoute(p, goal); }
   while (m.route.length && Math.hypot(m.route[0][0] - p.x, m.route[0][1] - p.y) < 70) m.route.shift();
+  // Already in a river on the way to a bridge? Forget the bridge and just wade across. (Walking
+  // through the water toward a bridge further up the river, it kept swapping which bank to wade
+  // to, and the current pushed it back: stuck, over and over. Daniel, 2026-12-09.)
+  if (m.route.length && isInWater(p.x, p.y)) m.route = [];
   const next = m.route.length ? { x: m.route[0][0], y: m.route[0][1] } : goal;
 
   // Holding a spear with an enemy close by: run straight at them, tip first.
@@ -419,9 +442,10 @@ function ctfMoveBot(p, dt) {
     const flowHere = isInWater(p.x, p.y) ? riverFlowAt(p.x, p.y) : null;
     if (flowHere && !isInWater(next.x, next.y)) {
       const acrossX = -flowHere.y, acrossY = flowHere.x; // (at right angles to the flow)
-      const side = (next.x - p.x) * acrossX + (next.y - p.y) * acrossY >= 0 ? 1 : -1;
-      [dx, dy] = [acrossX * side, acrossY * side];
-    }
+      // (Once it picks a bank, it keeps to it until it is out of the water: no turning back halfway.)
+      if (!m.wadeSide) m.wadeSide = (next.x - p.x) * acrossX + (next.y - p.y) * acrossY >= 0 ? 1 : -1;
+      [dx, dy] = [acrossX * m.wadeSide, acrossY * m.wadeSide];
+    } else m.wadeSide = 0;
     // (Stuck against something? A step to the side for a moment.)
     if (server.time < m.sideStepUntil) { const turn = m.sideStepTurn; [dx, dy] = [dx * Math.cos(turn) - dy * Math.sin(turn), dx * Math.sin(turn) + dy * Math.cos(turn)]; }
     // Speed: the same rules as a player (river, bush, berries, carrying a flag, the speed box), times this bot's own speed.

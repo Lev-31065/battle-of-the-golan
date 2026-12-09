@@ -1006,7 +1006,7 @@ function drawPlayer(ctx, p, time, isMe, plain) {
   const y = p.y - bounce;
 
   // Riding the farmer's tractor or the archer's horse (drawRide)? Then no feet.
-  const riding = !p.bot && drawRide(ctx, p, y, time);
+  const riding = drawRide(ctx, p, y, time); // (bots too: some ride a tractor or a horse)
   // Feet: two small dark ovals under the body that take turns stepping forward while walking.
   if (!p.inWater && !riding) {
     const step = p.moving ? Math.sin(time * 12) * 6 : 0;
