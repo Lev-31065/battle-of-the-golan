@@ -383,10 +383,11 @@ function easyStartRide(me) {
 function easyRideUpdate(me, dt, spinning) {
   const ride = easyRide, U = 0.01, around = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const orange = gameTime < orangeUntil, fading = gameTime - orangeUntil >= 0 && gameTime - orangeUntil < 2;
-  const top = RACE.maxSpeed * RACE.easySpeed * ride.speed * (gameTime < boostUntil ? RACE.boostSpeed : 1) * (gameTime < anonaUntil ? RACE.anonaSpeed : 1)
+  const vehicle = rideEffects(me.look); // (what I ride: rules.js MOUNTS)
+  const top = RACE.maxSpeed * vehicle.top * RACE.easySpeed * ride.speed * (gameTime < boostUntil ? RACE.boostSpeed : 1) * (gameTime < anonaUntil ? RACE.anonaSpeed : 1)
     * (orange ? RACE.orangeSpeed : 1) * (spinning ? RACE.spinSpeed : 1);
   if (mySpeed > top) mySpeed = Math.max(top, mySpeed - (spinning ? RACE.offTrackSlowdown : fading ? RACE.orangeFade : RACE.coast) * dt);
-  else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : 1) * spinAccel(gameTime - spinAt, spinFor) * dt);
+  else mySpeed = Math.min(top, mySpeed + RACE.accel * vehicle.start * (orange ? RACE.orangeKick : 1) * spinAccel(gameTime - spinAt, spinFor) * dt);
   ride.s += Math.max(0, mySpeed) * U * dt;
   if (ride.s >= ride.length) {
     // Back on the path.
@@ -800,7 +801,8 @@ function raceUpdate(dt) {
     const anona = gameTime < anonaUntil; // (I ate an anona: a burst of speed)
     const orange = gameTime < orangeUntil; // (I ate an orange: a huge burst, for a moment)
     const drafting = !inDeepSnow && !flying && slipstream(me, dt); // (right behind another sled: faster)
-    const top = RACE.maxSpeed * (inDeepSnow ? deepSnowSpeed() : 1) * (drafting ? RACE.draftSpeed : 1)
+    const vehicle = rideEffects(me.look); // (what I ride: its top speed, how fast it speeds up, how it does in deep snow)
+    const top = RACE.maxSpeed * vehicle.top * (inDeepSnow ? deepSnowSpeed() : 1) * (drafting ? RACE.draftSpeed : 1)
       * (boosting ? RACE.boostSpeed : 1) * (anona ? RACE.anonaSpeed : 1) * (orange ? RACE.orangeSpeed : 1) * (spinning ? RACE.spinSpeed : 1)
       * (skidding ? RACE.skidSpeed : 1) * (onShortcut ? segment.fork.fastSpeed : 1) * (easyMode ? RACE.easySpeed : 1) * (splatted ? RACE.splatSpeed : 1)
       * slopeSpeed((segment.p2.world.y - segment.p1.world.y) / RACE.segmentLength); // (faster where the path is steep, slower where it is flat or uphill)
@@ -813,7 +815,7 @@ function raceUpdate(dt) {
     if (inWater) mySpeed = Math.max(0, mySpeed - RACE.waterDrag * dt); // the lake stops the sled
     else if (flying) { /* in the air it just keeps its speed */ }
     else if (mySpeed > top) mySpeed = Math.max(top, mySpeed - braking * dt);
-    else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : boosting || anona ? 3 : drafting ? 1.5 : 1) * spinAccel(gameTime - spinAt, spinFor) * dt);
+    else mySpeed = Math.min(top, mySpeed + RACE.accel * vehicle.start * (orange ? RACE.orangeKick : boosting || anona ? 3 : drafting ? 1.5 : 1) * spinAccel(gameTime - spinAt, spinFor) * dt);
 
     // Running into things. (Trees and rocks stand beside the path, and a few right on it, so watch out!)
     //   SOFT things (a bush, a snowman): the sled ploughs right through in a big spray of
@@ -953,7 +955,10 @@ function noteDeepSnow(off) {
 }
 function deepSnowSpeed() {
   const later = Math.max(0, Math.min(1, (gameTime - deepSnowFrom - RACE.offTrackSlowFor) / RACE.offTrackRamp));
-  return RACE.offTrackSpeed + (RACE.offTrackLater - RACE.offTrackSpeed) * later;
+  const plain = RACE.offTrackSpeed + (RACE.offTrackLater - RACE.offTrackSpeed) * later;
+  // (What I ride changes how much the deep snow slows me down: the tractor hardly notices it.)
+  const me = myPlayer(), snow = me ? rideEffects(me.look).snow : 1;
+  return Math.max(0.3, Math.min(1, 1 - (1 - plain) * snow));
 }
 
 // ---------- Running into things ----------
@@ -1154,13 +1159,14 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
   const steep = 1 - (slope + RACE.slopeNormal) * RACE.slopeSpeed;
   const anona = gameTime < anonaUntil;
   const orange = gameTime < orangeUntil, fading = gameTime - orangeUntil >= 0 && gameTime - orangeUntil < 2;
-  const top = RACE.maxSpeed * (onPath ? 1 : trail ? trail.trail.speed : deepSnowSpeed())
+  const vehicle = rideEffects(me.look);
+  const top = RACE.maxSpeed * vehicle.top * (onPath ? 1 : trail ? trail.trail.speed : deepSnowSpeed())
     * (boosting ? RACE.boostSpeed : 1) * (anona ? RACE.anonaSpeed : 1) * (orange ? RACE.orangeSpeed : 1) * (spinning ? RACE.spinSpeed : 1) * (skidding ? RACE.skidSpeed : 1) * (splat ? RACE.splatSpeed : 1)
     * Math.max(RACE.roamSlope[0], Math.min(RACE.roamSlope[1], steep));
   if (!inAir) {
     // (Momentum: speed I carried in is lost gently, not all at once. Spinning out still brakes hard.)
     if (mySpeed > top) mySpeed = Math.max(top, mySpeed - (spinning ? RACE.offTrackSlowdown : fading ? RACE.orangeFade : onPath || trail ? RACE.coast : RACE.roamCoast) * dt);
-    else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : 1) * spinAccel(gameTime - spinAt, spinFor) * dt);
+    else mySpeed = Math.min(top, mySpeed + RACE.accel * vehicle.start * (orange ? RACE.orangeKick : 1) * spinAccel(gameTime - spinAt, spinFor) * dt);
   }
   myCarve = inAir ? 0 : steer;
   if (trail && lastSecret !== trail.trail) {

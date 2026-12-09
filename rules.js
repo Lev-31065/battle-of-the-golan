@@ -660,14 +660,39 @@ const LOOKS = [
     team: { blue: { cloth: "#1f5f7a", dark: "#0c2f40", light: "#3f8fae" }, red: { cloth: "#7a1f2e", dark: "#3f0b16", light: "#a8394c" } } },
 ];
 
-// MOUNTS: what you ride instead of a sled (in the race) or instead of walking (in Capture the
-// Flag). Drawn in race-3d.js (makeSled) and ctf-draw.js (drawRide).
-// For now they are only for show; what each one is good at comes next.
+// MOUNTS = the VEHICLES: what you ride down the mountain in the race (picked in the waiting
+// room, or in the shop). The tractor and the horse also carry you in Capture the Flag (ctf: true);
+// the others are race-only (in Capture the Flag you are on foot).
+// Drawn in race-3d.js (makeSled) and ctf-draw.js (drawRide).
+// Each one is good at different things (Daniel 2026-12-09), 1 to 5 (VEHICLE_EFFECT says how much):
+//   start = how fast it speeds up, top = its top speed, snow = how well it goes OFF the path, in the deep snow.
+// The free ones add up to 9; the ones you buy are a bit better, but no vehicle is best at everything.
+// Someone who joins a race that is already going rides the plain sled (race-server.js).
 const MOUNTS = [
-  { id: "none",    cost: 0,   icon: "🛷", en: "Sled / on foot", he: "מִזְחֶלֶת / בָּרֶגֶל" },
-  { id: "tractor", cost: 150, icon: "🚜", en: "Tractor",        he: "טְרַקְטוֹר" },
-  { id: "horse",   cost: 300, icon: "🐎", en: "Horse",          he: "סוּס" },
+  { id: "none",    cost: 0,   icon: "🛷", en: "Sled",      he: "מִזְחֶלֶת",   start: 3, top: 3, snow: 3 },
+  { id: "tube",    cost: 0,   icon: "🛟", en: "Snow tube", he: "צָמִיג",      start: 5, top: 2, snow: 2 },
+  { id: "bobsled", cost: 0,   icon: "🚀", en: "Bobsled",   he: "בּוֹבְּסְלֵד", start: 2, top: 5, snow: 2 },
+  { id: "tractor", cost: 150, icon: "🚜", en: "Tractor",   he: "טְרַקְטוֹר",  start: 2, top: 3, snow: 5, ctf: true },
+  { id: "horse",   cost: 300, icon: "🐎", en: "Horse",     he: "סוּס",       start: 4, top: 3, snow: 4, ctf: true },
 ];
+// What each stat (1–5) does to the sled:
+//   start = × how fast it speeds up, top = × its top speed,
+//   snow  = × how much the deep snow slows it down (less = better: 0.35 = only a third as much).
+const VEHICLE_EFFECT = {
+  start: [0.7, 0.85, 1, 1.18, 1.35],
+  top:   [0.94, 0.97, 1, 1.03, 1.06],
+  snow:  [1.5, 1.25, 1, 0.65, 0.35],
+};
+// The effects of what a player rides, from their look (like "wizard+horse"): { start, top, snow, id }.
+const RIDE_EFFECTS = new Map();
+function rideEffects(look) {
+  const found = findLook(look), id = (found && found.ride) || "none";
+  if (!RIDE_EFFECTS.has(id)) {
+    const m = findMount(id) || MOUNTS[0];
+    RIDE_EFFECTS.set(id, { id, start: VEHICLE_EFFECT.start[m.start - 1], top: VEHICLE_EFFECT.top[m.top - 1], snow: VEHICLE_EFFECT.snow[m.snow - 1] });
+  }
+  return RIDE_EFFECTS.get(id);
+}
 function findMount(id) {
   return MOUNTS.find((mount) => mount.id === id) || null;
 }
@@ -716,7 +741,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-09m";
+const GAME_VERSION = "2026-12-09n";
 
 // ---------- Helpers ----------
 

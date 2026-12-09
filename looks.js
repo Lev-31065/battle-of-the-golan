@@ -54,10 +54,15 @@ function myPickedLook() {
   const look = findLook(progress.look);
   return isLoggedIn() && look && !look.hidden && ownsIt("look", look) ? look.id : "none";
 }
-// The mount I picked, if I'm logged in and own it. Otherwise "none" (a sled, or on foot).
+// The vehicle I picked, if I own it (the free ones are everybody's, logged in or not; a bought one
+// needs me logged in). Otherwise "none" (a sled, or on foot).
 function myMount() {
   const mount = findMount(progress.mount);
-  return isLoggedIn() && mount && ownsIt("mount", mount) ? mount.id : "none";
+  return mount && canWear("mount", mount) ? mount.id : "none";
+}
+// Can I put this on right now? (Bought things need me logged in; free things don't.)
+function canWear(kind, item) {
+  return ownsIt(kind, item) && (isLoggedIn() || item.cost === 0);
 }
 
 // What the others see: my look and my mount, as one word like "wizard+horse" (rules.js: findLook).
@@ -167,7 +172,9 @@ function drawLooks() {
     const status = document.createElement("span");
     status.className = "look-status";
     status.textContent = wearing(kind, item) ? "✓" : owned ? "" : (wallet >= item.cost ? "" : "🔒 ") + `⭐ ${item.cost}`;
-    card.append(lookPicture(shopDress(kind, item), 72, "look-picture"), name, status);
+    card.append(lookPicture(shopDress(kind, item), 72, "look-picture"), name);
+    if (kind === "mount") card.appendChild(vehicleStats(item)); // (what it is good at)
+    card.appendChild(status);
     card.addEventListener("click", () => pickInShop(kind, item));
     looksGrid.appendChild(card);
   }
@@ -176,7 +183,7 @@ function drawLooks() {
 // Tap a card: it goes in the big picture. If it is already mine, I put it on right away.
 function pickInShop(kind, item) {
   shop.pick = item.id;
-  if (ownsIt(kind, item) && isLoggedIn() && !wearing(kind, item)) wearIt(kind, item);
+  if (canWear(kind, item) && !wearing(kind, item)) wearIt(kind, item);
   drawLooks();
 }
 
@@ -192,7 +199,7 @@ function wearIt(kind, item) {
 // The big button: buy it (or put it on).
 function shopActionTap() {
   const kind = shop.tab, item = shopFind(kind, shop.pick) || shopItems(kind)[0];
-  if (!isLoggedIn()) {
+  if (!isLoggedIn() && item.cost > 0) {
     showToast("🔑 Log in first to buy and wear things", "🔑 קֹדֶם מִתְחַבְּרִים");
     return;
   }
@@ -234,7 +241,7 @@ function ctfPicture(dress, size, className) {
   canvas.height = size * scale;
   try {
     const c = canvas.getContext("2d");
-    const ride = findLook(dress) && findLook(dress).ride;
+    const found = findLook(dress), ride = found && found.ride && (findMount(found.ride) || {}).ctf;
     const zoom = size / (ride ? 135 : 72); // (a mount is longer than a player: show more round it, and side-on)
     c.scale(scale * zoom, scale * zoom);
     const middle = size / zoom / 2;
@@ -256,6 +263,65 @@ for (const tab of document.querySelectorAll(".shop-tab")) {
     shop.pick = shop.tab === "look" ? myPickedLook() : myMount();
     drawLooks();
   });
+}
+
+// ---------- What a vehicle is good at ----------
+// Three little rows of 5 bars: ⏩ start, ⚡ top speed, ❄️ deep snow (MOUNTS in rules.js).
+function vehicleStats(mount) {
+  const box = document.createElement("span");
+  box.className = "vehicle-stats";
+  for (const [icon, value] of [["⏩", mount.start], ["⚡", mount.top], ["❄️", mount.snow]]) {
+    const row = document.createElement("span");
+    row.className = "vehicle-stat";
+    row.append(icon);
+    const bars = document.createElement("span");
+    bars.className = "vehicle-bars";
+    for (let k = 1; k <= 5; k++) {
+      const bar = document.createElement("i");
+      if (k <= value) bar.className = "on";
+      bars.appendChild(bar);
+    }
+    row.appendChild(bars);
+    box.appendChild(row);
+  }
+  return box;
+}
+
+// ---------- The vehicle strip in the race's waiting room ----------
+// Every vehicle in a row that scrolls sideways. Tap one you have: you ride it. Tap one you don't
+// have yet: the shop opens on it. late = a race is going on and I'd join in the middle (then I
+// ride a sled this race: race-server.js).
+let vehicleStripKey = "";
+function renderVehicleStrip(late) {
+  const strip = document.getElementById("vehicle-strip");
+  if (!strip) return;
+  document.getElementById("vehicle-late").hidden = !late;
+  const wallet = walletPoints(), now = myMount();
+  const key = [now, wallet, isLoggedIn(), ownedList().join(","), myLook()].join("|");
+  if (key === vehicleStripKey && strip.childElementCount) return; // (nothing changed: the lobby redraws often)
+  vehicleStripKey = key;
+  strip.textContent = "";
+  for (const mount of MOUNTS) {
+    const card = document.createElement("button");
+    card.type = "button";
+    const mine = canWear("mount", mount);
+    card.className = "vehicle-card" + (mount.id === now ? " chosen" : "") + (mine ? "" : " locked");
+    const name = document.createElement("span");
+    name.className = "look-name";
+    setBilingual(name, mount.en, mount.he);
+    const status = document.createElement("span");
+    status.className = "look-status";
+    status.textContent = mount.id === now ? "✓" : mine ? "" : (wallet >= mount.cost && isLoggedIn() ? "🛍️ " : "🔒 ") + `⭐ ${mount.cost}`;
+    card.append(lookPicture(shopDress("mount", mount), 64, "look-picture"), name, vehicleStats(mount), status);
+    card.addEventListener("click", () => {
+      if (mine) { if (mount.id !== now) wearIt("mount", mount); renderVehicleStrip(late); return; }
+      shop.tab = "mount"; shop.pick = mount.id; // (not mine yet: open the shop on it)
+      drawLooks();
+      looksEl.hidden = false;
+    });
+    strip.appendChild(card);
+    if (mount.id === now) requestAnimationFrame(() => { strip.scrollLeft = card.offsetLeft - (strip.clientWidth - card.offsetWidth) / 2; }); // (the one I ride in the middle)
+  }
 }
 
 // ---------- After a game ----------

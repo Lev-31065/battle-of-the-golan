@@ -1070,6 +1070,8 @@ function renderLobby(hostId) {
   // A game is going on and I'm not in it yet: "Join the game!" (when I'm ready).
   joinNowButton.hidden = !client.waiting || client.serverPhase !== "playing";
   joinNowNote.hidden = !client.waiting;
+  // The race: the row of vehicles to pick from (looks.js).
+  if (client.mode === "race") renderVehicleStrip(client.waiting && client.serverPhase === "playing");
 }
 
 // ---------- Receiving the referee's snapshots ----------

@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
   <!-- ?v=… = the version: a new number makes phones download the new file instead of using an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=2026-12-09m">
+  <link rel="stylesheet" href="style.css?v=2026-12-09n">
 </head>
 <body>
   <!-- The canvas is a blank drawing area. All of the map and players are painted onto it by draw.js. -->
@@ -133,7 +133,7 @@
           <!-- A private room for friends or a class, with a room code. -->
           <button id="private-button" class="tile" type="button"><span class="tile-icon">🔒</span><span class="he" lang="he" dir="rtl">חֶדֶר פְּרָטִי</span><span class="en">Private room</span></button>
           <!-- The shop: looks and mounts, bought with mastery points (looks.js). -->
-          <button id="look-button" class="tile" type="button"><span class="tile-icon">🎭</span><span class="he" lang="he" dir="rtl">מַרְאֶה וּרְכִיבָה</span><span class="en">Looks &amp; mounts</span></button>
+          <button id="look-button" class="tile" type="button"><span class="tile-icon">🎭</span><span class="he" lang="he" dir="rtl">מַרְאֶה וּרְכִיבָה</span><span class="en">Looks &amp; rides</span></button>
           <!-- Logging in is optional (account.js). It saves your progress to your account. -->
           <button id="login-button" class="tile" type="button"><span class="tile-icon">🔑</span><span class="he" lang="he" dir="rtl">הִתְחַבְּרוּת</span><span class="en">Log in</span></button>
           <!-- Only for logged-in players (account.js shows it): -->
@@ -311,8 +311,15 @@
         <div id="deck-dropdown-list" class="dropdown-list" role="listbox" hidden></div>
         <p id="deck-progress" class="deck-progress"></p>
       </div>
+      <!-- The race only: pick what you ride down the mountain (looks.js: renderVehicleStrip). Scrolls sideways. -->
+      <div class="vehicle-picker" data-modes="race" hidden>
+        <p class="field-label"><span class="he" lang="he" dir="rtl">עַל מָה רוֹכְבִים?</span><span class="en">🛷 Your ride</span></p>
+        <p class="vehicle-legend"><span class="he" lang="he" dir="rtl">⏩ הַתְחָלָה · ⚡ מְהִירוּת · ❄️ שֶׁלֶג עָמֹק</span><span class="en">⏩ start · ⚡ top speed · ❄️ deep snow</span></p>
+        <div id="vehicle-strip" class="vehicle-strip"></div>
+        <p id="vehicle-late" class="vehicle-late" hidden><span class="he" lang="he" dir="rtl">מִי שֶׁמִּצְטָרֵף בָּאֶמְצַע רוֹכֵב עַל מִזְחֶלֶת. הַבְּחִירָה שֶׁלָּכֶם תַּחֲזֹר בַּמֵּרוֹץ הַבָּא.</span><span class="en">Joining in the middle? You ride a sled this race. Your pick is back for the next one.</span></p>
+      </div>
       <!-- The shop, while waiting for the game (looks.js). -->
-      <button id="lobby-look-button" class="secondary-button" type="button"><span class="he" lang="he" dir="rtl">מַרְאֶה וּרְכִיבָה</span><span class="en">🎭 Looks &amp; mounts</span></button>
+      <button id="lobby-look-button" class="secondary-button" type="button"><span class="he" lang="he" dir="rtl">מַרְאֶה וּרְכִיבָה</span><span class="en">🎭 Looks &amp; rides</span></button>
       <button id="invite-button" class="secondary-button" type="button"><span class="he" lang="he" dir="rtl">שִׁתּוּף קִשּׁוּר הַזְמָנָה</span><span class="en">📋 Share invite link</span></button>
       <!-- data-modes = which games show this part (game.js hides it for the others). -->
       <div class="teams" data-modes="ctf">
@@ -395,7 +402,7 @@
   <!-- The shop: looks (outfits) and mounts, bought with mastery points (looks.js controls it) -->
   <div id="looks" class="overlay" hidden>
     <div class="panel looks-panel">
-      <h2><span class="he" lang="he" dir="rtl">מַרְאֶה וּרְכִיבָה</span><span class="en">🎭 Looks &amp; mounts</span></h2>
+      <h2><span class="he" lang="he" dir="rtl">מַרְאֶה וּרְכִיבָה</span><span class="en">🎭 Looks &amp; rides</span></h2>
       <p id="looks-points" class="looks-points"></p>
       <!-- The big picture: the race look, with the Capture the Flag player small in the corner. -->
       <div class="shop-top">
@@ -407,7 +414,7 @@
       </div>
       <div class="shop-tabs">
         <button class="shop-tab" data-tab="look" type="button"><span class="he" lang="he" dir="rtl">מַרְאֶה</span><span class="en">👕 Looks</span></button>
-        <button class="shop-tab" data-tab="mount" type="button"><span class="he" lang="he" dir="rtl">רְכִיבָה</span><span class="en">🐎 Mounts</span></button>
+        <button class="shop-tab" data-tab="mount" type="button"><span class="he" lang="he" dir="rtl">כְּלֵי רְכִיבָה</span><span class="en">🛷 Rides</span></button>
       </div>
       <div id="looks-grid" class="looks-grid"></div>
       <p id="looks-note" class="panel-sub"></p>
@@ -493,30 +500,30 @@
   <!-- PeerJS: a free library that lets browsers connect directly to each other. -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- The game's code. Order matters: each file can use things from the files above it. -->
-  <script src="map.js?v=2026-12-09m"></script>
-  <script src="rules.js?v=2026-12-09m"></script>
-  <script src="sound.js?v=2026-12-09m"></script>
-  <script src="speech.js?v=2026-12-09m"></script>
-  <script src="levels-b.js?v=2026-12-09m"></script>
-  <script src="words.js?v=2026-12-09m"></script>
-  <script src="progress.js?v=2026-12-09m"></script>
-  <script src="account.js?v=2026-12-09m"></script>
-  <script src="stats.js?v=2026-12-09m"></script>
-  <script src="decks.js?v=2026-12-09m"></script>
-  <script src="looks.js?v=2026-12-09m"></script>
-  <script src="quiz.js?v=2026-12-09m"></script>
-  <script src="ctf-draw.js?v=2026-12-09m"></script>
-  <script src="race-track.js?v=2026-12-09m"></script>
-  <script src="race-draw.js?v=2026-12-09m"></script>
-  <script src="three.min.js?v=2026-12-09m"></script>
-  <script src="race-3d.js?v=2026-12-09m"></script>
-  <script src="network.js?v=2026-12-09m"></script>
-  <script src="server.js?v=2026-12-09m"></script>
-  <script src="ctf-server.js?v=2026-12-09m"></script>
-  <script src="ctf-bots.js?v=2026-12-09m"></script>
-  <script src="race-server.js?v=2026-12-09m"></script>
-  <script src="game.js?v=2026-12-09m"></script>
-  <script src="ctf-game.js?v=2026-12-09m"></script>
-  <script src="race-game.js?v=2026-12-09m"></script>
+  <script src="map.js?v=2026-12-09n"></script>
+  <script src="rules.js?v=2026-12-09n"></script>
+  <script src="sound.js?v=2026-12-09n"></script>
+  <script src="speech.js?v=2026-12-09n"></script>
+  <script src="levels-b.js?v=2026-12-09n"></script>
+  <script src="words.js?v=2026-12-09n"></script>
+  <script src="progress.js?v=2026-12-09n"></script>
+  <script src="account.js?v=2026-12-09n"></script>
+  <script src="stats.js?v=2026-12-09n"></script>
+  <script src="decks.js?v=2026-12-09n"></script>
+  <script src="looks.js?v=2026-12-09n"></script>
+  <script src="quiz.js?v=2026-12-09n"></script>
+  <script src="ctf-draw.js?v=2026-12-09n"></script>
+  <script src="race-track.js?v=2026-12-09n"></script>
+  <script src="race-draw.js?v=2026-12-09n"></script>
+  <script src="three.min.js?v=2026-12-09n"></script>
+  <script src="race-3d.js?v=2026-12-09n"></script>
+  <script src="network.js?v=2026-12-09n"></script>
+  <script src="server.js?v=2026-12-09n"></script>
+  <script src="ctf-server.js?v=2026-12-09n"></script>
+  <script src="ctf-bots.js?v=2026-12-09n"></script>
+  <script src="race-server.js?v=2026-12-09n"></script>
+  <script src="game.js?v=2026-12-09n"></script>
+  <script src="ctf-game.js?v=2026-12-09n"></script>
+  <script src="race-game.js?v=2026-12-09n"></script>
 </body>
 </html>

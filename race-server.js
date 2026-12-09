@@ -39,6 +39,9 @@ function raceNewPlayer(p) {
   p.finishTime = 0;
   p.lastMoveAt = server.time;
   raceResetSled(p);
+  // (Someone who joins after Start rides the plain sled this race: picking a vehicle is for the
+  // waiting room. Their own pick comes back for the next race: raceStartGame.)
+  if (server.phase === "playing" && typeof p.look === "string" && p.look.includes("+")) { p.lateLook = p.look; p.look = p.look.split("+")[0]; }
   // Joining a race that is already going (the "Join the game" button): start right next to the
   // sled in 4th place (or the last one, with fewer sleds still racing), at its speed. Daniel 2026-11-17.
   if (server.phase === "playing" && server.race.startAt < server.time) {
@@ -82,6 +85,7 @@ function raceStartGame() {
   raceAddBots(); // computer sleds, so there's always someone to race
   const everyone = Object.values(server.players);
   everyone.forEach((p, i) => {
+    if (p.lateLook) { p.look = p.lateLook; delete p.lateLook; } // (joined the last race late: back on their own vehicle)
     const perRow = RACE.gridRow;
     const row = Math.floor(i / perRow), inRow = Math.min(perRow, everyone.length - row * perRow);
     p.x = (i % perRow - (inRow - 1) / 2) * 0.72;
@@ -582,7 +586,7 @@ function raceRemoveBots() {
 // horse (Daniel 2026-12-09), and the rest ride a sled in a wool hat or a kippah.
 function raceBotLook() {
   const roll = Math.random();
-  return roll < 0.25 ? "tembel+tractor" : roll < 0.5 ? "bandit+horse" : roll < 0.75 ? "kippa" : "none";
+  return roll < 0.15 ? "tembel+tractor" : roll < 0.3 ? "bandit+horse" : roll < 0.45 ? "kippa+tube" : roll < 0.6 ? "none+bobsled" : roll < 0.8 ? "kippa" : "none";
 }
 
 function raceAddBots() {
@@ -675,11 +679,12 @@ const BOT_HERE = {}, BOT_AHEAD = {}, BOT_SPOT = {}; // (spare spots, so nothing 
 function raceBotRide(p, dt, spinning) {
   const ride = p.ride, U = 0.01, around = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const sinceOrange = server.time - (p.orangeUntil || LONG_AGO), orange = sinceOrange < 0;
-  const top = RACE.maxSpeed * p.skill * raceBotCatchUp(p) * ride.speed
+  const vehicle = rideEffects(p.look);
+  const top = RACE.maxSpeed * vehicle.top * p.skill * raceBotCatchUp(p) * ride.speed
     * (server.time < p.boostUntil ? RACE.boostSpeed : 1) * (server.time < (p.anonaUntil || LONG_AGO) ? RACE.anonaSpeed : 1)
     * (orange ? RACE.orangeSpeed : 1) * (spinning ? RACE.spinSpeed : 1);
   if (p.speed > top) p.speed = Math.max(top, p.speed - (spinning ? RACE.offTrackSlowdown : sinceOrange >= 0 && sinceOrange < 2 ? RACE.orangeFade : RACE.coast) * dt);
-  else p.speed = Math.min(top, p.speed + RACE.accel * (orange ? RACE.orangeKick : 1) * spinAccel(raceBotSinceSpin(p), raceBotSpinFor(p)) * dt);
+  else p.speed = Math.min(top, p.speed + RACE.accel * vehicle.start * (orange ? RACE.orangeKick : 1) * spinAccel(raceBotSinceSpin(p), raceBotSpinFor(p)) * dt);
   ride.s += Math.max(0, p.speed) * U * dt;
   if (ride.s >= ride.length) {
     // Back on the path.
@@ -862,15 +867,16 @@ function raceMoveBot(p, dt) {
   const onShortcut = segment.fork && segment.fork.fastSide && segment.island > 0.3 && (p.x - segment.islandAt) * segment.fork.fastSide > segment.island;
   const offPath = offThePath(segment, p.x);
   const sinceOrange = server.time - (p.orangeUntil || LONG_AGO), orange = sinceOrange < 0;
-  const top = RACE.maxSpeed * p.skill * catchUp
-    * (offPath ? RACE.offTrackSpeed : 1)
+  const vehicle = rideEffects(p.look); // (what it rides: rules.js MOUNTS)
+  const top = RACE.maxSpeed * vehicle.top * p.skill * catchUp
+    * (offPath ? 1 - (1 - RACE.offTrackSpeed) * vehicle.snow : 1)
     * (boosting ? RACE.boostSpeed : 1) * (server.time < (p.anonaUntil || LONG_AGO) ? RACE.anonaSpeed : 1) * (orange ? RACE.orangeSpeed : 1) * (spinning ? RACE.spinSpeed : 1)
     * (skidding ? RACE.skidSpeed : 1) * (onShortcut ? segment.fork.fastSpeed : 1) * (gassed ? RACE.gasBotSpeed : 1)
     * slopeSpeed((segment.p2.world.y - segment.p1.world.y) / RACE.segmentLength)
     * raceBotDraft(p, dt); // (faster where the path is steep, like a player) (And in another sled's slipstream.)
   // (Momentum, like a player: speed it has from a steep bit or a boost is lost gently. Deep snow and spinning out brake hard.)
   if (p.speed > top) p.speed = Math.max(top, p.speed - (offPath || spinning ? RACE.offTrackSlowdown : sinceOrange >= 0 && sinceOrange < 2 ? RACE.orangeFade : skidding ? RACE.skidBrake : RACE.coast) * dt);
-  else p.speed = Math.min(top, p.speed + RACE.accel * (orange ? RACE.orangeKick : boosting ? 3 : 1) * spinAccel(raceBotSinceSpin(p), raceBotSpinFor(p)) * dt);
+  else p.speed = Math.min(top, p.speed + RACE.accel * vehicle.start * (orange ? RACE.orangeKick : boosting ? 3 : 1) * spinAccel(raceBotSinceSpin(p), raceBotSpinFor(p)) * dt);
 
   // Running into things, exactly like a player's sled: a bush or a snowman only slows it down;
   // a tree or a rock takes most of its speed and knocks it aside.

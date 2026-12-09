@@ -182,7 +182,7 @@ function serverHandle(id, msg) {
   if (msg.type === "look") {
     const look = findLook(msg.look) ? msg.look : "none";
     if (server.waiting[id]) server.waiting[id].look = look;
-    else if (server.players[id] && server.phase === "lobby") server.players[id].look = look;
+    else if (server.players[id] && server.phase === "lobby") { server.players[id].look = look; delete server.players[id].lateLook; }
     return;
   }
   // Waiting to join a game that is going on: "I'm ready" puts them in. Anything else just says "still here".

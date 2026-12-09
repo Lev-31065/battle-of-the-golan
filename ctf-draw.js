@@ -737,7 +737,7 @@ function drawWizardBirds(ctx, x, y, R, time) {
 function drawRide(ctx, p, y, time) {
   const look = findLook(p.look);
   const ride = look && look.ride;
-  if (!ride || p.inWater) return false;
+  if (!ride || p.inWater || !(findMount(ride) || {}).ctf) return false; // (the tube and the bobsled are race-only: on foot here)
   const R = p.radius, line = COLORS.outline, team = COLORS[p.team], teamDark = COLORS[p.team + "Dark"];
   const box = (x, yy, w, h, r, fill) => {
     ctx.beginPath();

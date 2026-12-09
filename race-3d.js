@@ -1541,6 +1541,8 @@ const RIDER_POSE = {
   sled:    { lift: 0,  knee: [14, 34, 78], ankle: [16, 26, 102], boot: [16, 25, 108], elbow: [30, 42, 53], hand: [23, 33.5, 64] },
   tractor: { lift: 16, knee: [17, 31, 70], ankle: [18, 12, 76],  boot: [18, 9, 81],   elbow: [25, 38, 56], hand: [9.5, 36, 69] },
   horse:   { lift: 52, knee: [24, 12, 58], ankle: [25, -10, 55], boot: [25, -12, 59], elbow: [20, 38, 58], hand: [8, 31, 72] },
+  tube:    { lift: 0,  knee: [15, 40, 80], ankle: [17, 31, 101], boot: [17, 29, 107], elbow: [33, 38, 40], hand: [37, 28, 50] },
+  bobsled: { lift: 0,  knee: [14, 25, 76], ankle: [15, 15, 98], boot: [15, 13, 104], elbow: [29, 42, 52], hand: [24, 38, 63] },
 };
 
 // A sled, or (with the tractor mount) a little TRACTOR, or (with the horse mount) a little HORSE.
@@ -1580,6 +1582,8 @@ function makeSled(color, look, scene) {
   let flagAt = null, hands = null;
   if (ride === "tractor") flagAt = buildTractor(B, main, part, u);
   else if (ride === "horse") hands = buildHorse(B, main, part, u);
+  else if (ride === "tube") flagAt = buildTube(B, main);
+  else if (ride === "bobsled") flagAt = buildBobsled(B, main);
   else flagAt = buildSledBody(B, main);
   // The rider, sitting `lift` higher than on a sled.
   B.place(0, pose.lift * 0.06, 0, 0, 0.06);
@@ -1707,6 +1711,45 @@ function buildSledBody(B, main) {
   B.pipe([-45, 18.6, 124], 2.4, [45, 18.6, 124], 2.4, wood, false, 10);
   B.pipe([-45, 18.6, 2], 2.4, [45, 18.6, 2], 2.4, wood, false, 10);
   return [-38, 19, 2];
+}
+
+// The SNOW TUBE: a big blown-up ring in the sled's color, with a shiny stripe and two handles.
+// The rider sits down in the hole, legs over the front. Returns where the flag's stick stands.
+function buildTube(B, main) {
+  const light = mix3(main, rgb3("#ffffff"), 0.45), handle = rgb3("#1f2328");
+  const cx = 0, cy = 13, cz = 48, R = 40, r = 13, n = 22;
+  const at = (k, rr, dy) => { const a = k / n * Math.PI * 2; return [cx + Math.cos(a) * rr, cy + (dy || 0), cz + Math.sin(a) * rr]; };
+  for (let k = 0; k < n; k++) {
+    B.pipe(at(k, R), r, at(k + 1, R), r, main, false, 12);
+    B.ball(...at(k, R), r, r, r, main, 6, 12); // (round joins, so the ring looks smooth)
+    B.pipe(at(k, R, r * 0.82), 2.2, at(k + 1, R, r * 0.82), 2.2, light, false, 6); // the shiny stripe on top
+  }
+  // The handles: a loop of strap on each side.
+  for (const s of [-1, 1]) {
+    B.pipe([s * 36, 27, 44], 1.4, [s * 40, 31, 50], 1.4, handle, false, 6);
+    B.pipe([s * 40, 31, 50], 1.4, [s * 36, 27, 56], 1.4, handle, false, 6);
+  }
+  return [-30, 24, 16];
+}
+
+// The BOBSLED: a long, smooth racing shell in the sled's color, with a white number disc on each
+// side, a pointed nose and iron runners. The rider sits low inside it. Returns where the flag's stick stands.
+function buildBobsled(B, main) {
+  const white = rgb3("#f8fafc"), iron = rgb3("#3a3f44"), dark = mix3(main, rgb3("#111827"), 0.45);
+  // Runners and the struts holding the shell up.
+  for (const s of [-1, 1]) {
+    B.pipe([s * 22, 2.4, -6], 2.2, [s * 22, 2.4, 128], 2.2, iron, true, 8);
+    for (const z of [10, 110]) B.pipe([s * 22, 3, z], 2, [s * 21, 11, z], 2, iron, false, 6);
+  }
+  // The shell: a long round body, with the nose pointing forward and a dark rim round the seat.
+  B.ball(0, 22, 62, 35, 18, 76, main, 10, 18);
+  B.ball(0, 19, 126, 20, 12, 22, main, 8, 14);
+  B.pipe([0, 20, 140], 8, [0, 17, 150], 2, dark, true, 10);
+  B.pipe([-24, 37, 30], 2.4, [24, 37, 30], 2.4, dark, false, 8);
+  // The number discs, and a stripe down the middle of the nose.
+  for (const s of [-1, 1]) B.ball(s * 33.5, 23, 76, 2, 9, 9, white, 5, 12);
+  B.pipe([0, 39.5, 70], 2.2, [0, 31, 130], 1.6, white, true, 6);
+  return [-20, 26, 4];
 }
 
 // The farmer's little TRACTOR, painted in the sled's color: two big back wheels and two small
