@@ -647,9 +647,11 @@ const CTF_BOTS = {
 // on 2026-12-09: anyone who wore one of them is back to "none".)
 const LOOKS = [
   { id: "none",     cost: 0,   icon: "🙂", en: "Just me",    he: "רַק אֲנִי" },
-  { id: "kippa",    cost: 25,  icon: "✡️", en: "Kippah",     he: "כִּפָּה",       cloth: "#f8fafc", dark: "#cbd5e1",
+  // (Not in the picker: the NORMAL player of someone who picked masculine wears a kippah, and of
+  // someone who picked feminine doesn't (Daniel 2026-12-09). looks.js: myLook.)
+  { id: "kippa",    cost: 0,   icon: "✡️", en: "Kippah",     he: "כִּפָּה",       hidden: true, cloth: "#f8fafc", dark: "#cbd5e1",
     team: { blue: { cloth: "#f8fafc", dark: "#1d4ed8" }, red: { cloth: "#f8fafc", dark: "#b91c1c" } } },
-  { id: "headband", cost: 50,  icon: "🥷", en: "Ninja",      he: "נִינְגָ'ה",    cloth: "#262a31", dark: "#0d0f13",
+  { id: "headband", cost: 25,  icon: "🥷", en: "Ninja",      he: "נִינְגָ'ה",    cloth: "#262a31", dark: "#0d0f13",
     team: { blue: { cloth: "#21407e", dark: "#0b1834", band: "#7db4ff" }, red: { cloth: "#7e2125", dark: "#2c0709", band: "#ff8a80" } } },
   { id: "tembel",   cost: 100, icon: "🚜", en: "Farmer",     he: "חַקְלַאי",      cloth: "#b23a3a", dark: "#3b5b8a", ride: "tractor",
     team: { blue: { cloth: "#3b82f6", dark: "#1e3a8a" }, red: { cloth: "#dc2626", dark: "#7f1d1d" } } },
@@ -687,7 +689,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-09d";
+const GAME_VERSION = "2026-12-09e";
 
 // ---------- Helpers ----------
 

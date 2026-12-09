@@ -69,6 +69,9 @@
   - Claude's choices, not objected to: an untouched grenade explodes by itself at 20 s; tree grenades are hidden traps (not pick-up-able); 💣 icon (no pomegranate emoji).
 - **Step 7: % mastery on deck dashboard rows (2026-11-11, v 11-11e), Daniel: "looks good" (2026-11-12):** `makeMastery(deck)` in `decks.js` = `deckProgress()` (progress.js): words at flashcard level 3+ ÷ deck words, for whoever is logged in on that computer. Bar + % under the word count (`.deck-row-right` stacks them), green at 100%. On every row except Auto. `.deck-columns` = `repeat(3, minmax(0, 1fr))` so the bars can't widen a column.
 
+## v 2026-12-09e (uploaded, headless-tested): the normal player by gender
+- `kippa` is a hidden look (`hidden: true`, cost 0, not in the picker or unlock toasts). looks.js: `myPickedLook()` = what I picked (or "none"); `myLook()` = that, but "none" becomes `normalLook()` = "kippa" if `myGender` is "m", "none" if "f". "Just me" card shows the gender's version. Ninja 25 (cheapest now).
+
 ## v 2026-12-09d (uploaded, headless-tested with screenshots, NOT yet tried by Daniel): looks
 - `LOOKS` (rules.js): none 0, kippa 25, headband (Ninja) 50, tembel (Farmer, `ride: "tractor"`) 100, wizard 250, bandit (Archer, `ride: "horse"`, fullBody) 400. shades/cowboy/crown removed: `findLook` returns null, so server.js and `myLook` fall back to "none".
 - Race (race-3d.js): `makeSled(color, look, scene)` builds the sled (`buildSledBody`), tractor (`buildTractor`) or horse (`buildHorse`, built 1.25x round the seat), then the rider in `RIDER_POSE[ride]` (lift, knees, hands). `animateSled` turns wheels (capped at 7 rad/s so they don't strobe), trots legs (`u.gait`), flies the wizard's 2 birds (`w3.wizardBirdShapes`, marked `userData.shared` so `disposeGroup` keeps them). Name label height = `userData.tall`. Default rider: wool hat + wool scarf; Kippah look: kippah + tallit scarf + tzitzit.

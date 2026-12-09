@@ -18,11 +18,21 @@ function isLoggedIn() {
   return typeof account !== "undefined" && Boolean(account.user);
 }
 
-// The look I'm wearing right now: the one I picked, if I'm logged in and (still) have
-// enough points for it. Otherwise "none".
-function myLook() {
+// The look I picked in the picker, if I'm logged in and (still) have enough points for it.
+// Otherwise "none" (the normal player).
+function myPickedLook() {
   const look = findLook(progress.look);
-  return isLoggedIn() && look && masteryPoints() >= look.cost ? look.id : "none";
+  return isLoggedIn() && look && !look.hidden && masteryPoints() >= look.cost ? look.id : "none";
+}
+
+// The look the others see: the one I picked. The NORMAL player wears a kippah if I picked
+// masculine, and nothing special if I picked feminine (in the race: a wool hat) (Daniel 2026-12-09).
+function myLook() {
+  const picked = myPickedLook();
+  return picked === "none" ? normalLook() : picked;
+}
+function normalLook() {
+  return typeof myGender !== "undefined" && myGender === "f" ? "none" : "kippa";
 }
 
 // The line on the home screen: "⭐ 37 mastery points".
@@ -45,7 +55,7 @@ function openLooks() {
 }
 
 function drawLooks() {
-  const points = masteryPoints(), loggedIn = isLoggedIn(), wearing = myLook();
+  const points = masteryPoints(), loggedIn = isLoggedIn(), wearing = myPickedLook();
   setBilingual(looksPoints, `⭐ ${points} mastery points`, `⭐ ${points} נְקֻדּוֹת שְׁלִיטָה`);
   if (loggedIn) {
     setBilingual(looksNote, "You get a point each time a word reaches a new level. Your look shows in every game.", "כָּל מִלָּה שֶׁעוֹלָה רָמָה נוֹתֶנֶת נְקֻדָּה. הַמַּרְאֶה מוֹפִיעַ בְּכָל הַמִּשְׂחָקִים.");
@@ -54,11 +64,12 @@ function drawLooks() {
   }
   looksGrid.textContent = "";
   for (const look of LOOKS) {
+    if (look.hidden) continue;
     const open = points >= look.cost;
     const card = document.createElement("button");
     card.type = "button";
     card.className = "look-card" + (look.id === wearing ? " chosen" : "") + (open ? "" : " locked");
-    const icon = lookPicture(look);
+    const icon = lookPicture(look.id === "none" ? findLook(normalLook()) || look : look); // ("Just me" = with a kippah or without, like in the game)
     const name = document.createElement("span");
     name.className = "look-name";
     setBilingual(name, look.en, look.he);
@@ -142,7 +153,7 @@ function afterGame(before) {
   }
   if (gained > 0) showToast(`⭐ +${gained} mastery points! You have ${points}`, `⭐ +${gained} נְקֻדּוֹת שְׁלִיטָה! יֵשׁ לָכֶם ${points}`);
   for (const look of LOOKS) {
-    if (look.cost > before && look.cost <= points) showToast(`🎭 New look unlocked: ${look.icon} ${look.en}. Pick it on the home screen`, `🎭 מַרְאֶה חָדָשׁ: ${look.icon} ${look.he}`);
+    if (!look.hidden && look.cost > before && look.cost <= points) showToast(`🎭 New look unlocked: ${look.icon} ${look.en}. Pick it on the home screen`, `🎭 מַרְאֶה חָדָשׁ: ${look.icon} ${look.he}`);
   }
 }
 
