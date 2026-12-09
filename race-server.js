@@ -414,22 +414,9 @@ function racePenguin(thing, dt) {
   thing.speed = Math.max(target.speed || 0, 2500) + RACE.penguinSpeed;
   // (Never past the sled: if it is flying over, or safe for a moment, the penguin waits right behind it.)
   thing.y = Math.min(thing.y + thing.speed * dt, target.y);
-  // It steers toward its sled… unless a tree or a rock stands on the path just ahead of it: then
-  // it slides round it, on the side it is already on (like the bots do).
-  let aim = target.x;
-  const here = findSegment(thing.y).index;
-  for (let i = here; i <= Math.min(TRACK.segments.length - 1, here + RACE.penguinLook); i++) {
-    for (const sprite of TRACK.segments[i].sprites) {
-      const size = SPRITE_SIZES[sprite.type];
-      if (!size.solid || size.soft) continue;
-      const reach = (SLED_WIDTH * 0.4 + size.hit / 2) / RACE.roadWidth + 0.08;
-      // (In the way = where it is going passes it, or it is right in front of it now.)
-      const between = (aim - sprite.offset) * (thing.x - sprite.offset) < 0 && i - here < 8;
-      if (Math.abs(aim - sprite.offset) >= reach && Math.abs(thing.x - sprite.offset) >= reach && !between) continue;
-      aim = sprite.offset + (thing.x >= sprite.offset ? 1 : -1) * reach;
-    }
-  }
-  if (target.y - thing.y < RACE.sledLength * 0.7) aim = target.x; // (grabbing its sled: straight for it, the last moment)
+  // It steers straight toward its sled. It slides right through bushes, trees and rocks: weaving
+  // round them made it jump about on the other phones' screens (Daniel 2026-12-09).
+  const aim = target.x;
   thing.x += Math.max(-RACE.penguinHome * dt, Math.min(RACE.penguinHome * dt, aim - thing.x));
   thing.x = Math.max(-RACE.maxSide, Math.min(RACE.maxSide, thing.x));
   // (A player's spot can be a tenth of a second old, so "close" reaches a little way behind the sled too.)
@@ -760,7 +747,7 @@ function raceMoveBot(p, dt) {
     p.x += p.dragDir * (p.dragPull || RACE.penguinPull) * dt;
     p.speed = Math.min(p.speed, RACE.maxSpeed * (p.dragKeep || RACE.penguinKeep));
     p.y += p.speed * dt;
-    sledFlight(p, oldY, oldX, dt);
+    if ((p.air || 0) > 0) sledFlight(p, oldY, oldX, dt); // (no new jumps while a penguin carries it)
     raceCheckFinish(p);
     return;
   }

@@ -435,7 +435,7 @@ const RACE = {
   secretRocks: 30,        // a rock every this many segments inside it, on one side and then the other (lower = closer together = harder)
   hillRampLength: 30,     // in the hills, one way round goes up a hill and jumps off: how long that slope is (segments)…
   hillRampHeight: 1000,   // …and how high its top is
-  // Gifts: a RIGHT answer at a gate also puts a gift in your hands: a banana peel (dropped behind you), a mango
+  // Gifts: a RIGHT answer at a gate also puts a gift in your hands: a mango
   // (thrown ahead; it steers itself toward the sled in front), a rimon, a pomegranate grenade (thrown ahead OR
   // dropped behind), or GAS (a thick cloud pours out behind you: the sleds close behind can hardly see).
   // …or a PENGUIN (it slides on its belly all the way to the sled in FIRST place and drags it off the path).
@@ -444,9 +444,10 @@ const RACE = {
   // Which gifts you get depends on your place (Daniel 2026-12-09): first place gets nothing that chases first place;
   // the MIDDLE of the race gets lots of pigeons and penguins (about 35% go after first place); only the LAST TWO
   // places get eagles, and lots of them (Daniel 2026-12-09: 6th and 7th of 7). Everyone gets a bit of everything else.
-  giftsInFront: { banana: 0.3, gas: 0.3, rimon: 0.2, mango: 0.05, anona: 0.15, orange: 0.15 }, // first place (nobody ahead to throw at)
-  giftsMiddle: { pigeon: 0.17, penguin: 0.18, banana: 0.08, gas: 0.08, rimon: 0.15, mango: 0.13, anona: 0.11, orange: 0.1 }, // (no eagles)
-  giftsBack: { eagle: 0.4, pigeon: 0.12, penguin: 0.12, banana: 0.03, gas: 0.03, rimon: 0.1, mango: 0.07, anona: 0.07, orange: 0.06 },
+  // (No banana peels and no anonas any more: Daniel 2026-12-09.)
+  giftsInFront: { gas: 0.4, rimon: 0.3, mango: 0.1, orange: 0.2 }, // first place (nobody ahead to throw at)
+  giftsMiddle: { pigeon: 0.17, penguin: 0.18, gas: 0.12, rimon: 0.19, mango: 0.17, orange: 0.17 }, // (no eagles)
+  giftsBack: { eagle: 0.4, pigeon: 0.12, penguin: 0.12, gas: 0.05, rimon: 0.12, mango: 0.09, orange: 0.1 },
   giftsBackPlaces: 2,     // the BACK = the last this many places (2: 6th and 7th of 7). (Never first place: in a race of 2, 2nd place is the back.)
   pigeonSpeed: 9000,      // a PIGEON flies this much faster than the sled it is after (a penguin: 3300)…
   pigeonHome: 6,          // …steers toward it this fast (road widths per second; it flies, so trees don't matter)…
@@ -464,8 +465,8 @@ const RACE = {
   draftSpeed: 1.1,        // …your top speed goes up to 110% (and you speed up faster), while you stay there
   anonaSpeed: 1.45,       // an ANONA (a cherimoya: sweet and full of energy) is a speed boost: top speed goes up to 145%…
   anonaTime: 3.5,         // …for this many seconds
-  orangeSpeed: 2,         // an ORANGE is a very fast, very short burst: top speed doubles (2 = 200%)…
-  orangeTime: 1.4,        // …for only this many seconds…
+  orangeSpeed: 2,         // an ORANGE is a very fast burst: top speed doubles (2 = 200%)…
+  orangeTime: 3,          // …for this many seconds (was 1.4: Daniel 2026-12-09, longer now that the anona is gone)…
   orangeKick: 6,          // …and the sled gets up to that speed this many times faster than normal (it kicks in at once)
   orangeFade: 3000,       // when the orange runs out, the extra speed is lost this fast (much faster than normal momentum, so the burst stays short)
   gasTime: 6,             // the gas pours out for this many seconds…
@@ -486,6 +487,7 @@ const RACE = {
   spinSpeed: 0.35,        // …and drop to this much of your speed…
   spinRecover: 2.5,       // …and for this many seconds after the spin, you speed up slowly again…
   spinRecoverAccel: 0.4,  // …at this much of the usual rate (Daniel 2026-12-09: spinning out should cost more)
+  splatSpeed: 0.6,        // hit by a mango, a rimon or a pigeon: its mess covers your screen until you answer a question, and meanwhile the sled follows the path by itself at this much of top speed (Daniel 2026-12-09)
   itemSafeTime: 2.5,      // after being hit, nothing can hit you again for this many seconds
   mangoSpeed: 3000,       // a thrown mango flies this much faster than the sled that threw it
   mangoRange: 32000,      // …and this far before it lands and splats (was 18000). A mango that misses its sled keeps flying, so it can still hit one further on
@@ -494,7 +496,6 @@ const RACE = {
   penguinSpeed: 3300,     // it slides this much faster than the sled it is chasing
   penguinHome: 4,         // it steers toward that sled this fast (road widths per second): it hardly ever misses
   penguinReach: 0.5,      // it catches the sled when it is this close sideways (road widths)
-  penguinLook: 15,        // it looks this many pieces of path ahead for trees and rocks on the path, and slides round them
   penguinLife: 25,        // it gives up after this many seconds (the sled finished, or kept flying over it)
   penguinDrag: 1.5,       // it drags the sled for this many seconds…
   penguinPull: 2.4,       // …sideways this fast (road widths per second: a normal path is about 2 wide, so it ends up in the deep snow)…
@@ -715,7 +716,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-09h";
+const GAME_VERSION = "2026-12-09i";
 
 // ---------- Helpers ----------
 

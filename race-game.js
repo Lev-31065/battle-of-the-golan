@@ -62,6 +62,12 @@ let orangeUntil = -Infinity; // I ate an orange (a very fast, very short burst):
 let crashPower = 1;       // how hard my last crash was: 0 (crawling) … 1 (fast)
 let mySpins = 0;          // spin-outs I started myself (hitting a tree fast) that the referee has not counted yet
 let boulderStop = null;   // the boulder I ran into: I am stuck there until I answer its question
+// SPLAT (Daniel 2026-12-09): hit by a mango, a rimon or a pigeon, the mess covers my screen (mango
+// juice, rimon seeds, feathers) until I answer a question. Meanwhile the sled slows down and
+// follows the path by itself (I can't steer while the question is up, so it mustn't crash).
+// { kind, blobs (where each splash is drawn) } or null.
+let splat = null;
+const SPLAT_KINDS = new Set(["mango", "rimon", "pigeon"]);
 const bouldersDone = new Set(); // the boulders I already answered (their ids): they can not stop me again this race
 const hardHits = new Map(); // the trees and rocks I hit lately, and when (for a moment they can not stop me again)
 let mySkid = false;       // am I skidding right now? (holding a skid button)
@@ -553,10 +559,13 @@ function raceUpdate(dt) {
       mySpeed *= RACE.spinSpeed;
       carveTime = 0;
       playSound("spin");
+      if (SPLAT_KINDS.has(me.spinKind)) startSplat(me.spinKind);
     }
     mySpinCount = me.spinCount || 0;
   }
   const spinning = gameTime - spinAt < spinFor;
+  if (splat && !quiz.open) splat = null; // (answered right: the mess is gone)
+  const splatted = Boolean(splat);
 
   // Did a PENGUIN catch me? (The referee counts the catches, like the hits above, and says which
   // way it drags me.) For a moment it drags me sideways, off the path, and slows me down.
@@ -689,7 +698,8 @@ function raceUpdate(dt) {
     // holds a skid through a hairpin ON the path: the further in it cuts, the harder the bend
     // pushes back. Before, it was sucked off the inside.)
     const lane = Math.max(0.6, Math.min(2, 1 / (1 - me.x * segment.curve * RACE.bend3d * RACE.roadWidth / (RACE.segmentLength * RACE.segmentLength))));
-    if (!easyMode) mySteer -= segment.curve * RACE.bend3d / (RACE.segmentLength * RACE.segmentLength) * Math.max(0, mySpeed) * lane * dt / RACE.maxTurn * pull * (flying ? 0.3 : 1);
+    const autoSteer = easyMode || splatted; // (the sled follows the path by itself)
+    if (!autoSteer) mySteer -= segment.curve * RACE.bend3d / (RACE.segmentLength * RACE.segmentLength) * Math.max(0, mySpeed) * lane * dt / RACE.maxTurn * pull * (flying ? 0.3 : 1);
     mySteer = Math.max(-steerLimit, Math.min(steerLimit, mySteer));
 
     // The way the sled points moves you sideways (faster when you're going fast)…
@@ -698,7 +708,14 @@ function raceUpdate(dt) {
     // where it points (RACE.grip). In the air it just keeps going the way it was going.
     const wanted = mySteer * RACE.steerSpeed * Math.max(fraction, RACE.slowSteer) * (skidding ? RACE.skidSlide : 1);
     if (inWater) mySlide = 0;
-    else if (easyMode) {
+    else if (splatted && !easyMode) {
+      // SPLAT: the question is up, so the sled keeps itself on the path (it stays where it is
+      // across the path, but never runs off the edge), and its nose straightens out.
+      const room = Math.max(0.1, segment.width - 0.3);
+      const gap = Math.max(-room, Math.min(room, me.x)) - me.x;
+      mySlide = Math.max(-1, Math.min(1, gap * 4)) * RACE.easyLaneSpeed;
+      mySteer += (0 - mySteer) * Math.min(1, 8 * dt);
+    } else if (easyMode) {
       // EASY MODE: the sled follows the path by itself (bends don't pull it off), and slides
       // over to the lane I picked. Its nose turns a little toward where it is going.
       const gap = easyTarget(me, segment) - me.x;
@@ -725,7 +742,7 @@ function raceUpdate(dt) {
     // something (it is nearly standing still).
     me.air = myAir; // (a sled that is flying goes right over the others)
     // (RACE.sledBumps false = no bumps at all: sleds overlap and cross from any direction.)
-    const through = !RACE.sledBumps || boosting || anonaNow || orangeNow || spinning;
+    const through = !RACE.sledBumps || boosting || anonaNow || orangeNow || spinning || dragged;
     for (const other of Object.values(players)) {
       if (other.id === client.myId || through) continue;
       const seen = otherSleds.get(other.id);
@@ -749,8 +766,9 @@ function raceUpdate(dt) {
     // is "roaming" on the mountain itself (see roamUpdate). Not from a bridge (it has walls),
     // not on the beach, and not on a phone that draws the old flat picture (there it stops at the edge).
     const room = me.x > 0 ? segment.roomR : segment.roomL;
-    const canRoam = !easyMode && race3dAvailable() && !segment.walled && segment.sand < 0.3 && !inWater && me.y > TRACK.startZ && me.y < TRACK.finishZ;
-    const farthest = segment.walled ? segment.width - 0.17 : easyMode ? Math.max(0.1, segment.width - 0.1) : canRoam ? Infinity : segment.width + Math.min(room, RACE.shoulder * 0.8);
+    const walls = segment.walled && !dragged; // (a penguin carries the sled right over a bridge's wall: Daniel 2026-12-09)
+    const canRoam = !easyMode && race3dAvailable() && !walls && segment.sand < 0.3 && !inWater && me.y > TRACK.startZ && me.y < TRACK.finishZ;
+    const farthest = walls ? segment.width - 0.17 : easyMode ? Math.max(0.1, segment.width - 0.1) : canRoam ? Infinity : segment.width + Math.min(room, RACE.shoulder * 0.8);
     me.x = Math.max(-farthest, Math.min(farthest, me.x));
     if (canRoam && !flying && Math.abs(me.x) > segment.width + room + 0.03) startRoaming(me);
     // Turned all the way and STILL holding the arrow that way? Then the sled breaks free and
@@ -780,7 +798,7 @@ function raceUpdate(dt) {
     const drafting = !inDeepSnow && !flying && slipstream(me, dt); // (right behind another sled: faster)
     const top = RACE.maxSpeed * (inDeepSnow ? deepSnowSpeed() : 1) * (drafting ? RACE.draftSpeed : 1)
       * (boosting ? RACE.boostSpeed : 1) * (anona ? RACE.anonaSpeed : 1) * (orange ? RACE.orangeSpeed : 1) * (spinning ? RACE.spinSpeed : 1)
-      * (skidding ? RACE.skidSpeed : 1) * (onShortcut ? segment.fork.fastSpeed : 1) * (easyMode ? RACE.easySpeed : 1)
+      * (skidding ? RACE.skidSpeed : 1) * (onShortcut ? segment.fork.fastSpeed : 1) * (easyMode ? RACE.easySpeed : 1) * (splatted ? RACE.splatSpeed : 1)
       * slopeSpeed((segment.p2.world.y - segment.p1.world.y) / RACE.segmentLength); // (faster where the path is steep, slower where it is flat or uphill)
     // MOMENTUM: a sled that is going faster than this stretch allows (it just came off a steep
     // bit, or a boost ran out) keeps its speed for a while: it only slows down gently (RACE.coast).
@@ -850,7 +868,8 @@ function raceUpdate(dt) {
     // it back down (sledFlight in race-track.js). Landing on the path = a little boost.
     // The last ramp throws it into the Kinneret: splash!
     flight.y = me.y; flight.x = me.x; flight.speed = mySpeed; flight.air = myAir; flight.vy = myVy;
-    const flew = sledFlight(flight, oldY, oldX, dt);
+    // (Being dragged by a penguin: no jumps. It carries the sled smoothly over everything.)
+    const flew = dragged && myAir === 0 ? null : sledFlight(flight, oldY, oldX, dt);
     myAir = flight.air; myVy = flight.vy;
     if (flew === "launched") playSound("jump");
     if (me.y >= TRACK.waterZ && myAir === 0 && !inWater) {
@@ -1132,7 +1151,7 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
   const anona = gameTime < anonaUntil;
   const orange = gameTime < orangeUntil, fading = gameTime - orangeUntil >= 0 && gameTime - orangeUntil < 2;
   const top = RACE.maxSpeed * (onPath ? 1 : trail ? trail.trail.speed : deepSnowSpeed())
-    * (boosting ? RACE.boostSpeed : 1) * (anona ? RACE.anonaSpeed : 1) * (orange ? RACE.orangeSpeed : 1) * (spinning ? RACE.spinSpeed : 1) * (skidding ? RACE.skidSpeed : 1)
+    * (boosting ? RACE.boostSpeed : 1) * (anona ? RACE.anonaSpeed : 1) * (orange ? RACE.orangeSpeed : 1) * (spinning ? RACE.spinSpeed : 1) * (skidding ? RACE.skidSpeed : 1) * (splat ? RACE.splatSpeed : 1)
     * Math.max(RACE.roamSlope[0], Math.min(RACE.roamSlope[1], steep));
   if (!inAir) {
     // (Momentum: speed I carried in is lost gently, not all at once. Spinning out still brakes hard.)
@@ -1151,7 +1170,7 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
   const step = Math.max(0, mySpeed) * U * dt;
   roamX += fx * step;
   roamZ += fz * step;
-  if (gameTime - dragAt < dragTime && !inAir) {
+  if (gameTime - dragAt < dragTime) {
     // A penguin has me (see raceUpdate): it keeps dragging me sideways, away from the path, and slows me down.
     // (Sideways = across the path where it caught me: dragHeading. Its right-hand side is (cos, sin) of its direction.)
     const pull = dragDir * dragPull * RACE.roadWidth * U * dt;
@@ -1161,7 +1180,12 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
   }
   const under = worldHeight(roamX, roamZ, hint), gravity = RACE.gravity * U;
   let landed = false;
-  if (inAir) {
+  if (gameTime - dragAt < dragTime + RACE.penguinGhost) {
+    // Carried by a penguin (and a moment after): it glides smoothly along the ground, never flying
+    // or bumping, even off a bridge (it eases down to the ground instead of dropping).
+    roamAlt += (under - roamAlt) * Math.min(1, 10 * dt);
+    roamVy = 0;
+  } else if (inAir) {
     roamVy -= gravity * dt;
     roamAlt += roamVy * dt;
     if (roamAlt <= under) { landed = roamVy < -6; roamAlt = under; roamVy = 0; }
@@ -1172,7 +1196,8 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
     else { roamVy = Math.min(follow, 12); roamAlt = under; }
   }
   const high = roamAlt - under;
-  if (high > 1.2 && myAir === 0) playSound("jump");
+  const carried = gameTime - dragAt < dragTime + RACE.penguinGhost; // (carried by a penguin: gliding, not jumping)
+  if (high > 1.2 && myAir === 0 && !carried) playSound("jump");
   myAir = high > 0.25 ? high / U : 0;
 
   // Which stretch of path is nearest, and where I am on it.
@@ -1245,6 +1270,82 @@ function hitBoulder(boulder) {
       playSound("boing");
     },
   });
+}
+
+// SPLAT: a mango, a rimon or a pigeon hit me. Its mess covers the screen, and a question pops up;
+// a right answer wipes it off (the drawing stops as soon as the question closes: raceUpdate).
+function startSplat(kind) {
+  const blobs = [];
+  for (let i = 0; i < 9; i++) {
+    // (Spread round the screen, more at the edges, so the question in the middle can still be read.)
+    const angle = Math.random() * Math.PI * 2, out = 0.25 + Math.random() * 0.3;
+    blobs.push({ x: 0.5 + Math.cos(angle) * out, y: 0.5 + Math.sin(angle) * out * 0.9, size: 0.09 + Math.random() * 0.09, turn: Math.random() * Math.PI * 2 });
+  }
+  const hadOne = Boolean(splat);
+  splat = { kind, blobs };
+  steerFingers.clear();
+  skidFingers.clear();
+  if (hadOne || quiz.open) return; // (a question is up already, like a boulder's: answering that one wipes this off too)
+  const titles = {
+    mango:  ["🥭 Mango juice all over! Answer to wipe it off", "🥭 מִיץ מַנְגּוֹ בְּכָל מָקוֹם! עֲנוּ כְּדֵי לְנַגֵּב"],
+    rimon:  ["💥 Rimon seeds everywhere! Answer to wipe them off", "💥 גַּרְעִינֵי רִמּוֹן בְּכָל מָקוֹם! עֲנוּ כְּדֵי לְנַגֵּב"],
+    pigeon: ["🕊️ Feathers in your face! Answer to shake them off", "🕊️ נוֹצוֹת בַּפָּנִים! עֲנוּ כְּדֵי לְנַעֵר אוֹתָן"],
+  }[kind];
+  openQuiz({ title: titles[0], titleHe: titles[1], closable: false, onCorrect: () => {} });
+}
+
+// The mess on the screen: big splashes (mango: orange juice; rimon: red juice with seeds;
+// pigeon: grey-white feathers), with drips running down.
+function drawSplat(ctx, w, h) {
+  const colors = { mango: ["#f59e0b", "#fbbf24"], rimon: ["#b91c1c", "#ef4444"], pigeon: ["#94a3b8", "#475569"] }[splat.kind];
+  ctx.save();
+  ctx.globalAlpha = 0.88;
+  for (const b of splat.blobs) {
+    const x = b.x * w, y = b.y * h, r = b.size * Math.min(w, h) * 1.6;
+    ctx.fillStyle = colors[0];
+    if (splat.kind === "pigeon") {
+      // A feather: a long leaf shape with a line down the middle.
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(b.turn);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.9, r * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = colors[1];
+      ctx.lineWidth = Math.max(2, r * 0.05);
+      ctx.beginPath();
+      ctx.moveTo(-r * 1.1, 0);
+      ctx.lineTo(r * 0.85, 0);
+      ctx.stroke();
+      ctx.restore();
+      continue;
+    }
+    // A splash: a round blob with smaller drops round it, and a drip running down.
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.6, 0, Math.PI * 2);
+    for (let k = 0; k < 7; k++) {
+      const a = b.turn + k * 0.9, d = r * (0.7 + (k % 3) * 0.15);
+      ctx.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+      ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.1 + (k % 2) * 0.08), 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.fillRect(x - r * 0.08, y, r * 0.16, r * (0.9 + (b.turn % 1)));
+    ctx.fillStyle = colors[1];
+    ctx.beginPath();
+    ctx.arc(x - r * 0.18, y - r * 0.18, r * 0.22, 0, Math.PI * 2); // (a shiny spot)
+    ctx.fill();
+    if (splat.kind === "rimon") {
+      // Rimon seeds: little dark-red drops scattered on the juice.
+      ctx.fillStyle = "#7f1d1d";
+      for (let k = 0; k < 6; k++) {
+        const a = b.turn * 3 + k * 1.1, d = r * 0.35 * ((k % 3) + 1) / 3;
+        ctx.beginPath();
+        ctx.ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d, r * 0.07, r * 0.1, a, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
 }
 
 // The "back to the path" button (or the R key): a hop back to the spot where I left the path.
@@ -1553,6 +1654,7 @@ function raceRender() {
   // Gas from a sled just ahead of me: a thick cloud over everything (but not over the race info).
   const gas = gasAround(me);
   if (gas > 0) drawGas(ctx, w, h, gas);
+  if (splat) drawSplat(ctx, w, h); // (a mango, rimon or pigeon hit me: its mess, until I answer)
   const boosting = gameTime < boostUntil || gameTime < anonaUntil || gameTime < orangeUntil;
   if (boosting) drawBoostLines(ctx, w, h, gameTime);
   else if (drafting || eagleCarrying()) { ctx.globalAlpha = 0.45; drawBoostLines(ctx, w, h, gameTime); ctx.globalAlpha = 1; } // (slipstream, or flying with an eagle: fainter speed lines)
@@ -1709,6 +1811,7 @@ function raceClear() {
   myAir = 0;
   roaming = false;
   boulderStop = null;
+  splat = null;
   inWater = false;
   raceWinnerEl.hidden = true;
 }
