@@ -440,7 +440,8 @@ const RACE = {
   // dropped behind), or GAS (a thick cloud pours out behind you: the sleds close behind can hardly see).
   // …or a PENGUIN (it slides on its belly all the way to the sled in FIRST place and drags it off the path).
   giftsInFront: { banana: 0.3, gas: 0.3, rimon: 0.2, mango: 0.05, anona: 0.15, orange: 0.15, penguin: 0 }, // what you get when you are in first place (nobody ahead to throw at)…
-  giftsBehind: { banana: 0.1, gas: 0.1, rimon: 0.25, mango: 0.3, anona: 0.25, orange: 0.2, penguin: 0.2 }, // …and when somebody is ahead of you
+  giftsBehind: { banana: 0.1, gas: 0.1, rimon: 0.25, mango: 0.3, anona: 0.25, orange: 0.2, penguin: 0 }, // …and when somebody is ahead of you (the penguin is picked first: penguinChance)
+  penguinChance: 0.4,     // NOT in first place: the chance a gate gives you a PENGUIN (Daniel 2026-12-09: it keeps the sleds together). Otherwise a gift from giftsBehind
   anonaSpeed: 1.45,       // an ANONA (a cherimoya: sweet and full of energy) is a speed boost: top speed goes up to 145%…
   anonaTime: 3.5,         // …for this many seconds
   orangeSpeed: 2,         // an ORANGE is a very fast, very short burst: top speed doubles (2 = 200%)…
@@ -535,7 +536,8 @@ const RACE = {
   panelWide: 0.56,        // how much of the screen's width it may take (it is one thin row now: the English word, then the 3 answers)
   boostSpeed: 1.25,       // right answer: top speed goes up to 125%… (was 145%)
   boostTime: 2,           // …for this many seconds
-  gateBounce: 7000,       // wrong answer (or missing the gate): the gate bounces you BACK this far up the path, to try again…
+  gateBypassFar: 2.5,     // riding OFF the path past a gate, more than this many road widths beyond its poles (a path is about 2 wide): no bounce, you just ride on (no question, no gift). Closer than that = going round it: bounced back (Daniel 2026-12-09)
+  gateBounce: 7000,      // wrong answer (or missing the gate): the gate bounces you BACK this far up the path, to try again…
   gateBounceTime: 0.9,    // …and the bounce takes this many seconds. (You start again from a standstill, until you get it right.)
   soundReach: 9000,       // you only hear a rimon blow up if it is this close to you (quieter the further away)
   feedbackTime: 2.5,      // seconds "Correct!" or "The answer is…" stays on the screen
@@ -662,7 +664,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-08f";
+const GAME_VERSION = "2026-12-09a";
 
 // ---------- Helpers ----------
 

@@ -66,10 +66,12 @@ const hardHits = new Map(); // the trees and rocks I hit lately, and when (for a
 let mySkid = false;       // am I skidding right now? (holding a skid button)
 let steerLimit = 1;       // how far my sled may swing round right now (1 normally, more in a skid)
 let pushPast = 0;        // how long I have held the arrow with my sled turned as far as the path allows (then it turns further: RACE.turnPast)
-let turnBlendAt = -Infinity, turnBlendBy = 0; // (just broke free to turn further: how the drawing of the sled is eased across, see startRoaming)
+let turnBlendAt = -Infinity, turnBlendBy = 0; // (just broke free to turn further, or came back onto the path: how the drawing of the sled is eased across, see raceRender)
+let turnBlendRoam = false, turnBlendWas = null; // (…roaming or not, and which way the sled was drawn, in the last frame drawn)
 let dragAt = -Infinity, dragDir = 0, myDragCount = 0; // a PENGUIN caught me: when, which way it drags me (-1 left, 1 right), and how many times it has happened (the referee counts)
 let dragTime = 0, dragPull = 0, dragKeep = 1; // (how long, how fast and how slowed this drag is)
 let penguinStranded = false; // a penguin dragged me off the path: no "back to the path" button until I ride back onto it myself
+let offPathAt = null;      // roaming: since when I have been off the path (null = on it: just turned further than it allows)
 const seenBooms = new Set(); // the rimon explosions this phone has already shown (their ids)
 const goatHits = new Map();  // the goats that were bumped lately: goat id → { at (when), dir (which way it flew: -1 left, 1 right) }
 const GOAT = { x: 0, z: 0, facing: 1 }; // (a spare spot for goatSpot to fill in)
@@ -629,7 +631,11 @@ function raceUpdate(dt) {
       const gap = easyTarget(me, findSegment(me.y)) - me.x;
       me.x += Math.max(-1, Math.min(1, gap * 4)) * RACE.easyLaneSpeed * dt;
       mySteer = 0;
-    } else me.x = Math.max(-room, Math.min(room, me.x + mySteer * RACE.steerSpeed * 0.6 * dt));
+    } else {
+      // (Bounced from out on the mountain, beside the gate: glide back onto the path during the hop, don't jump there.)
+      const x = me.x + mySteer * RACE.steerSpeed * 0.6 * dt, inside = Math.max(-room, Math.min(room, x));
+      me.x = t >= 1 ? inside : x + (inside - x) * Math.min(1, 8 * dt);
+    }
     if (t >= 1) mySteer = 0;
     checkGates(me); // (so the lane I'm in stays up to date)
   } else if (started && easyRide) {
@@ -978,6 +984,7 @@ function softBump(thing, me) {
 function startRoaming(me, nose) {
   trackToWorld(me.y, me.x, HERE);
   roaming = true;
+  offPathAt = null;
   pushPast = 0;
   leaveY = me.y; // (remember where I left the path: "back to the path" brings me back here)
   leaveX = me.x;
@@ -992,19 +999,23 @@ function startRoaming(me, nose) {
   const recent = RACE.cameraMotion && gameTime - moveAt < 0.2;
   const slideOk = recent && Math.sign(movedRel) === Math.sign(mySteer) && Math.abs(movedRel) > RACE.turnJoin * RACE.maxTurn + 0.08 && Math.abs(movedRel) < 1.3;
   roamHeading = nose ? (slideOk ? moveHeading : nosed) : recent ? moveHeading : nosed;
-  // The sled was drawn turned a little further than it moves (see raceRender): keep drawing it
-  // like that and let the difference fade away, so the picture doesn't jerk either.
-  if (nose && recent) {
-    turnBlendBy = movedRel + mySteer * RACE.maxTurn * 0.3 - Math.atan2(Math.sin(roamHeading - HERE.heading), Math.cos(roamHeading - HERE.heading));
-    turnBlendAt = gameTime;
-  }
+  // (mySteer says which way I point compared with the path: from now on that is roamHeading.
+  // Set it at once, or the sled is drawn one frame the old way and then the new way: a shake.)
+  mySteer = Math.atan2(Math.sin(roamHeading - HERE.heading), Math.cos(roamHeading - HERE.heading)) / RACE.maxTurn;
   roamAlt = worldHeight(roamX, roamZ, findSegment(me.y).index);
   roamVy = 0;
   mySlide = 0;
 }
 
+// Am I really OFF the path (for a moment now, so the button doesn't flash on and off at the edge)?
+// Turning further than the path allows, while still on it, doesn't count.
+function reallyOffPath() {
+  return roaming && offPathAt !== null && gameTime - offPathAt > 0.3;
+}
+
 function stopRoaming() {
   roaming = false;
+  offPathAt = null;
   penguinStranded = false; // (back on the path, however: the button works again next time)
   myAir = 0;
   myVy = 0;
@@ -1021,6 +1032,7 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
   const slope = (worldHeight(roamX + fx * 5, roamZ + fz * 5, hint) - ground) / 5; // (minus = downhill)
   const here = findSegment(me.y);
   const onPath = !offThePath(here, me.x);
+  if (onPath) offPathAt = null; else if (offPathAt === null) offPathAt = gameTime; // (for the "back to the path" button)
   const trail = onPath ? null : trailAt(roamX, roamZ);
   inDeepSnow = !inAir && !onPath && !trail;
   noteDeepSnow(!onPath && !trail);
@@ -1109,7 +1121,9 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
     stopRoaming();
     mySteer = Math.max(-RACE.skidTurn, Math.min(RACE.skidTurn, rel / RACE.maxTurn));
     steerLimit = Math.max(1, Math.abs(mySteer));
-    mySlide = mySteer * RACE.steerSpeed * Math.max(0, mySpeed) / RACE.maxSpeed;
+    // (Keep sliding across the path exactly the way I was going, so the sled and the view don't
+    // jump: sideways speed = forward speed × tan(angle), in road widths. Grip then eases it.)
+    mySlide = Math.tan(Math.max(-1.2, Math.min(1.2, rel))) * Math.max(0, mySpeed) / RACE.roadWidth;
   }
   checkGates(me);
 }
@@ -1148,6 +1162,7 @@ function returnToPath(me, auto) {
   if (!roaming) return;
   // A penguin dragged me off: no button, I have to find my own way back. (Lost far away, the game
   // still brings me back by itself: auto.)
+  if (!auto && !reallyOffPath()) return; // (still on the path: nothing to go back to)
   if (penguinStranded && !auto) { showToast("🐧 No way back for you: ride back to the path yourself!", "🐧 תַּחְזְרוּ לַשְּׁבִיל לְבַד!"); return; }
   worldToTrack(roamX, roamZ, ROAM, findSegment(me.y).index);
   // The nearest stretch of path. But if another stretch is nearly as close and further down
@@ -1211,10 +1226,32 @@ function gateChoices(entry) {
   return shuffle([entry.hebrew, others[0], others[1]].filter(Boolean));
 }
 
+// Am I far away from this gate, out on the mountain (more than RACE.gateBypassFar road widths
+// beyond its poles)? Then I may ride right past it: see checkGates. (Measured on the map, not
+// along the path: off the path, the "nearest stretch of path" can be a different stretch.)
+function farFromGate(me, gate) {
+  if (!roaming) return false;
+  trackToWorld(gate.z, gate.center, GATE_SPOT);
+  const across = Math.hypot(roamX - GATE_SPOT.x, roamZ - GATE_SPOT.z) / (RACE.roadWidth * 0.01); // (in road widths)
+  return across > gate.half + RACE.gateBypassFar;
+}
+const GATE_SPOT = { x: 0, z: 0, heading: 0 };
+
+// Riding past a gate far out on the mountain: no question, no boost and no gift, but no bounce
+// either. (Daniel 2026-12-09: being sent back to the path out there was glitchy and confusing,
+// and riding off the path is slow enough already.)
+function bypassGate(gate) {
+  lastGateZ = gate.z;
+  if (gateQuestion && gateQuestion.gate === gate) gateQuestion = null;
+  gateFeedback = null;
+}
+
 function checkGates(me) {
   // A gate is coming: put a question on it.
   if (!gateQuestion) {
-    const next = nextGate();
+    let next = nextGate();
+    // (Already past it, far out on the mountain? Skip it quietly, and any others like it.)
+    while (next && me.y >= next.z && farFromGate(me, next.gate)) { bypassGate(next.gate); next = nextGate(); }
     if (next && next.z - me.y <= RACE.gateShowAt * RACE.segmentLength) {
       const entry = pickNextWord();
       gateQuestion = { z: next.z, gate: next.gate, entry, choices: gateChoices(entry), shownAt: gameTime, lane: laneAt(me.x, next.gate), settledAt: gameTime, tries: 0, wrong: [false, false, false] };
@@ -1231,6 +1268,14 @@ function checkGates(me) {
     gateQuestion.settledAt = gameTime;
   }
   if (me.y < gateQuestion.z || gameTime - bounceAt < RACE.gateBounceTime) return;
+
+  // Past the gate, but far away from it, out on the mountain: I just ride on (no gift).
+  // (Close beside it = going round it: that still bounces me back, below.)
+  if (lane === -1 && farFromGate(me, gateQuestion.gate)) {
+    showToast(`Gate ${gateQuestion.gate.number + 1} skipped: no gift`, `דִּלַּגְתֶּם עַל שַׁעַר ${gateQuestion.gate.number + 1}: אֵין מַתָּנָה`);
+    bypassGate(gateQuestion.gate);
+    return;
+  }
 
   // Passing under the gate: the lane I'm in is my answer.
   const { entry, choices, shownAt, settledAt, gate } = gateQuestion;
@@ -1261,9 +1306,9 @@ function checkGates(me) {
   if (lane !== -1) gateQuestion.wrong[lane] = true;
   gateQuestion.settledAt = gameTime;
   gateFeedback = { kind: lane === -1 ? "missed" : "wrong", entry, until: gameTime + 1.6 };
-  if (roaming) stopRoaming(); // (wherever I was: back onto the path, in front of the gate)
+  if (roaming) { stopRoaming(); mySteer = Math.max(-1, Math.min(1, mySteer)); } // (wherever I was: back onto the path, in front of the gate)
   bounceAt = gameTime;
-  bounceFrom = me.y;
+  bounceFrom = Math.min(me.y, gate.z + 1500); // (off the path the nearest stretch can be further down: start the hop from the gate)
   bounceTo = Math.max(TRACK.startZ, gate.z - RACE.gateBounce);
   mySpeed = 0;
   boostUntil = -Infinity;
@@ -1356,8 +1401,19 @@ function raceRender() {
     const moving = RACE.cameraMotion && !easyMode && !roaming && gameTime - moveAt < 0.2 && gameTime - spinAt > RACE.spinTime;
     // (The sled is then drawn pointing the way it moves, with its nose a little further into the turn.)
     if (moving) sledTurn = around(moveHeading - HERE.heading) + mySteer * RACE.maxTurn * 0.3;
-    // (Just broke free to turn further: the little difference in how the sled is drawn fades out over 0.4 s.)
-    if (roaming && gameTime - turnBlendAt < 0.4) sledTurn += turnBlendBy * (1 - (gameTime - turnBlendAt) / 0.4);
+    // (Just broke free to turn further, or just came back onto the path: the sled is worked out a
+    // different way now, so it would jump a little. Instead it glides across in 0.35 s.)
+    if (roaming !== turnBlendRoam) {
+      if (turnBlendWas !== null) {
+        turnBlendBy = around(turnBlendWas - (HERE.heading + sledTurn));
+        if (Math.abs(turnBlendBy) > 1.2) turnBlendBy = 0; // (a real jump, like "back to the path": no gliding)
+        turnBlendAt = gameTime;
+      }
+      turnBlendRoam = roaming;
+    }
+    const blendT = (gameTime - turnBlendAt) / 0.35;
+    if (blendT < 1) sledTurn += turnBlendBy * (1 - blendT) * (1 - blendT);
+    turnBlendWas = HERE.heading + sledTurn;
     const wanted = roaming ? roamHeading : moving ? moveHeading : HERE.heading + Math.max(-1.6, Math.min(1.6, mySteer)) * RACE.maxTurn * RACE.cameraTurn;
     const since = Math.max(0, Math.min(0.05, gameTime - lastRenderAt));
     lastRenderAt = gameTime;
@@ -1368,6 +1424,7 @@ function raceRender() {
   } else {
     camLast = null;
     camTurn = null;
+    turnBlendWas = null;
   }
 
   // Real 3D (race-3d.js) if this phone can do it: the world is drawn on the 3D canvas
@@ -1595,6 +1652,8 @@ function raceOnPhase(phase) {
     easySide = 0;
     easyPressed = 0;
     moveAt = -Infinity;
+    turnBlendWas = null;
+    turnBlendAt = -Infinity;
     lastMapX = null;
     camLast = null;
     camTurn = null;
@@ -1653,7 +1712,7 @@ function raceUpdateHud(p, playing) {
   const names = playing && p.item && gameTime - itemUsedAt > 0.5 ? ITEM_NAMES[p.item] : null;
   itemButton.hidden = !names;
   dropButton.hidden = !names || p.item !== "rimon";
-  returnButton.hidden = !(playing && roaming && !easyRide && !penguinStranded); // "back to the path": only while I am off it (not on an easy-mode shortcut: that comes back by itself)
+  returnButton.hidden = !(playing && reallyOffPath() && !easyRide && !penguinStranded); // "back to the path": only while I am really OFF it (not just turned further than the path allows, while still on it), and not on an easy-mode shortcut (that comes back by itself)
   // The two skid buttons, in the bottom corners. (The one being held lights up.)
   // (Easy mode has no skidding, so no skid buttons.)
   const skid = playing && !easyMode ? skidInput() : 0;

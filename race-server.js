@@ -68,6 +68,7 @@ function raceResetSled(p) {
   p.dragCount = 0;          // goes up by 1 every time a penguin catches it (that is how the phone notices)…
   p.dragDir = 1;            // …and which way the penguin drags it (-1 = left, 1 = right)
   p.dragUntil = LONG_AGO;   // (bots) a penguin drags it until then
+  p.dragEnd = LONG_AGO;     // a penguin is dragging it until then (other penguins go for someone else meanwhile)
 }
 
 // The host tapped Start: line everyone up behind the start line, RACE.gridRow sleds per row
@@ -191,10 +192,11 @@ function raceGiveGift(p, number) {
   if (!gate || number <= p.lastGiftGate) return;  // no such gate, or it already gave this sled its gift
   if (Math.abs(p.y - gate.z) > 6000) return;      // (nowhere near it)
   p.lastGiftGate = number;
-  if (p.item) return;                             // hands full: keep what you have
+  // (Already holding a gift? The new one REPLACES it: Daniel 2026-12-09.)
   // Out in front, mostly banana peels (nobody is ahead to throw a mango at); further back, mostly things to throw.
   const inFront = Object.values(server.players).every((other) => other.y <= p.y);
-  p.item = racePickGift(inFront ? RACE.giftsInFront : RACE.giftsBehind);
+  // (Not in first place: a big chance of a PENGUIN, which goes after the leader. It keeps the sleds together.)
+  p.item = !inFront && Math.random() < RACE.penguinChance ? "penguin" : racePickGift(inFront ? RACE.giftsInFront : RACE.giftsBehind);
   p.useAt = server.time + 1 + Math.random() * 3; // (bots: when to use it)
 }
 
@@ -300,10 +302,16 @@ function racePenguin(thing, dt) {
     // It always goes for whoever is in FIRST place RIGHT NOW (the lead can change while it slides).
     // (Never its own owner: if the owner takes the lead, it goes for the best of the others. It
     // never turns back for a sled behind it: with nobody ahead it just slides off.)
-    let leader = null;
+    // (Daniel 2026-12-09: a sled that ANOTHER penguin is dragging right now, or has only just let go
+    // of, is skipped: this penguin goes for the next sled down, second place. Only if there is
+    // nobody else ahead does it still go for that one.)
+    let leader = null, busy = null;
     for (const q of Object.values(server.players)) {
-      if (q.id !== thing.owner && !q.finished && q.y > thing.y - RACE.sledLength * 2 && (!leader || q.y > leader.y)) leader = q;
+      if (q.id === thing.owner || q.finished || q.y <= thing.y - RACE.sledLength * 2) continue;
+      if (server.time < (q.dragEnd || -Infinity) + RACE.itemSafeTime) { if (!busy || q.y > busy.y) busy = q; }
+      else if (!leader || q.y > leader.y) leader = q;
     }
+    if (!leader) leader = busy;
     thing.target = leader ? leader.id : null;
   }
   const target = server.players[thing.target];
@@ -362,6 +370,7 @@ function raceDrag(q, thing) {
   thing.until = server.time + q.dragTime;
   q.dragCount = (q.dragCount || 0) + 1;
   q.dragDir = dir;
+  q.dragEnd = server.time + q.dragTime; // (other penguins leave this sled alone till then: racePenguin)
   q.safeUntil = server.time + q.dragTime + RACE.itemSafeTime;
   if (q.bot) {
     q.dragUntil = server.time + q.dragTime;
