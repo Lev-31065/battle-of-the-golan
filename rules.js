@@ -442,12 +442,12 @@ const RACE = {
   // …or a PIGEON (it flies fast to the sled in FIRST place and dives at it: it spins out), or an EAGLE (it picks
   // up YOUR sled and carries it a long way down the path, stopping before the next gate).
   // Which gifts you get depends on your place (Daniel 2026-12-09): first place gets nothing that chases first place;
-  // the MIDDLE of the race gets lots of pigeons and penguins (about 40% go after first place); the BACK gets lots of
-  // eagles. Everyone still gets a bit of everything else. (Middle / back: see giftsBackFrom.)
+  // the MIDDLE of the race gets lots of pigeons and penguins (about 35% go after first place); only the LAST TWO
+  // places get eagles, and lots of them (Daniel 2026-12-09: 6th and 7th of 7). Everyone gets a bit of everything else.
   giftsInFront: { banana: 0.3, gas: 0.3, rimon: 0.2, mango: 0.05, anona: 0.15, orange: 0.15 }, // first place (nobody ahead to throw at)
-  giftsMiddle: { pigeon: 0.25, penguin: 0.13, eagle: 0.05, banana: 0.07, gas: 0.07, rimon: 0.13, mango: 0.12, anona: 0.09, orange: 0.09 },
-  giftsBack: { eagle: 0.35, pigeon: 0.15, penguin: 0.08, banana: 0.04, gas: 0.04, rimon: 0.1, mango: 0.08, anona: 0.08, orange: 0.08 },
-  giftsBackFrom: 0.6,     // you are at the BACK when at least this much of the race is ahead of you (0.6: 2nd of 2, 3rd+ of 4, 5th+ of 8…)
+  giftsMiddle: { pigeon: 0.17, penguin: 0.18, banana: 0.08, gas: 0.08, rimon: 0.15, mango: 0.13, anona: 0.11, orange: 0.1 }, // (no eagles)
+  giftsBack: { eagle: 0.4, pigeon: 0.12, penguin: 0.12, banana: 0.03, gas: 0.03, rimon: 0.1, mango: 0.07, anona: 0.07, orange: 0.06 },
+  giftsBackPlaces: 2,     // the BACK = the last this many places (2: 6th and 7th of 7). (Never first place: in a race of 2, 2nd place is the back.)
   pigeonSpeed: 9000,      // a PIGEON flies this much faster than the sled it is after (a penguin: 3300)…
   pigeonHome: 6,          // …steers toward it this fast (road widths per second; it flies, so trees don't matter)…
   pigeonHigh: 700,        // …this high up, until it dives…
@@ -686,7 +686,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-09b";
+const GAME_VERSION = "2026-12-09c";
 
 // ---------- Helpers ----------
 

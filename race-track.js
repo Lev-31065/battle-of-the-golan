@@ -257,6 +257,7 @@ function trackProgress(z) {
   turn(-25, 4, 0.18, hillSide);
   mark.hillTo = segments.length - 6;
   straight(25, 0.2);
+  gate();                                   // a gate before the woods (Daniel 2026-12-09: more gates in the middle of the race)
 
   // ----- 2. The deep woods: a path between giant trees, hairpins and a zigzag (skid!) -----
   zone = "woods";
@@ -313,6 +314,7 @@ function trackProgress(z) {
   turn(-80, 7, 0.12);
   turn(70, 8, 0.12);
   fork("hill", 1, () => { straight(30, 0.13); turn(30, 2.5, 0.14); straight(60, 0.13); });
+  gate();                                   // a gate between the hills
   turn(60, 6.5, 0.14, { banked: true });    // a tilted bend: zoom!
   mark.corner = [segments.length, 0];
   turn(-110, 22, 0.12);                     // a very sharp corner (a hidden trail cuts across the inside of it)
@@ -328,6 +330,7 @@ function trackProgress(z) {
   // ----- 7. The third loop -----
   snow = 0;
   loop(1, 12);
+  gate();                                   // a gate on the way out of the third loop
 
   // ----- 8. The last stretch down to the Kinneret: one more zigzag -----
   zone = "valley";
@@ -339,10 +342,16 @@ function trackProgress(z) {
   turn(40, 5, 0.08);
   gate();
   turn(-15, 2.5, 0.05);
-  // The long straight down to the lake: three gates in a row.
-  gate(RACE.gateZoneShort);
-  gate(RACE.gateZoneShort);
-  gate(RACE.gateZoneShort);                 // the last gate (14 in all)
+  // The long straight down to the lake, with the last gate in the middle of it. (It had three gates
+  // in a row: Daniel 2026-12-09, too many at the end. The straight is just as long as before.)
+  const lastWidth = width;
+  width = RACE.gateWidth;
+  straight(RACE.gateZoneShort, 0.04, { calm: true });
+  width = lastWidth;
+  gate(RACE.gateZoneShort);                 // the last gate (15 in all)
+  width = RACE.gateWidth;
+  straight(RACE.gateZoneShort, 0.04, { calm: true });
+  width = lastWidth;
   straight(20, 0.015, { calm: true });      // flattening out by the lake
   zone = "beach";
   width = RACE.startWidth;

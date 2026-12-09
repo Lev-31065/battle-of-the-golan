@@ -70,6 +70,7 @@ let turnBlendAt = -Infinity, turnBlendBy = 0; // (just broke free to turn furthe
 let turnBlendRoam = false, turnBlendWas = null; // (…roaming or not, and which way the sled was drawn, in the last frame drawn)
 let eagleAt = -Infinity, eagleFromX = 0, eagleStopY = 0, eagleSpeedNow = 0, myEagleCount = 0; // an EAGLE is carrying me: since when, from where sideways, where it puts me down, how fast (eagleStart)
 let draftFor = 0, drafting = false, draftTips = 0; // SLIPSTREAM: how long I have been right behind a sled, am I getting its speed now, how often the tip showed
+let dragHeading = 0; const DRAG_HERE = { x: 0, z: 0, heading: 0 }; // (which way the path ran where a penguin caught me: it drags me across that)
 let dragAt = -Infinity, dragDir = 0, myDragCount = 0; // a PENGUIN caught me: when, which way it drags me (-1 left, 1 right), and how many times it has happened (the referee counts)
 let dragTime = 0, dragPull = 0, dragKeep = 1; // (how long, how fast and how slowed this drag is)
 let penguinStranded = false; // a penguin dragged me off the path: no "back to the path" button until I ride back onto it myself
@@ -559,6 +560,9 @@ function raceUpdate(dt) {
     if ((me.dragCount || 0) > myDragCount && started) {
       dragAt = gameTime;
       dragDir = me.dragDir < 0 ? -1 : 1;
+      // (Which way "sideways" is on the map, fixed for the whole drag: across the path where it caught me.
+      // Otherwise, out in the snow, the nearest stretch of path can change to another one, and the drag would turn round.)
+      dragHeading = trackToWorld(me.y, 0, DRAG_HERE).heading;
       dragTime = me.dragTime || RACE.penguinDrag; // (the leader gets dragged longer, faster and further: the referee says how much)
       dragPull = me.dragPull || RACE.penguinPull;
       dragKeep = me.dragKeep || RACE.penguinKeep;
@@ -1144,10 +1148,10 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
   roamZ += fz * step;
   if (gameTime - dragAt < dragTime && !inAir) {
     // A penguin has me (see raceUpdate): it keeps dragging me sideways, away from the path, and slows me down.
-    // (Sideways = across the nearest stretch of path; its right-hand side is (cos, sin) of its direction.)
+    // (Sideways = across the path where it caught me: dragHeading. Its right-hand side is (cos, sin) of its direction.)
     const pull = dragDir * dragPull * RACE.roadWidth * U * dt;
-    roamX += Math.cos(ROAM.heading) * pull;
-    roamZ += Math.sin(ROAM.heading) * pull;
+    roamX += Math.cos(dragHeading) * pull;
+    roamZ += Math.sin(dragHeading) * pull;
     mySpeed = Math.min(mySpeed, RACE.maxSpeed * dragKeep);
   }
   const under = worldHeight(roamX, roamZ, hint), gravity = RACE.gravity * U;
