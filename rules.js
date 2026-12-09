@@ -439,9 +439,29 @@ const RACE = {
   // (thrown ahead; it steers itself toward the sled in front), a rimon, a pomegranate grenade (thrown ahead OR
   // dropped behind), or GAS (a thick cloud pours out behind you: the sleds close behind can hardly see).
   // …or a PENGUIN (it slides on its belly all the way to the sled in FIRST place and drags it off the path).
-  giftsInFront: { banana: 0.3, gas: 0.3, rimon: 0.2, mango: 0.05, anona: 0.15, orange: 0.15, penguin: 0 }, // what you get when you are in first place (nobody ahead to throw at)…
-  giftsBehind: { banana: 0.1, gas: 0.1, rimon: 0.25, mango: 0.3, anona: 0.25, orange: 0.2, penguin: 0 }, // …and when somebody is ahead of you (the penguin is picked first: penguinChance)
-  penguinChance: 0.4,     // NOT in first place: the chance a gate gives you a PENGUIN (Daniel 2026-12-09: it keeps the sleds together). Otherwise a gift from giftsBehind
+  // …or a PIGEON (it flies fast to the sled in FIRST place and dives at it: it spins out), or an EAGLE (it picks
+  // up YOUR sled and carries it a long way down the path, stopping before the next gate).
+  // Which gifts you get depends on your place (Daniel 2026-12-09): first place gets nothing that chases first place;
+  // the MIDDLE of the race gets lots of pigeons and penguins (about 40% go after first place); the BACK gets lots of
+  // eagles. Everyone still gets a bit of everything else. (Middle / back: see giftsBackFrom.)
+  giftsInFront: { banana: 0.3, gas: 0.3, rimon: 0.2, mango: 0.05, anona: 0.15, orange: 0.15 }, // first place (nobody ahead to throw at)
+  giftsMiddle: { pigeon: 0.25, penguin: 0.13, eagle: 0.05, banana: 0.07, gas: 0.07, rimon: 0.13, mango: 0.12, anona: 0.09, orange: 0.09 },
+  giftsBack: { eagle: 0.35, pigeon: 0.15, penguin: 0.08, banana: 0.04, gas: 0.04, rimon: 0.1, mango: 0.08, anona: 0.08, orange: 0.08 },
+  giftsBackFrom: 0.6,     // you are at the BACK when at least this much of the race is ahead of you (0.6: 2nd of 2, 3rd+ of 4, 5th+ of 8…)
+  pigeonSpeed: 9000,      // a PIGEON flies this much faster than the sled it is after (a penguin: 3300)…
+  pigeonHome: 6,          // …steers toward it this fast (road widths per second; it flies, so trees don't matter)…
+  pigeonHigh: 700,        // …this high up, until it dives…
+  pigeonLife: 25,         // …and gives up after this many seconds
+  eagleTime: 3,           // an EAGLE carries you for this many seconds…
+  eagleSpeed: 2.3,        // …this fast (2.3 = 230% of top speed)…
+  eagleHigh: 1100,        // …this high up…
+  eagleShortest: 9000,    // the eagle button waits until the next gate is at least this much further than eagleGateGap away (so it carries you a good way)
+  eagleRide: 380,        // (how far above the sled the eagle is drawn, holding on)
+  eagleGateGap: 2500,    // …and always puts you down at least this far before the next gate (you still answer every gate)
+  draftReach: 3200,       // SLIPSTREAM: right behind another sled (up to this far behind it)…
+  draftSide: 0.45,        // …and this close sideways (road widths)…
+  draftAfter: 0.4,        // …for this many seconds…
+  draftSpeed: 1.1,        // …your top speed goes up to 110% (and you speed up faster), while you stay there
   anonaSpeed: 1.45,       // an ANONA (a cherimoya: sweet and full of energy) is a speed boost: top speed goes up to 145%…
   anonaTime: 3.5,         // …for this many seconds
   orangeSpeed: 2,         // an ORANGE is a very fast, very short burst: top speed doubles (2 = 200%)…
@@ -457,12 +477,14 @@ const RACE = {
   rimonSpeed: 5000,       // a thrown rimon flies this much faster than the sled that threw it… (was 2400: too slow)
   rimonRange: 13000,      // …and lands this far down the path, where it blows up
   rimonArc: 900,          // how high it flies on the way
-  rimonBlast: 0.9,        // the explosion reaches this far sideways (in road widths; a banana peel only reaches 0.3)…
-  rimonBlastLong: 1700,   // …and this far up and down the path
+  rimonBlast: 1.5,        // the explosion reaches this far sideways (in road widths; a banana peel only reaches 0.3). Was 0.9 (Daniel 2026-12-09: bigger)…
+  rimonBlastLong: 2600,   // …and this far up and down the path. Was 1700
   rimonTrigger: 0.45,     // a DROPPED rimon waits on the path and blows up when a sled comes this close sideways…
   rimonLife: 25,          // …or by itself after this many seconds
   spinTime: 1.0,          // hit by a banana peel, a mango or a rimon: you spin round for this many seconds…
-  spinSpeed: 0.35,        // …and drop to this much of your speed
+  spinSpeed: 0.35,        // …and drop to this much of your speed…
+  spinRecover: 2.5,       // …and for this many seconds after the spin, you speed up slowly again…
+  spinRecoverAccel: 0.4,  // …at this much of the usual rate (Daniel 2026-12-09: spinning out should cost more)
   itemSafeTime: 2.5,      // after being hit, nothing can hit you again for this many seconds
   mangoSpeed: 3000,       // a thrown mango flies this much faster than the sled that threw it
   mangoRange: 32000,      // …and this far before it lands and splats (was 18000). A mango that misses its sled keeps flying, so it can still hit one further on
@@ -664,7 +686,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-09a";
+const GAME_VERSION = "2026-12-09b";
 
 // ---------- Helpers ----------
 
@@ -685,6 +707,12 @@ window.addEventListener("error", (event) => {
   const file = String(event.filename || "").split("/").pop().split("?")[0];
   reportProblem(event.error || event.message, file ? `${file}:${event.lineno}` : "");
 });
+
+// Mt Hermon Racing: how fast a sled may speed up, this long after it started spinning out
+// (1 = as usual; just after a spin, slower: RACE.spinRecover). Phones and the referee both use it.
+function spinAccel(since) {
+  return since >= 0 && since < RACE.spinTime + RACE.spinRecover ? RACE.spinRecoverAccel : 1;
+}
 
 function distance(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);

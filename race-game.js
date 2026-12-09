@@ -68,6 +68,8 @@ let steerLimit = 1;       // how far my sled may swing round right now (1 normal
 let pushPast = 0;        // how long I have held the arrow with my sled turned as far as the path allows (then it turns further: RACE.turnPast)
 let turnBlendAt = -Infinity, turnBlendBy = 0; // (just broke free to turn further, or came back onto the path: how the drawing of the sled is eased across, see raceRender)
 let turnBlendRoam = false, turnBlendWas = null; // (…roaming or not, and which way the sled was drawn, in the last frame drawn)
+let eagleAt = -Infinity, eagleFromX = 0, eagleStopY = 0, eagleSpeedNow = 0, myEagleCount = 0; // an EAGLE is carrying me: since when, from where sideways, where it puts me down, how fast (eagleStart)
+let draftFor = 0, drafting = false, draftTips = 0; // SLIPSTREAM: how long I have been right behind a sled, am I getting its speed now, how often the tip showed
 let dragAt = -Infinity, dragDir = 0, myDragCount = 0; // a PENGUIN caught me: when, which way it drags me (-1 left, 1 right), and how many times it has happened (the referee counts)
 let dragTime = 0, dragPull = 0, dragKeep = 1; // (how long, how fast and how slowed this drag is)
 let penguinStranded = false; // a penguin dragged me off the path: no "back to the path" button until I ride back onto it myself
@@ -87,6 +89,8 @@ const ITEM_NAMES = {
   gas: { icon: "☁️", en: "Gas cloud", he: "עֲנַן גַּז", tipEn: "☁️ Gas! Tap the button: the sleds close behind you will hardly see a thing", tipHe: "☁️ עֲנַן גַּז!" },
   anona: { icon: "🍈", en: "Anona: speed boost", he: "אֲנוֹנָה", tipEn: "🍈 An anona! Tap the button for a burst of speed", tipHe: "🍈 אֲנוֹנָה! מְהִירוּת!" },
   orange: { icon: "🍊", en: "Orange: super burst", he: "תַּפּוּז", tipEn: "🍊 An orange! Tap the button for a very fast, very short burst", tipHe: "🍊 תַּפּוּז! מְהִירוּת עֲנָקִית!" },
+  pigeon: { icon: "🕊️", en: "Pigeon", he: "יוֹנָה", tipEn: "🕊️ A pigeon! Tap the button: it flies fast to the sled in FIRST place and makes it spin out", tipHe: "🕊️ יוֹנָה!" },
+  eagle: { icon: "🦅", en: "Eagle: fly!", he: "נֶשֶׁר", tipEn: "🦅 An eagle! Tap the button: it picks up your sled and carries it far down the path", tipHe: "🦅 נֶשֶׁר!" },
   penguin: { icon: "🐧", en: "Penguin", he: "פִּינְגְּוִין", tipEn: "🐧 A penguin! Tap the button: it slides all the way to the sled in FIRST place and drags it off the path", tipHe: "🐧 פִּינְגְּוִין!" },
   rimon: { icon: "💣", en: "Throw rimon", he: "לִזְרֹק רִמּוֹן", tipEn: "💣 A rimon! Big button = throw it ahead. Small button = drop it behind you", tipHe: "💣 רִמּוֹן!" },
 };
@@ -374,7 +378,7 @@ function easyRideUpdate(me, dt, spinning) {
   const top = RACE.maxSpeed * RACE.easySpeed * ride.speed * (gameTime < boostUntil ? RACE.boostSpeed : 1) * (gameTime < anonaUntil ? RACE.anonaSpeed : 1)
     * (orange ? RACE.orangeSpeed : 1) * (spinning ? RACE.spinSpeed : 1);
   if (mySpeed > top) mySpeed = Math.max(top, mySpeed - (spinning ? RACE.offTrackSlowdown : fading ? RACE.orangeFade : RACE.coast) * dt);
-  else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : 1) * dt);
+  else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : 1) * spinAccel(gameTime - spinAt) * dt);
   ride.s += Math.max(0, mySpeed) * U * dt;
   if (ride.s >= ride.length) {
     // Back on the path.
@@ -445,6 +449,15 @@ function useMyItem(how) {
   const me = myPlayer();
   if (!me || !me.item || client.mode !== "race" || client.phase !== "playing" || gameTime - itemUsedAt < 0.5) return;
   if (how === "drop" && me.item !== "rimon") return;
+  if (me.item === "eagle") {
+    // (An eagle always puts me down before the next gate. Right in front of one, it could hardly
+    // carry me at all: keep it for after the gate.)
+    const next = nextGate();
+    if (next && next.z - me.y < RACE.eagleGateGap + RACE.eagleShortest) {
+      showToast("🦅 Too close to a gate! Use the eagle after it", "🦅 קָרוֹב מִדַּי לַשַּׁעַר! הַשְׁתַּמְּשׁוּ בַּנֶּשֶׁר אַחֲרָיו");
+      return;
+    }
+  }
   itemUsedAt = gameTime;
   sendToServer({ type: "use", how: how || "" });
   if (me.item === "anona") {
@@ -555,6 +568,11 @@ function raceUpdate(dt) {
     myDragCount = me.dragCount || 0;
   }
   const dragged = gameTime - dragAt < dragTime;
+  // Did an EAGLE pick me up? (I used an eagle gift; the referee counts it, like the penguin above.)
+  if ((me.eagleCount || 0) !== myEagleCount) {
+    if ((me.eagleCount || 0) > myEagleCount && started) eagleStart(me);
+    myEagleCount = me.eagleCount || 0;
+  }
   // (Dragged by a penguin but never left the path, like in easy mode: nothing to ride back from.)
   if (penguinStranded && !dragged && !roaming) penguinStranded = false;
 
@@ -613,7 +631,10 @@ function raceUpdate(dt) {
     else if (at >= easyPlan.at - 1 && !flying && !spinning) easyStartRide(me);
   }
 
-  if (started && boulderStop) {
+  if (started && eagleAt > -Infinity) {
+    eagleUpdate(me, dt); // (an eagle is carrying me: nothing else moves me, and nothing can stop me)
+    me.air = myAir;
+  } else if (started && boulderStop) {
     // I ran into a boulder: I sit here until I answer its question (the quiz popup is open).
     mySpeed = 0;
     mySlide = 0;
@@ -748,7 +769,8 @@ function raceUpdate(dt) {
     }
     const anona = gameTime < anonaUntil; // (I ate an anona: a burst of speed)
     const orange = gameTime < orangeUntil; // (I ate an orange: a huge burst, for a moment)
-    const top = RACE.maxSpeed * (inDeepSnow ? deepSnowSpeed() : 1)
+    const drafting = !inDeepSnow && !flying && slipstream(me, dt); // (right behind another sled: faster)
+    const top = RACE.maxSpeed * (inDeepSnow ? deepSnowSpeed() : 1) * (drafting ? RACE.draftSpeed : 1)
       * (boosting ? RACE.boostSpeed : 1) * (anona ? RACE.anonaSpeed : 1) * (orange ? RACE.orangeSpeed : 1) * (spinning ? RACE.spinSpeed : 1)
       * (skidding ? RACE.skidSpeed : 1) * (onShortcut ? segment.fork.fastSpeed : 1) * (easyMode ? RACE.easySpeed : 1)
       * slopeSpeed((segment.p2.world.y - segment.p1.world.y) / RACE.segmentLength); // (faster where the path is steep, slower where it is flat or uphill)
@@ -761,7 +783,7 @@ function raceUpdate(dt) {
     if (inWater) mySpeed = Math.max(0, mySpeed - RACE.waterDrag * dt); // the lake stops the sled
     else if (flying) { /* in the air it just keeps its speed */ }
     else if (mySpeed > top) mySpeed = Math.max(top, mySpeed - braking * dt);
-    else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : boosting || anona ? 3 : 1) * dt);
+    else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : boosting || anona ? 3 : drafting ? 1.5 : 1) * spinAccel(gameTime - spinAt) * dt);
 
     // Running into things. (Trees and rocks stand beside the path, and a few right on it, so watch out!)
     //   SOFT things (a bush, a snowman): the sled ploughs right through in a big spray of
@@ -958,6 +980,66 @@ function hardCrash(hit) {
   }
 }
 
+// SLIPSTREAM: right behind another sled (close behind it, and nearly in line with it) for
+// RACE.draftAfter seconds, I go faster (RACE.draftSpeed), like in a real race. (Bots: raceBotDraft.)
+// Answers true while I am in a slipstream.
+function slipstream(me, dt) {
+  let behind = false;
+  for (const other of Object.values(players)) {
+    if (other.id === client.myId || other.finished) continue;
+    const seen = otherSleds.get(other.id);
+    if ((seen && seen.air > 150) || other.y < me.y + RACE.sledLength * 0.5 || other.y - me.y > RACE.draftReach) continue;
+    if (Math.abs(other.x - me.x) < RACE.draftSide) { behind = true; break; }
+  }
+  draftFor = behind ? draftFor + dt : 0;
+  const on = draftFor >= RACE.draftAfter;
+  if (on && !drafting) {
+    playSound("swish");
+    if (draftTips < 2) { draftTips += 1; showToast("💨 Slipstream! Stay right behind a sled to go faster", "💨 זֶרֶם אֲוִיר! הִשָּׁאֲרוּ מֵאֲחוֹרֵי מִזְחֶלֶת"); }
+  }
+  drafting = on;
+  return on;
+}
+
+// An EAGLE picked up my sled (I used an eagle gift: the referee counts it, eagleCount). It carries
+// me straight down the path, high up and fast, back over the middle of the path, and puts me down
+// before the next gate (I still answer every gate). Off the path, it brings me back to it, too.
+function eagleStart(me) {
+  if (roaming) stopRoaming();
+  easyRide = null;
+  boulderStop = null;
+  eagleAt = gameTime;
+  eagleFromX = me.x;
+  const next = nextGate();
+  eagleStopY = Math.min(next ? next.z - RACE.eagleGateGap : TRACK.finishZ - 3000, me.y + RACE.maxSpeed * RACE.eagleSpeed * RACE.eagleTime);
+  eagleStopY = Math.max(me.y, eagleStopY);
+  eagleSpeedNow = (eagleStopY - me.y) / RACE.eagleTime; // (just fast enough to get there as the eagle lets go)
+  playSound("boost");
+  playSound("jump");
+}
+function eagleCarrying() {
+  return gameTime - eagleAt < RACE.eagleTime;
+}
+function eagleUpdate(me, dt) {
+  const t = (gameTime - eagleAt) / RACE.eagleTime; // 0 → 1
+  mySpeed = Math.max(RACE.maxSpeed, eagleSpeedNow);
+  me.y = Math.min(eagleStopY, me.y + eagleSpeedNow * dt);
+  me.x = eagleFromX * (1 - Math.min(1, t * 1.6)); // (gliding back over the middle of the path)
+  mySteer = 0;
+  mySlide = 0;
+  myCarve = 0;
+  myAir = RACE.eagleHigh * Math.sin(Math.min(1, t) * Math.PI);
+  if (gameTime - eagleAt >= RACE.eagleTime) {
+    // Down again, on the path, at top speed.
+    eagleAt = -Infinity;
+    myAir = 0;
+    myVy = 0;
+    mySpeed = RACE.maxSpeed;
+    playSound("land");
+    if (race3dAvailable()) race3dSplash(me.y, me.x, false);
+  }
+}
+
 // A bush or a snowman: I plough right through it in a spray of snow, only slower.
 function softBump(thing, me) {
   softAt = gameTime;
@@ -1046,7 +1128,7 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
   if (!inAir) {
     // (Momentum: speed I carried in is lost gently, not all at once. Spinning out still brakes hard.)
     if (mySpeed > top) mySpeed = Math.max(top, mySpeed - (spinning ? RACE.offTrackSlowdown : fading ? RACE.orangeFade : onPath || trail ? RACE.coast : RACE.roamCoast) * dt);
-    else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : 1) * dt);
+    else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : 1) * spinAccel(gameTime - spinAt) * dt);
   }
   myCarve = inAir ? 0 : steer;
   if (trail && lastSecret !== trail.trail) {
@@ -1360,6 +1442,11 @@ function raceRender() {
   const things = (raceInfo.things || []).map((thing) => {
     // (A penguin that is dragging a sled is drawn holding on to that sled's side, wherever this phone shows the sled.)
     const victim = thing.drag ? (thing.drag === client.myId ? { y: myY, x: myX } : players[thing.drag]) : null;
+    if (victim && thing.kind === "eagle") {
+      // (An eagle is drawn holding on to the sled it carries, high above the rider, wherever this phone shows that sled.)
+      const up = thing.drag === client.myId ? myAir : (otherSleds.get(thing.drag) || { air: victim.air || 0 }).air;
+      return { id: thing.id, kind: "eagle", x: victim.x, y: victim.y + RACE.sledLength * 0.55, air: up + RACE.eagleRide, carrying: true }; // (a little ahead of the rider, as if it pulls the sled along)
+    }
     if (victim) return { id: thing.id, kind: thing.kind, dir: thing.dir, dragging: true, air: 0, x: victim.x + thing.dir * 0.32, y: victim.y + RACE.sledLength * 0.45 };
     return {
       id: thing.id, kind: thing.kind, x: thing.x, air: thing.air || 0,
@@ -1459,6 +1546,7 @@ function raceRender() {
   if (gas > 0) drawGas(ctx, w, h, gas);
   const boosting = gameTime < boostUntil || gameTime < anonaUntil || gameTime < orangeUntil;
   if (boosting) drawBoostLines(ctx, w, h, gameTime);
+  else if (drafting || eagleCarrying()) { ctx.globalAlpha = 0.45; drawBoostLines(ctx, w, h, gameTime); ctx.globalAlpha = 1; } // (slipstream, or flying with an eagle: fainter speed lines)
 
   // My sled, in the middle, where the track is under the camera. It bumps along in deep snow.
   // (On a sideways phone the screen is wide but short, so the sled is kept from getting too big.)
@@ -1679,6 +1767,10 @@ function raceOnPhase(phase) {
     const me = myPlayer();
     mySpinCount = me ? me.spinCount || 0 : 0;
     myDragCount = me ? me.dragCount || 0 : 0;
+    myEagleCount = me ? me.eagleCount || 0 : 0;
+    eagleAt = -Infinity;
+    draftFor = 0;
+    drafting = false;
     dragAt = -Infinity;
     penguinStranded = false;
     pushPast = 0;

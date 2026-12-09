@@ -1832,6 +1832,56 @@ function makeItems() {
     N.pipe([s * 0.5, 0.9, 2.3], 0.3, [s * 0.75, 0.75, 3.2], 0.16, beak);    // a foot, trailing behind
   }
   w3.penguinShape = N.smoothGeometry();
+  // Two BIRDS, flying head first (beak toward -z): a body, and two wings that flap (separate
+  // shapes, so they can move: makeBird). A grey city PIGEON with a shiny green-and-purple neck,
+  // and a big brown EAGLE with a white head, a yellow beak and yellow feet held out to grab a sled.
+  w3.pigeonShapes = birdShapes({ size: 0.9, body: "#94a3b8", belly: "#cbd5e1", head: "#64748b", neck: "#4d7c6f", neck2: "#7c5a8a", beak: "#475569", wing: "#a3b1c2", tip: "#334155", eye: "#f97316", feet: "#e11d48" });
+  w3.eagleShapes = birdShapes({ size: 1.05, body: "#5b3a1e", belly: "#6f4826", head: "#f8fafc", beak: "#f59e0b", wing: "#4a2f17", tip: "#2a1a0c", eye: "#facc15", feet: "#f59e0b", talons: true });
+}
+
+// The shapes of one bird (see makeItems). c = its colors and size.
+function birdShapes(c) {
+  const k = c.size;
+  const B = new MeshBuilder();
+  B.smooth = true;
+  B.ball(0, 0, 0, 0.95 * k, 0.85 * k, 2.1 * k, rgb3(c.body));               // its body
+  B.ball(0, -0.35 * k, -0.2 * k, 0.8 * k, 0.55 * k, 1.7 * k, rgb3(c.belly)); // its belly
+  if (c.neck) {
+    B.ball(0, 0.35 * k, -1.55 * k, 0.75 * k, 0.7 * k, 0.6 * k, rgb3(c.neck));  // a shiny neck…
+    B.ball(0, 0.2 * k, -1.35 * k, 0.7 * k, 0.6 * k, 0.45 * k, rgb3(c.neck2)); // …green and purple
+  }
+  B.ball(0, 0.55 * k, -2.05 * k, 0.72 * k, 0.68 * k, 0.75 * k, rgb3(c.head)); // its head
+  B.pipe([0, 0.45 * k, -2.65 * k], 0.24 * k, [0, 0.2 * k, -3.35 * k], 0.04 * k, rgb3(c.beak)); // its beak
+  for (const s of [-1, 1]) {
+    B.ball(s * 0.42 * k, 0.75 * k, -2.35 * k, 0.15 * k, 0.15 * k, 0.12 * k, rgb3(c.eye));
+    B.ball(s * 0.47 * k, 0.77 * k, -2.4 * k, 0.07 * k, 0.07 * k, 0.06 * k, [0.03, 0.03, 0.03]);
+    if (c.talons) B.pipe([s * 0.45 * k, -0.5 * k, 0.2 * k], 0.22 * k, [s * 0.55 * k, -1.7 * k, 0.35 * k], 0.14 * k, rgb3(c.feet)); // legs held down, to grab a sled
+    else B.pipe([s * 0.3 * k, -0.6 * k, 0.9 * k], 0.12 * k, [s * 0.32 * k, -0.7 * k, 1.6 * k], 0.06 * k, rgb3(c.feet)); // little feet tucked back
+  }
+  B.ball(0, 0.05 * k, 2.35 * k, 0.85 * k, 0.16 * k, 1.05 * k, rgb3(c.tip)); // its tail fan
+  const body = B.smoothGeometry();
+  // A wing, from the shoulder (at 0, 0, 0) out to one side (side = 1: +x), with a darker tip.
+  const wing = (side) => {
+    const W = new MeshBuilder();
+    W.smooth = true;
+    W.ball(side * 1.9 * k, 0, 0.1 * k, 1.9 * k, 0.13 * k, 1.05 * k, rgb3(c.wing));
+    W.ball(side * 3.7 * k, 0, 0.35 * k, 1.0 * k, 0.1 * k, 0.75 * k, rgb3(c.tip));
+    return W.smoothGeometry();
+  };
+  return { body, left: wing(-1), right: wing(1), size: k };
+}
+
+// A bird to put in the world: a group of its body and two wings (they flap: updateItems).
+function makeBird(shapes) {
+  const w3 = world3d;
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(shapes.body, w3.smoothPaint));
+  for (const key of ["left", "right"]) {
+    const wing = new THREE.Mesh(shapes[key], w3.smoothPaint);
+    wing.position.set((key === "left" ? -0.55 : 0.55) * shapes.size, 0.35 * shapes.size, -0.3 * shapes.size);
+    group.add(wing);
+  }
+  return group;
 }
 
 // Every frame: put each peel, mango and rimon where it is.
@@ -1841,7 +1891,9 @@ function updateItems(view) {
   for (const thing of view.things || []) {
     let mesh = w3.things.get(thing.id);
     if (!mesh) {
-      mesh = thing.kind === "goat" ? new THREE.Mesh(w3.goatShape, w3.smoothPaint)
+      mesh = thing.kind === "pigeon" ? makeBird(w3.pigeonShapes)
+        : thing.kind === "eagle" ? makeBird(w3.eagleShapes)
+        : thing.kind === "goat" ? new THREE.Mesh(w3.goatShape, w3.smoothPaint)
         : thing.kind === "rimon" ? new THREE.Mesh(w3.rimonShape, w3.smoothPaint)
         : thing.kind === "penguin" ? new THREE.Mesh(w3.penguinShape, w3.smoothPaint)
         : new THREE.Mesh(thing.kind === "banana" ? w3.bananaShape : w3.mangoShape, w3.paint);
@@ -1861,6 +1913,16 @@ function updateItems(view) {
 
       mesh.position.set(SPOT.x, SPOT.y + 0.05, SPOT.z);
       mesh.rotation.y = thing.id * 1.7;
+    } else if (thing.kind === "pigeon" || thing.kind === "eagle") {
+      // Flying head first down the path, flapping. (An eagle holding a sled flaps slowly and hard;
+      // a pigeon flaps fast, and tips its head down as it dives onto its sled.)
+      const eagle = thing.kind === "eagle";
+      const flap = Math.sin(view.time * (eagle ? 7 : 19) + thing.id);
+      const up = (thing.air || 0) * U3;
+      mesh.position.set(SPOT.x, SPOT.y + 2.5 + up + flap * 0.25, SPOT.z);
+      mesh.rotation.set(eagle ? 0.1 : Math.min(0.5, Math.max(0, 1.2 - up * 0.12)) * -0.6, -SPOT.heading, 0);
+      mesh.children[1].rotation.z = -flap * (eagle ? 0.55 : 0.75); // (the left wing…
+      mesh.children[2].rotation.z = flap * (eagle ? 0.55 : 0.75);  // …and the right one, mirrored)
     } else if (thing.kind === "penguin") {
       // Sliding on its belly down the path, wobbling from side to side. Once it has caught a
       // sled it holds on beside it, turned sideways, pulling it off the path (flippers flapping).
@@ -1909,8 +1971,9 @@ function race3dBoom(along, side) {
   pathSpot(along, side, SPOT);
   const x = SPOT.x, y = SPOT.y + 1, z = SPOT.z;
   const ground = P3.sand[SPOT.index] > 0.5 ? SPRAY_SAND : P3.snow[SPOT.index] > 0.3 ? SPRAY_SNOW : SPRAY_DUST;
-  for (let k = 0; k < 170; k++) {
-    const an = Math.random() * Math.PI * 2, out = 4 + Math.random() * 22, r = Math.random();
+  const big = RACE.rimonBlast / 0.9; // (the blast reaches further than it used to: so does the burst)
+  for (let k = 0; k < 220; k++) {
+    const an = Math.random() * Math.PI * 2, out = (4 + Math.random() * 22) * big, r = Math.random();
     addSpray(x + Math.cos(an) * Math.random() * 2, y + Math.random() * 2, z + Math.sin(an) * Math.random() * 2,
       Math.cos(an) * out, 4 + Math.random() * 20, Math.sin(an) * out,
       0.5 + Math.random() * 0.7, 1.6 + Math.random() * 2.2, 3, 0.95, r < 0.4 ? SPRAY_RED : r < 0.65 ? SPRAY_FIRE : ground);
