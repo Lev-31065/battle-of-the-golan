@@ -79,7 +79,7 @@ let eagleAt = -Infinity, eagleFromX = 0, eagleStopY = 0, eagleSpeedNow = 0, myEa
 let draftFor = 0, drafting = false, draftTips = 0; // SLIPSTREAM: how long I have been right behind a sled, am I getting its speed now, how often the tip showed
 let dragHeading = 0; const DRAG_HERE = { x: 0, z: 0, heading: 0 }; // (which way the path ran where a penguin caught me: it drags me across that)
 let dragAt = -Infinity, dragDir = 0, myDragCount = 0; // a PENGUIN caught me: when, which way it drags me (-1 left, 1 right), and how many times it has happened (the referee counts)
-let dragTime = 0, dragPull = 0, dragKeep = 1; // (how long, how fast and how slowed this drag is)
+let dragTime = 0, dragPull = 0, dragKeep = 1, dragTurn = Math.PI / 2; // (how long, how fast, how slowed, and which way round from straight ahead this drag is)
 let penguinStranded = false; // a penguin dragged me off the path: no "back to the path" button until I ride back onto it myself
 let offPathAt = null;      // roaming: since when I have been off the path (null = on it: just turned further than it allows)
 const seenBooms = new Set(); // the rimon explosions this phone has already shown (their ids)
@@ -579,8 +579,12 @@ function raceUpdate(dt) {
       dragTime = me.dragTime || RACE.penguinDrag; // (the leader gets dragged longer, faster and further: the referee says how much)
       dragPull = me.dragPull || RACE.penguinPull;
       dragKeep = me.dragKeep || RACE.penguinKeep;
+      dragTurn = me.dragTurn || Math.PI / 2; // (out to the side, and maybe back up the mountain too: the referee picked a way clear of other paths)
       penguinStranded = true; // (and the "back to the path" button is gone: I have to ride back myself)
       playSound("squawk");
+      // (Off the path at once, so it can drag me that way across the snow. Not in easy mode: there it only drags me to the edge.)
+      const here = findSegment(me.y);
+      if (!roaming && !easyMode && race3dAvailable() && !inWater && here.sand < 0.3 && me.y > TRACK.startZ && me.y < TRACK.finishZ) startRoaming(me);
     }
     myDragCount = me.dragCount || 0;
   }
@@ -1167,15 +1171,18 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
   }
 
   // Move, and then: am I on the ground, or in the air?
-  const step = Math.max(0, mySpeed) * U * dt;
+  const dragging = gameTime - dragAt < dragTime;
+  // (While a penguin drags me, its pull is all that moves me: I don't slide on down the mountain as well.)
+  const step = dragging ? 0 : Math.max(0, mySpeed) * U * dt;
   roamX += fx * step;
   roamZ += fz * step;
-  if (gameTime - dragAt < dragTime) {
-    // A penguin has me (see raceUpdate): it keeps dragging me sideways, away from the path, and slows me down.
-    // (Sideways = across the path where it caught me: dragHeading. Its right-hand side is (cos, sin) of its direction.)
-    const pull = dragDir * dragPull * RACE.roadWidth * U * dt;
-    roamX += Math.cos(dragHeading) * pull;
-    roamZ += Math.sin(dragHeading) * pull;
+  if (dragging) {
+    // A penguin has me (see raceUpdate): it drags me away from the path, and slows me down.
+    // Which way: dragTurn round from the way the path ran where it caught me (dragHeading) toward
+    // side dragDir. (Forward is (sin, -cos) of the heading on the map; its right-hand side is (cos, sin).)
+    const pull = dragPull * RACE.roadWidth * U * dt, h = dragHeading;
+    roamX += (Math.sin(h) * Math.cos(dragTurn) + Math.cos(h) * dragDir * Math.sin(dragTurn)) * pull;
+    roamZ += (-Math.cos(h) * Math.cos(dragTurn) + Math.sin(h) * dragDir * Math.sin(dragTurn)) * pull;
     mySpeed = Math.min(mySpeed, RACE.maxSpeed * dragKeep);
   }
   const under = worldHeight(roamX, roamZ, hint), gravity = RACE.gravity * U;
@@ -1283,6 +1290,24 @@ function startSplat(kind) {
   }
   const hadOne = Boolean(splat);
   splat = { kind, blobs };
+  // Off the path? A little hop onto the nearest stretch of it (never past a gate I haven't answered),
+  // so the sled can steer itself along the path while I answer (Daniel 2026-12-09).
+  const me = myPlayer();
+  if (roaming && me && !easyRide) {
+    worldToTrack(roamX, roamZ, ROAM, findSegment(me.y).index);
+    const next = nextGate(), last = Math.floor(((next ? next.z : TRACK.finishZ) - 600) / RACE.segmentLength);
+    const y = Math.max(TRACK.startZ, Math.min(last * RACE.segmentLength, ROAM.y));
+    const seg = findSegment(y), room = Math.max(0.1, seg.width - 0.3);
+    stopRoaming();
+    me.y = y;
+    me.x = Math.max(-room, Math.min(room, ROAM.x));
+    if (offThePath(seg, me.x)) me.x = seg.islandAt + (me.x >= seg.islandAt ? 1 : -1) * (seg.island + 0.35); // (not onto the island where the path splits)
+    mySteer = 0;
+    mySlide = 0;
+    bounceAt = gameTime; // (the same little hop as a gate's, on the spot)
+    bounceFrom = y;
+    bounceTo = y;
+  }
   steerFingers.clear();
   skidFingers.clear();
   if (hadOne || quiz.open) return; // (a question is up already, like a boulder's: answering that one wipes this off too)

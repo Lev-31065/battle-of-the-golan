@@ -66,7 +66,8 @@ function raceResetSled(p) {
   p.orangeUntil = LONG_AGO; // (bots) an orange: a huge burst of speed until then
   p.anonaUntil = LONG_AGO;  // (bots) an anona speeds it up until then
   p.dragCount = 0;          // goes up by 1 every time a penguin catches it (that is how the phone notices)…
-  p.dragDir = 1;            // …and which way the penguin drags it (-1 = left, 1 = right)
+  p.dragDir = 1;            // …and which way the penguin drags it (-1 = left, 1 = right)…
+  p.dragTurn = Math.PI / 2; // …and how far round from straight ahead (more than π/2 = back up the mountain too)
   p.dragUntil = LONG_AGO;   // (bots) a penguin drags it until then
   p.eagleCount = 0;         // goes up by 1 every time an eagle picks it up (that is how its phone notices)…
   p.eagleEnd = LONG_AGO;    // …and the eagle carries it until then
@@ -425,38 +426,51 @@ function racePenguin(thing, dt) {
   return true;
 }
 
-// Which way a penguin drags a sled: -1 = to the left of the path, 1 = to the right.
-// AWAY from any other stretch of path FURTHER DOWN the race (a zigzag, a hairpin, a loop),
-// so the drag never throws the sled onto a shortcut (Daniel 2026-12-09). We look at spots
-// out to the side, as far as the drag will take it and a bit more, on each side: a spot close
-// to a stretch of path further down is bad (the nearer the drag reaches it, the worse). The
-// side with fewer bad spots wins; if they are even, the nearer edge, as before.
+// Which way a penguin drags a sled (Daniel 2026-12-09): { dir: -1 = to the left of the path, 1 = to
+// the right; turn: the angle from straight ahead, in radians: π/2 = straight out sideways, more =
+// out AND back up the mountain }. It tries out-sideways, out-and-back and mostly-back, on both
+// sides, and picks one whose whole drag stays away from every OTHER stretch of path (a zigzag
+// below, a loop, the path further up), so it never throws a sled onto another trail. Of the ones
+// that stay clear, it likes "out and back up the mountain" best.
 const DRAG_SPOT = { x: 0, z: 0, heading: 0 }, DRAG_NEAR = {};
-function raceDragSide(q) {
+const DRAG_TURNS = [Math.PI / 2, Math.PI * 2 / 3, Math.PI * 5 / 6, Math.PI * 11 / 12, Math.PI]; // (90°, 120°, 150°, 165°, and straight back up the path: for tight zigzags, where every way out sideways meets another stretch)
+function raceDragWay(q) {
   const nearer = q.x < 0 ? -1 : 1;
   const first = Object.values(server.players).every((other) => other === q || other.finished || other.y <= q.y);
-  const reach = (first ? RACE.penguinFirstPull * RACE.penguinFirstDrag : RACE.penguinPull * RACE.penguinDrag) + 4; // (road widths)
-  const hint = findSegment(q.y).index;
-  const bad = (side) => {
-    let score = 0;
-    for (let d = 1.5; d <= reach; d += 1) {
-      trackToWorld(q.y, q.x + side * d, DRAG_SPOT);
-      worldToTrack(DRAG_SPOT.x, DRAG_SPOT.z, DRAG_NEAR, hint);
-      const ahead = DRAG_NEAR.y > q.y + 20 * RACE.segmentLength; // (a stretch of path further down the race, not this one)
-      const close = DRAG_NEAR.far < (findSegment(DRAG_NEAR.y).width + 2.5) * RACE.roadWidth * 0.01;
-      if (ahead && close) score += 1 + (reach - d) / reach;
+  const reach = first ? RACE.penguinFirstPull * RACE.penguinFirstDrag : RACE.penguinPull * RACE.penguinDrag; // (road widths)
+  const hint = findSegment(q.y).index, unit = RACE.roadWidth * 0.01; // (one road width, in map units)
+  trackToWorld(q.y, q.x, DRAG_SPOT);
+  const sx = DRAG_SPOT.x, sz = DRAG_SPOT.z, h = DRAG_SPOT.heading;
+  let best = null;
+  for (const dir of [-1, 1]) {
+    for (const turn of DRAG_TURNS) {
+      // (Forward along the path is (sin h, -cos h) on the map; its right-hand side is (cos h, sin h).)
+      const vx = Math.sin(h) * Math.cos(turn) + Math.cos(h) * dir * Math.sin(turn);
+      const vz = -Math.cos(h) * Math.cos(turn) + Math.sin(h) * dir * Math.sin(turn);
+      let bad = 0;
+      for (let d = 1; d <= reach + 3; d += 0.75) {
+        worldToTrack(sx + vx * d * unit, sz + vz * d * unit, DRAG_NEAR, hint);
+        // (Another stretch of path, not this one: one further DOWN the race (that would be a free shortcut),
+        // or one much further back up than I have been dragged. Dragged back up my own path, the nearest
+        // bit of path is about as far back as I went: that is fine.)
+        const gain = DRAG_NEAR.y - q.y;
+        const other = gain > 20 * RACE.segmentLength || -gain > d * RACE.roadWidth * 1.5 + 20 * RACE.segmentLength;
+        const close = DRAG_NEAR.far < (findSegment(DRAG_NEAR.y).width + 2.5) * unit;
+        if (other && close) bad += 1 + (reach + 3 - d) / (reach + 3);
+      }
+      const score = bad * 10 + Math.abs(turn - Math.PI * 2 / 3) / (Math.PI / 6) + (dir === nearer ? 0 : 0.3);
+      if (!best || score < best.score) best = { dir, turn, score };
     }
-    return score;
-  };
-  const left = bad(-1), right = bad(1);
-  if (left === right) return nearer;
-  return left < right ? -1 : 1;
+  }
+  return best;
 }
+
 
 // A penguin caught a sled: it drags it sideways off the path (toward the nearer edge) and slows it down.
 // (A player's phone does that itself when it sees dragCount go up; the referee does it for bots.)
 function raceDrag(q, thing) {
-  const dir = raceDragSide(q);
+  const way = raceDragWay(q), dir = way.dir;
+  q.dragTurn = way.turn; // (the phone drags its own sled this way: race-game.js)
   // (The sled in FIRST place gets it much worse: dragged longer, faster and further, and slowed more.)
   const first = Object.values(server.players).every((other) => other === q || other.finished || other.y <= q.y);
   q.dragTime = first ? RACE.penguinFirstDrag : RACE.penguinDrag;
@@ -744,9 +758,12 @@ function raceMoveBot(p, dt) {
   if (server.time < p.dragUntil) {
     p.ride = null;
     p.steer = 0;
-    p.x += p.dragDir * (p.dragPull || RACE.penguinPull) * dt;
+    // (Out to the side and back up the mountain, the way raceDragWay picked: the penguin's pull is
+    // all the sled moves, it doesn't slide on down the path as well.)
+    const pull = p.dragPull || RACE.penguinPull, turn = p.dragTurn || Math.PI / 2;
+    p.x += p.dragDir * pull * Math.sin(turn) * dt;
+    p.y += pull * RACE.roadWidth * Math.cos(turn) * dt;
     p.speed = Math.min(p.speed, RACE.maxSpeed * (p.dragKeep || RACE.penguinKeep));
-    p.y += p.speed * dt;
     if ((p.air || 0) > 0) sledFlight(p, oldY, oldX, dt); // (no new jumps while a penguin carries it)
     raceCheckFinish(p);
     return;
