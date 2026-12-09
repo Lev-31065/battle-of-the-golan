@@ -1412,7 +1412,7 @@ function gateChoices(entry) {
     reportProblem(error);
   }
   if (others.length < 2) {
-    const spare = shuffle(WORDS.map((w) => w.hebrew).filter((hebrew) => hebrew !== entry.hebrew));
+    const spare = shuffle(WORDS.map((w) => w.hebrew).filter((hebrew) => !tooAlike(hebrew, entry.hebrew) && !others.some((o) => tooAlike(o, hebrew))));
     others = [...others, ...spare].slice(0, 2);
   }
   return shuffle([entry.hebrew, others[0], others[1]].filter(Boolean));

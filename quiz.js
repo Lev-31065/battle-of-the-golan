@@ -45,10 +45,24 @@ function shuffle(list) {
 }
 
 // Build 4 answer choices: the right one + up to 3 wrong ones, in random order.
+// A masculine and a feminine answer that only differ in one vowel at the end, like רוֹצֶה / רוֹצָה,
+// קוֹנֶה / קוֹנָה or יָפֶה / יָפָה (segol ֶ or qamats ָ before a last ה), are never both choices:
+// that is too mean (Daniel 2026-12-09). Other look-alikes, like בַּבַּיִת / בְּבַיִת, stay: they teach something.
+function genderVowelBlind(hebrew) {
+  return String(hebrew).replace(/[ֶָ](?=ה(?:[\s.,!?"״׳'־]|$))/g, "•").trim();
+}
+function tooAlike(a, b) {
+  return a === b || genderVowelBlind(a) === genderVowelBlind(b);
+}
+// May `answer` join these choices? (Not the same as one of them, and not too alike.)
+function fitsWith(choices, answer) {
+  return !choices.some((other) => tooAlike(other, answer));
+}
+
 function buildChoices(entry) {
   const choices = [entry.hebrew];
   for (const wrong of shuffle([...(entry.wrong || [])])) {
-    if (choices.length < 4 && !choices.includes(wrong)) choices.push(wrong);
+    if (choices.length < 4 && fitsWith(choices, wrong)) choices.push(wrong);
   }
   // Not enough tricky answers? Borrow answers from other words in the same level
   // (simple words first, then anything).
@@ -57,7 +71,7 @@ function buildChoices(entry) {
   const simple = shuffle(home.filter((w) => !(w.wrong && w.wrong.length >= 3)));
   const anything = shuffle([...home]);
   for (const other of [...simple, ...anything]) {
-    if (choices.length < 4 && !choices.includes(other.hebrew)) choices.push(other.hebrew);
+    if (choices.length < 4 && fitsWith(choices, other.hebrew)) choices.push(other.hebrew);
   }
   return shuffle(choices);
 }
