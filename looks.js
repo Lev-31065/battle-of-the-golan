@@ -71,16 +71,25 @@ function drawLooks() {
   }
 }
 
-// A little picture of the Capture the Flag player wearing this outfit (drawn by the game's
-// own drawPlayer, so it is exactly what the others will see). If that fails: the emoji.
+// A little picture of a rider wearing this look, as they look in Mt Hermon Racing (drawn by
+// the race's own 3D code: race3dLookPicture in race-3d.js, so it is exactly what the others
+// will see). If 3D drawing doesn't work on this phone: the Capture the Flag player instead,
+// and if that fails too, the emoji.
 function lookPicture(look) {
+  try {
+    const picture = race3dLookPicture(look.id, RACE.colors[0], 96);
+    if (picture) {
+      picture.className = "look-icon look-picture";
+      return picture;
+    }
+  } catch (error) { /* (no 3D here: the flat picture below) */ }
   try {
     const canvas = document.createElement("canvas"), scale = 2;
     canvas.className = "look-icon look-picture";
-    canvas.width = 72 * scale;
-    canvas.height = 72 * scale;
+    canvas.width = 96 * scale;
+    canvas.height = 96 * scale;
     const c = canvas.getContext("2d");
-    c.scale(scale, scale);
+    c.scale(scale * 96 / 72, scale * 96 / 72);
     drawPlayer(c, {
       x: 36, y: 33, radius: PLAYER_RADIUS, facing: Math.PI / 2, team: "blue", look: look.id, moving: false, inWater: false,
       items: [], held: null, lastSwing: -Infinity, boostUntil: -Infinity, berryBoosts: [], carrying: null, frozen: false,

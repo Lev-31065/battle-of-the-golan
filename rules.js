@@ -631,32 +631,33 @@ const CTF_BOTS = {
 // MASTERY POINTS: every time one of your words climbs to a flashcard level it has never
 // reached before, you get 1 point (progress.js: masteryPoints). So points come from really
 // learning words, not from playing the same easy ones over and over, and they never go down.
-// LOOKS: whole OUTFITS for your player, in Capture the Flag AND on your sled: clothes from
-// head to toe, not just a hat. Each one opens up when you have `cost` points (you don't
-// spend the points). Only for logged-in players.
+// LOOKS: whole OUTFITS for your player, in Capture the Flag AND in the race. Each one opens
+// up when you have `cost` points (you don't spend the points). Only for logged-in players.
+// Every look is ONLY a look: the farmer's tractor and the archer's horse go exactly as fast
+// as everyone else (Daniel 2026-12-09).
 //   cloth + dark = the two main colors of the clothes (the sled race uses these)
 //   team         = Capture the Flag: a blue and a red version of the clothes, so you can always
 //                  tell which team someone is on (Daniel 2026-11-18). hat = the hat's color.
 //   fullBody     = the outfit IS the whole figure: no round body under it (the archer)
+//   ride         = what this player rides instead of a sled (and on foot in Capture the Flag):
+//                  "tractor" or "horse". Drawn in race-3d.js (makeSled) and ctf-draw.js (drawRide).
 // To add a look: a line here + how it is drawn (ctf-draw.js: drawLook, race-3d.js: riderOutfit and riderLook).
-// (The id "bandit" stays as it was, so players who picked it keep it. It's drawn as the archer now.)
+// (The ids "tembel" and "bandit" stay as they were, so players who picked them keep them.
+// They are drawn as the farmer and the archer now. Cool kid, Cowboy and King were taken out
+// on 2026-12-09: anyone who wore one of them is back to "none".)
 const LOOKS = [
   { id: "none",     cost: 0,   icon: "🙂", en: "Just me",    he: "רַק אֲנִי" },
-  { id: "tembel",   cost: 25,  icon: "👒", en: "Kibbutznik", he: "קִבּוּצְנִיק", cloth: "#c2ae7c", dark: "#8f7d51",
-    team: { blue: { cloth: "#5b9bd5", dark: "#2b5f92" }, red: { cloth: "#d9654e", dark: "#8a2f20" } } },
-  { id: "shades",   cost: 60,  icon: "🕶️", en: "Cool kid",   he: "מַגְנִיב",     cloth: "#2f343c", dark: "#14161a",
-    team: { blue: { cloth: "#2f5fb3", dark: "#14295a" }, red: { cloth: "#b3262d", dark: "#55090d" } } },
-  { id: "cowboy",   cost: 120, icon: "🤠", en: "Cowboy",     he: "בּוֹקֵר",      cloth: "#7a4a22", dark: "#4f2f14",
-    team: { blue: { cloth: "#3b6fc4", dark: "#1e3f7a", hat: "#566b8f" }, red: { cloth: "#c8352f", dark: "#7a1712", hat: "#8f4a32" } } },
-  { id: "headband", cost: 200, icon: "🥷", en: "Ninja",      he: "נִינְגָ'ה",    cloth: "#262a31", dark: "#0d0f13",
+  { id: "kippa",    cost: 25,  icon: "✡️", en: "Kippah",     he: "כִּפָּה",       cloth: "#f8fafc", dark: "#cbd5e1",
+    team: { blue: { cloth: "#f8fafc", dark: "#1d4ed8" }, red: { cloth: "#f8fafc", dark: "#b91c1c" } } },
+  { id: "headband", cost: 50,  icon: "🥷", en: "Ninja",      he: "נִינְגָ'ה",    cloth: "#262a31", dark: "#0d0f13",
     team: { blue: { cloth: "#21407e", dark: "#0b1834", band: "#7db4ff" }, red: { cloth: "#7e2125", dark: "#2c0709", band: "#ff8a80" } } },
-  { id: "wizard",   cost: 320, icon: "🧙", en: "Wizard",     he: "קוֹסֵם",       cloth: "#6d28d9", dark: "#4c1d95",
+  { id: "tembel",   cost: 100, icon: "🚜", en: "Farmer",     he: "חַקְלַאי",      cloth: "#b23a3a", dark: "#3b5b8a", ride: "tractor",
+    team: { blue: { cloth: "#3b82f6", dark: "#1e3a8a" }, red: { cloth: "#dc2626", dark: "#7f1d1d" } } },
+  { id: "wizard",   cost: 250, icon: "🧙", en: "Wizard",     he: "קוֹסֵם",       cloth: "#6d28d9", dark: "#4c1d95",
     team: { blue: { cloth: "#2563eb", dark: "#1e3a8a", hat: ["#1e3a8a", "#1d4ed8", "#3b82f6", "#93c5fd"] },
             red:  { cloth: "#dc2626", dark: "#7f1d1d", hat: ["#7f1d1d", "#b91c1c", "#ef4444", "#fca5a5"] } } },
-  { id: "bandit",   cost: 450, icon: "🏹", en: "Archer",     he: "קַשָּׁת",       cloth: "#6b5a3e", dark: "#3d3222", fullBody: true,
+  { id: "bandit",   cost: 400, icon: "🏹", en: "Archer",     he: "קַשָּׁת",       cloth: "#6b5a3e", dark: "#3d3222", fullBody: true, ride: "horse",
     team: { blue: { cloth: "#1f5f7a", dark: "#0c2f40", light: "#3f8fae" }, red: { cloth: "#7a1f2e", dark: "#3f0b16", light: "#a8394c" } } },
-  { id: "crown",    cost: 600, icon: "👑", en: "King",       he: "מֶלֶךְ",       cloth: "#efe6cf", dark: "#b8a674",
-    team: { blue: { cloth: "#2f5fd0", dark: "#162f73" }, red: { cloth: "#c62828", dark: "#5f0f0f" } } },
 ];
 function findLook(id) {
   return LOOKS.find((look) => look.id === id) || null;
@@ -686,7 +687,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-09c";
+const GAME_VERSION = "2026-12-09d";
 
 // ---------- Helpers ----------
 

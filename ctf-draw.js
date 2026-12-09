@@ -577,8 +577,9 @@ function drawFlag(ctx, x, y, team, time) {
 // player itself. Each outfit has a blue and a red version (`team` in LOOKS), so the clothes
 // themselves show the team; a thin rim of the team color also stays round the edge, and the
 // hands stay team-colored. It is drawn in two goes: first everything UNDER the eyes, then
-// (overEyes = true) the few things that go over them (sunglasses). Inside, "forward" (the way
+// (overEyes = true) what goes over them (the wizard's birds). Inside, "forward" (the way
 // the player faces) is plus x. The archer (fullBody) is the whole figure: no round body at all.
+// (What a player RIDES, the farmer's tractor and the archer's horse, is drawRide, underneath.)
 function drawLook(ctx, p, y, time, overEyes) {
   const look = findLook(p.look);
   if (!look || !look.cloth) return;
@@ -591,28 +592,35 @@ function drawLook(ctx, p, y, time, overEyes) {
     ctx.fill();
     if (edge) { ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.stroke(); }
   };
+  if (overEyes) {
+    if (id === "wizard") drawWizardBirds(ctx, p.x, y, R, time);
+    return;
+  }
   ctx.save();
   ctx.translate(p.x, y);
   ctx.rotate(p.facing);
-  if (overEyes) {
-    if (id === "shades") {
-      // Sunglasses.
-      for (const side of [-1, 1]) disc(8, 7 * side, 5, 6.6, "#0b0d10", false);
-      ctx.strokeStyle = "#0b0d10";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(8, -3);
-      ctx.lineTo(8, 3);
-      ctx.stroke();
-      ctx.fillStyle = "rgba(255,255,255,0.45)";
-      for (const side of [-1, 1]) { ctx.beginPath(); ctx.arc(9.5, 7 * side - 2, 1.4, 0, Math.PI * 2); ctx.fill(); }
-    }
-    ctx.restore();
-    return;
-  }
 
   if (id === "bandit") {
     drawArcher(ctx, p, k, R, time);
+    ctx.restore();
+    return;
+  }
+  if (id === "kippa") {
+    // Just me, with a knitted kippah on the back of my head: white, with a band in the team
+    // color round its edge and a ring of little team-colored dots.
+    disc(-6, 0, R * 0.46, R * 0.46, "#f8fafc", true);
+    ctx.strokeStyle = k.dark;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(-6, 0, R * 0.46 - 2.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = k.dark;
+    for (let n = 0; n < 8; n++) {
+      const a = n / 8 * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(-6 + Math.cos(a) * R * 0.24, Math.sin(a) * R * 0.24, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
     return;
   }
@@ -627,50 +635,25 @@ function drawLook(ctx, p, y, time, overEyes) {
   ctx.stroke();
 
   if (id === "tembel") {
-    // A kibbutznik: a work shirt in the team color (a collar at the front) and a kova tembel.
-    ctx.strokeStyle = k.dark;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(R - 6, -7); ctx.lineTo(R - 11, 0); ctx.lineTo(R - 6, 7);
-    ctx.stroke();
-    disc(-5, 0, R * 0.66, R * 0.66, "#e6dab4", true);
-    disc(-6, 0, R * 0.4, R * 0.4, "#d2c394", true);
-  } else if (id === "shades") {
-    // A cool kid: a jacket in the team color with a zip, and spiky hair.
-    ctx.strokeStyle = "#d1d5db";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(R - 5, 0); ctx.lineTo(R - 13, 0);
-    ctx.stroke();
-    ctx.fillStyle = "#3b2414";
-    ctx.beginPath();
-    for (let n = 0; n < 14; n++) {
-      const a = n / 14 * Math.PI * 2, r = R * (n % 2 ? 0.62 : 0.45);
-      ctx.lineTo(-6 + Math.cos(a) * r, Math.sin(a) * r);
+    // A farmer: a shirt in the team color, the two straps of his denim overalls over the
+    // shoulders, and a wide straw hat with a band in the team color.
+    ctx.strokeStyle = "#3b5b8a";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(R - 7, side * 8);
+      ctx.lineTo(-R + 7, side * 8);
+      ctx.stroke();
     }
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = line; ctx.lineWidth = 1.5; ctx.stroke();
-  } else if (id === "cowboy") {
-    // A cowboy: a shirt and a neckerchief in the team color, and a felt hat tinted to match,
-    // with a team-colored band round it.
-    ctx.fillStyle = k.cloth;
-    ctx.beginPath();
-    ctx.moveTo(R - 4, -10); ctx.lineTo(R - 12, 0); ctx.lineTo(R - 4, 10);
-    ctx.arc(0, 0, R - 4, 0.5, -0.5, true);
-    ctx.closePath();
-    ctx.fill();
-    disc(-5, 0, R * 0.78, R * 0.9, k.hat, true);                 // the brim
-    ctx.strokeStyle = "rgba(0,0,0,0.25)"; ctx.lineWidth = 1.5;     // (its rolled-up edges)
-    ctx.beginPath(); ctx.ellipse(-5, 0, R * 0.66, R * 0.78, 0, 0, Math.PI * 2); ctx.stroke();
-    disc(-6, 0, R * 0.48, R * 0.42, k.dark, false);                // the band
-    disc(-6, 0, R * 0.4, R * 0.34, k.hat, true);                   // the crown
-    ctx.strokeStyle = "rgba(0,0,0,0.35)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-6 - R * 0.26, 0);
-    ctx.lineTo(-6 + R * 0.26, 0);
-    ctx.stroke();
+    ctx.fillStyle = "#facc15";
+    for (const side of [-1, 1]) { ctx.beginPath(); ctx.arc(R - 9, side * 8, 1.8, 0, Math.PI * 2); ctx.fill(); }
+    disc(-5, 0, R * 0.8, R * 0.8, "#e9c46a", true);              // the brim
+    ctx.strokeStyle = "rgba(146, 104, 30, 0.45)";                  // (woven straw)
+    ctx.lineWidth = 1;
+    for (const r of [R * 0.7, R * 0.6]) { ctx.beginPath(); ctx.arc(-5, 0, r, 0, Math.PI * 2); ctx.stroke(); }
+    disc(-6, 0, R * 0.46, R * 0.46, k.cloth, false);               // the band
+    disc(-6, 0, R * 0.38, R * 0.38, "#d9b45a", true);              // the crown
   } else if (id === "headband") {
     // A ninja: dressed in a dark team color from head to toe. Only a strip of face shows, round
     // the eyes; a bright team-colored band round the forehead, with two tails that flap behind.
@@ -693,6 +676,7 @@ function drawLook(ctx, p, y, time, overEyes) {
     ctx.stroke();
   } else if (id === "wizard") {
     // A wizard: a robe and a pointed hat in the team color, a long white beard at the front, a star.
+    // (And two little birds flying round him: drawWizardBirds.)
     for (const [bx, by, br] of [[R - 7, 0, 5.5], [R - 9, -7, 4.5], [R - 9, 7, 4.5]]) disc(bx, by, br, br, "#f1f5f9", false);
     disc(-5, 0, R * 0.8, R * 0.8, k.hat[0], true);
     disc(-7, 0, R * 0.54, R * 0.54, k.hat[1], false);
@@ -707,39 +691,167 @@ function drawLook(ctx, p, y, time, overEyes) {
     ctx.closePath();
     ctx.fill();
     ctx.strokeStyle = "#a16207"; ctx.lineWidth = 1; ctx.stroke();
-  } else if (id === "crown") {
-    // A king: a royal robe in the team color, a collar of white fur with black flecks, and a gold crown.
-    ctx.strokeStyle = "#f8f5ec";
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(-4, 0, R * 0.62, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = "#1f2937";
-    for (let n = 0; n < 9; n++) {
-      const a = n / 9 * Math.PI * 2 + 0.2;
-      ctx.beginPath();
-      ctx.ellipse(-4 + Math.cos(a) * R * 0.62, Math.sin(a) * R * 0.62, 1.8, 0.9, a, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.strokeStyle = line;
-    ctx.lineWidth = 9;
-    ctx.beginPath();
-    ctx.arc(-4, 0, R * 0.44, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.strokeStyle = "#f5c518";
-    ctx.lineWidth = 6;
-    ctx.stroke();
-    for (let n = 0; n < 8; n++) {
-      const a = n / 8 * Math.PI * 2;
-      disc(-4 + Math.cos(a) * R * 0.44, Math.sin(a) * R * 0.44, 3, 3, n % 2 ? k.cloth : "#fde047", true);
-    }
   }
   ctx.restore();
 }
 
+// The wizard's two little birds (a blue one and a yellow one), flying round and round him,
+// flapping their wings. Seen from above, like everything else.
+function drawWizardBirds(ctx, x, y, R, time) {
+  [["#3b82f6", "#1e3a8a"], ["#facc15", "#a16207"]].forEach(([body, dark], n) => {
+    const a = time * 1.8 + n * Math.PI, out = R + 15 + Math.sin(time * 2.6 + n) * 3;
+    const flap = Math.sin(time * 18 + n * 2);
+    ctx.save();
+    ctx.translate(x + Math.cos(a) * out, y + Math.sin(a) * out * 0.8);
+    ctx.rotate(a + Math.PI / 2); // (flying round: facing along the circle)
+    ctx.fillStyle = body;
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 1.2;
+    for (const side of [-1, 1]) {
+      // A wing: a curved feather shape out to the side, swept back more as it flaps.
+      ctx.beginPath();
+      ctx.moveTo(1, 0);
+      ctx.quadraticCurveTo(-2 + flap * 2, side * 6, -5 + flap * 3, side * (8 + flap * 1.5));
+      ctx.quadraticCurveTo(-3, side * 3, -3, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 5, 2.6, 0, 0, Math.PI * 2); // its body
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#f59e0b";                     // its beak
+    ctx.beginPath();
+    ctx.moveTo(5.5, -1); ctx.lineTo(8, 0); ctx.lineTo(5.5, 1);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+// What a player RIDES, under them (LOOKS in rules.js: ride). The farmer's little TRACTOR, in the
+// team color: two big back wheels and two small front ones, whose treads roll while he moves,
+// a long hood with a chimney and headlights. The archer's little brown HORSE: its head and neck
+// out in front, its tail swishing behind, a saddle blanket in the team color, and its hooves
+// stepping while it walks. (Only a look: it goes exactly as fast as everyone else.)
+function drawRide(ctx, p, y, time) {
+  const look = findLook(p.look);
+  const ride = look && look.ride;
+  if (!ride || p.inWater) return false;
+  const R = p.radius, line = COLORS.outline, team = COLORS[p.team], teamDark = COLORS[p.team + "Dark"];
+  const box = (x, yy, w, h, r, fill) => {
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, yy - h / 2, w, h, r);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.translate(p.x, y);
+  ctx.rotate(p.facing);
+  if (ride === "tractor") {
+    const roll = p.moving ? time * 40 : 0;
+    // A wheel seen from above: a dark block with ridges across it that slide back as it rolls.
+    const wheel = (x, yy, long, wide) => {
+      box(x, yy, long, wide, 3, "#262a30");
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x - long / 2, yy - wide / 2, long, wide);
+      ctx.clip();
+      ctx.strokeStyle = "#4b5563";
+      ctx.lineWidth = 2;
+      const gap = 5;
+      for (let t = -long / 2 - gap + ((roll % gap) + gap) % gap; t < long / 2 + gap; t += gap) {
+        ctx.beginPath();
+        ctx.moveTo(x - t, yy - wide / 2);
+        ctx.lineTo(x - t - 2, yy + wide / 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+    for (const side of [-1, 1]) {
+      wheel(-4, side * (R + 6), 26, 12);
+      wheel(36, side * (R - 4), 14, 8);
+    }
+    box(18, 0, 64, 18, 5, teamDark);                     // the frame
+    box(34, 0, 30, 24, 8, team);                         // the hood
+    ctx.fillStyle = "rgba(255,255,255,0.3)";
+    ctx.fillRect(22, -8, 22, 4);                         // (shine on the hood)
+    box(50, 0, 4, 20, 2, "#4b5563");                     // the grille
+    for (const side of [-1, 1]) box(49, side * 8, 3, 5, 1.5, "#fef9c3"); // headlights
+    ctx.beginPath(); ctx.arc(40, 6, 3.2, 0, Math.PI * 2); ctx.fillStyle = "#111827"; ctx.fill(); // the chimney
+    for (const side of [-1, 1]) box(-4, side * (R + 6), 13, 15, 4, team); // mudguards over the middle of the back wheels
+  } else {
+    ctx.scale(1.15, 1.15); // (a bit bigger than the rider, so you can see it)
+    const step = p.moving ? Math.sin(time * 12) : 0;
+    // Hooves, stepping out under the body: front left with back right, then the other two.
+    ctx.fillStyle = "#1f2328";
+    for (const [x, side, way] of [[22, -1, 1], [22, 1, -1], [-22, -1, -1], [-22, 1, 1]]) {
+      ctx.beginPath();
+      ctx.ellipse(x + step * way * 6, side * 12, 5, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // The tail, swishing.
+    const swish = Math.sin(time * (p.moving ? 9 : 3)) * 5;
+    ctx.strokeStyle = "#2b1a0e";
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-30, 0);
+    ctx.quadraticCurveTo(-40, swish * 0.5, -48, swish);
+    ctx.stroke();
+    // The body, the neck and the head.
+    const coat = ctx.createLinearGradient(0, -14, 0, 14);
+    coat.addColorStop(0, "#a36b37");
+    coat.addColorStop(1, "#6f4520");
+    ctx.beginPath();
+    ctx.ellipse(-2, 0, 32, 14, 0, 0, Math.PI * 2);
+    ctx.fillStyle = coat;
+    ctx.fill();
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    const nod = Math.sin(time * 12) * (p.moving ? 1.5 : 0);
+    ctx.beginPath();
+    ctx.moveTo(22, -8);
+    ctx.quadraticCurveTo(34, -7, 40 + nod, -6);
+    ctx.lineTo(40 + nod, 6);
+    ctx.quadraticCurveTo(34, 7, 22, 8);
+    ctx.closePath();
+    ctx.fillStyle = "#8b5a2b";
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(45 + nod, 0, 11, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#a36b37";                                   // its pale nose
+    ctx.beginPath(); ctx.ellipse(53 + nod, 0, 4, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f8fafc";                                   // a white blaze
+    ctx.beginPath(); ctx.ellipse(44 + nod, 0, 4, 1.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#6f4520";                                   // ears
+    for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(37 + nod, side * 5, 3.5, 2, side * 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    ctx.strokeStyle = "#2b1a0e";                                 // the mane, down the middle of the neck
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(37 + nod, 0); ctx.stroke();
+    // The saddle blanket, in the team color (the rider sits on it).
+    ctx.beginPath();
+    ctx.ellipse(-2, 0, 21, 16, 0, 0, Math.PI * 2);
+    ctx.fillStyle = team;
+    ctx.fill();
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.restore();
+  return true;
+}
 // The archer, seen from above, facing plus x (drawLook has already turned the canvas).
-// A long cloak that sweeps back over the shoulders, a bow and a quiver of arrows on the back,
-// and a deep hood whose point hangs down behind. The face is a dark opening at the front,
+// A long cloak that sweeps back over the shoulders and hangs down behind in a soft round edge
+// (not a point: that made it look like a fish, Daniel 2026-12-09), a bow and a quiver of
+// arrows on the back, and a deep round hood. The face is a dark opening at the front,
 // with two small eyes glinting in it. All in the team's color: maroon or deep teal.
 function drawArcher(ctx, p, k, R, time) {
   const line = COLORS.outline;
@@ -752,8 +864,9 @@ function drawArcher(ctx, p, k, R, time) {
   cloak.addColorStop(1, k.dark);
   ctx.beginPath();
   ctx.moveTo(R * 0.42, -R * 1.0);
-  ctx.bezierCurveTo(R * 0.05, -R * 1.28, -R * 1.0, -R * 0.95, -R * 1.42, sway);
-  ctx.bezierCurveTo(-R * 1.0, R * 0.95, R * 0.05, R * 1.28, R * 0.42, R * 1.0);
+  ctx.bezierCurveTo(R * 0.0, -R * 1.2, -R * 0.95, -R * 1.05, -R * 1.12, -R * 0.45 + sway * 0.5);
+  ctx.quadraticCurveTo(-R * 1.28, sway, -R * 1.12, R * 0.45 + sway * 0.5);
+  ctx.bezierCurveTo(-R * 0.95, R * 1.05, R * 0.0, R * 1.2, R * 0.42, R * 1.0);
   ctx.quadraticCurveTo(R * 0.85, 0, R * 0.42, -R * 1.0);
   ctx.closePath();
   ctx.fillStyle = cloak;
@@ -768,7 +881,7 @@ function drawArcher(ctx, p, k, R, time) {
   for (const side of [-1, 1]) {
     ctx.beginPath();
     ctx.moveTo(-R * 0.1, side * R * 0.85);
-    ctx.quadraticCurveTo(-R * 0.75, side * R * 0.7, -R * 1.2, sway * 0.7 + side * R * 0.12);
+    ctx.quadraticCurveTo(-R * 0.7, side * R * 0.72, -R * 1.08, sway * 0.6 + side * R * 0.3);
     ctx.stroke();
   }
 
@@ -815,16 +928,16 @@ function drawArcher(ctx, p, k, R, time) {
   }
   ctx.restore();
 
-  // The hood: rounded over the head, its point hanging down behind.
+  // The hood: rounded over the head, and round at the back too.
   const hood = ctx.createRadialGradient(-R * 0.1, -R * 0.3, R * 0.05, 0, 0, R * 0.9);
   hood.addColorStop(0, k.light);
   hood.addColorStop(1, k.dark);
   ctx.beginPath();
-  ctx.moveTo(-R * 1.0, sway * 0.5);
-  ctx.quadraticCurveTo(-R * 0.55, -R * 0.66, R * 0.12, -R * 0.62);
+  ctx.moveTo(-R * 0.8, sway * 0.3);
+  ctx.bezierCurveTo(-R * 0.8, -R * 0.5, -R * 0.4, -R * 0.64, R * 0.12, -R * 0.62);
   ctx.quadraticCurveTo(R * 0.76, -R * 0.55, R * 0.76, 0);
   ctx.quadraticCurveTo(R * 0.76, R * 0.55, R * 0.12, R * 0.62);
-  ctx.quadraticCurveTo(-R * 0.55, R * 0.66, -R * 1.0, sway * 0.5);
+  ctx.bezierCurveTo(-R * 0.4, R * 0.64, -R * 0.8, R * 0.5, -R * 0.8, sway * 0.3);
   ctx.closePath();
   ctx.fillStyle = hood;
   ctx.fill();
@@ -835,7 +948,7 @@ function drawArcher(ctx, p, k, R, time) {
   ctx.strokeStyle = "rgba(255,255,255,0.18)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(-R * 0.92, sway * 0.5);
+  ctx.moveTo(-R * 0.72, sway * 0.3);
   ctx.quadraticCurveTo(-R * 0.3, 0, R * 0.2, 0);
   ctx.stroke();
 
@@ -890,8 +1003,10 @@ function drawPlayer(ctx, p, time, isMe, plain) {
   const bounce = p.moving ? Math.abs(Math.sin(time * 12)) * 3 : 0;
   const y = p.y - bounce;
 
+  // Riding the farmer's tractor or the archer's horse (drawRide)? Then no feet.
+  const riding = !p.bot && drawRide(ctx, p, y, time);
   // Feet: two small dark ovals under the body that take turns stepping forward while walking.
-  if (!p.inWater) {
+  if (!p.inWater && !riding) {
     const step = p.moving ? Math.sin(time * 12) * 6 : 0;
     // Forest boots = brown feet (so everyone can see who's wearing them).
     const boots = (p.items || []).includes("boots");
@@ -1018,7 +1133,7 @@ function drawPlayer(ctx, p, time, isMe, plain) {
       ctx.fill();
     }
 
-    drawLook(ctx, p, y, time, true); // (…and the few things that go over the eyes: sunglasses, a mask)
+    drawLook(ctx, p, y, time, true); // (…and what goes over the eyes: the wizard's birds)
   }
 
   // Berry boosts: one little red berry circling the player for each boost that's working,

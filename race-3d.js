@@ -1062,7 +1062,7 @@ function updateLand(camX, camZ, reach, hurry) {
 
 function disposeGroup(group) {
   world3d.scene.remove(group);
-  group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  group.traverse((o) => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); }); // (shared shapes stay: the wizard's birds)
 }
 
 // ---------- The path itself (with the things standing on it), in pieces of 40 segments ----------
@@ -1445,62 +1445,55 @@ function makeFlagPicture() {
 }
 
 // The rider's CLOTHES. look = one of LOOKS in rules.js. "none" = the usual wool coat in the
-// sled's color, with the tallit-striped scarf and tzitzit. Any other look is a whole outfit:
-// its two cloth colors come from LOOKS (cloth, dark), and the belt keeps the sled's color, so
-// you can still tell the sleds apart. Returns the colors for each part of the rider, and
-// whether the scarf and the tzitzit are worn.
+// sled's color, with a wool scarf. The kippah look adds the tallit-striped scarf and tzitzit.
+// Any other look is a whole outfit: its two cloth colors come from LOOKS (cloth, dark), and the
+// belt keeps the sled's color, so you can still tell the sleds apart. Returns the colors for
+// each part of the rider, and whether the scarf ("wool" or "tallit") and the tzitzit are worn.
 function riderOutfit(look, main) {
   const outfit = {
     coat: mix3(main, rgb3("#5b4636"), 0.3), sleeve: mix3(main, rgb3("#2b2118"), 0.5), belt: mix3(main, rgb3("#2b2118"), 0.5),
     hem: mix3(main, rgb3("#2b2118"), 0.5), trousers: rgb3("#374151"), boot: rgb3("#3b2a1c"), mitten: rgb3("#6b4a2e"),
-    skin: rgb3("#e8b48f"), hair: rgb3("#3b2414"), scarf: true, tzitzit: true,
+    skin: rgb3("#e8b48f"), hair: rgb3("#3b2414"), scarf: "wool", tzitzit: false,
   };
   const picked = findLook(look);
+  if (look === "kippa") return Object.assign(outfit, { scarf: "tallit", tzitzit: true });
   if (!picked || !picked.cloth) return outfit;
   const cloth = rgb3(picked.cloth), dark = rgb3(picked.dark);
-  Object.assign(outfit, { coat: cloth, sleeve: dark, hem: dark, belt: main, scarf: false, tzitzit: false });
-  if (look === "tembel") Object.assign(outfit, { sleeve: cloth, trousers: rgb3("#46618a"), mitten: outfit.skin });               // a khaki work shirt, jeans, bare hands
-  else if (look === "shades") Object.assign(outfit, { trousers: rgb3("#1f2937"), boot: rgb3("#e5e7eb"), mitten: rgb3("#111827") }); // a dark jacket, white trainers
-  else if (look === "cowboy") Object.assign(outfit, { sleeve: rgb3("#d9b77e"), trousers: rgb3("#46618a"), boot: rgb3("#5e3b1c") }); // a leather vest over a tan shirt
+  Object.assign(outfit, { coat: cloth, sleeve: dark, hem: dark, belt: main, scarf: false });
+  if (look === "tembel") Object.assign(outfit, { coat: dark, sleeve: cloth, hem: dark, trousers: dark, boot: rgb3("#5e3b1c"), mitten: outfit.skin }); // a farmer: denim overalls over a red shirt
   else if (look === "headband") Object.assign(outfit, { trousers: dark, boot: dark, mitten: dark, hair: dark });                   // black from head to toe
   else if (look === "wizard") Object.assign(outfit, { trousers: cloth, boot: rgb3("#3b2a1c"), mitten: outfit.skin });              // a long robe
   else if (look === "bandit") Object.assign(outfit, { trousers: rgb3("#2e2a22"), boot: rgb3("#4a3626"), mitten: dark });           // a rough tunic, wrapped hands
-  else if (look === "crown") Object.assign(outfit, { sleeve: cloth, trousers: rgb3("#5b21b6"), boot: rgb3("#14161a"), mitten: rgb3("#f8fafc") }); // a fur robe
   return outfit;
 }
 
-// What goes on the rider's head and shoulders. look = one of LOOKS in rules.js ("none" = the
-// knitted kippah, in the sled's color). The head is a ball about 12 across at (0, 69.5, 46);
-// the face looks toward plus z; the top of the hair is at about y = 84; the shoulders are at
-// about y = 52.
+// What goes on the rider's head and shoulders. look = one of LOOKS in rules.js ("none" = a
+// knitted wool hat with a pom-pom, in the sled's color). The head is a ball about 12 across at
+// (0, 69.5, 46); the face looks toward plus z; the top of the hair is at about y = 84; the
+// shoulders are at about y = 52.
 function riderLook(B, look, main, white) {
-  const kippah = () => {
-    B.ball(0, 82.6, 41, 9.6, 3.8, 9.6, main, 6, 14);
-    B.pipe([0, 80.9, 41], 10.1, [0, 82.2, 41], 9.7, white, false, 14);
-  };
-  const gold = rgb3("#f5c518"), black = rgb3("#14161a"), red = rgb3("#dc2626");
+  const gold = rgb3("#f5c518");
   const picked = findLook(look), cloth = picked && picked.cloth ? rgb3(picked.cloth) : main, dark = picked && picked.dark ? rgb3(picked.dark) : main;
-  if (look === "tembel") {
-    // A kibbutznik. A kova tembel: the floppy cloth hat with a sloping brim. And an open collar.
-    const hat = rgb3("#e6dab4"), band = rgb3("#c9b98a");
-    B.pipe([0, 77.5, 43], 18.5, [0, 81, 43], 12.4, hat, false, 14);
-    B.pipe([0, 81, 43], 12.4, [0, 88, 42.5], 9.8, hat, false, 14);
-    B.ball(0, 88, 42.5, 9.8, 3, 9.8, hat, 5, 14);
-    B.pipe([0, 80.8, 43], 12.7, [0, 82.6, 43], 12.1, band, false, 14);
-    B.pipe([0, 53, 43], 14.6, [0, 57.5, 43.3], 12.6, dark, false, 14);
-  } else if (look === "shades") {
-    // A cool kid. Spiky hair, sunglasses, and the collar of the jacket turned up.
-    const hair = rgb3("#3b2414");
-    for (let k = 0; k < 7; k++) {
-      const a = (k - 3) * 0.42;
-      B.pipe([Math.sin(a) * 7, 81, 43 - Math.abs(k - 3) * 1.2], 3.4, [Math.sin(a) * 11.5, 90.5 - Math.abs(k - 3) * 1.3, 40], 0.4, hair, true, 6);
+  if (look === "kippa") {
+    // A knitted kippah: white, with a band in the sled's color round its edge and a pattern of little dots.
+    B.ball(0, 82.6, 41, 10, 3.9, 10, white, 6, 14);
+    B.pipe([0, 80.8, 41], 10.5, [0, 82.4, 41], 10.1, main, false, 14);
+    for (let k = 0; k < 8; k++) {
+      const a = k / 8 * Math.PI * 2;
+      B.ball(Math.sin(a) * 6.4, 84.6, 41 + Math.cos(a) * 6.4, 1.2, 0.8, 1.2, main, 4, 6);
     }
+  } else if (look === "tembel") {
+    // A farmer. A wide straw hat with a red band, a shirt collar, and the buttons of the overalls.
+    const straw = rgb3("#e9c46a"), strawDark = rgb3("#c9a24a");
+    B.ball(0, 80.2, 43, 21, 1.6, 20, straw, 5, 16);
+    B.pipe([0, 80.5, 43], 11.6, [0, 89.5, 42.5], 10.2, straw, false, 14);
+    B.ball(0, 89.5, 42.5, 10.2, 2.4, 10.2, strawDark, 5, 14);
+    B.pipe([0, 81.2, 43], 11.9, [0, 83.8, 43], 11.5, cloth, false, 14);
+    B.pipe([0, 53, 43], 14.6, [0, 57.5, 43.3], 12.6, cloth, false, 14);
     for (const s of [-1, 1]) {
-      B.ball(s * 5.2, 71.2, 56.6, 4.4, 3.3, 1.8, black, 5, 10);
-      B.pipe([s * 9, 71.4, 55.5], 0.8, [s * 12.6, 70.6, 46], 0.8, black, false, 5);
+      B.pipe([s * 9, 51, 54], 2.2, [s * 9, 37, 62], 2.2, dark, false, 6); // a strap of the overalls
+      B.ball(s * 9, 45.5, 58.6, 1.9, 1.9, 1.2, gold, 5, 8);               // …and its button
     }
-    B.pipe([-2, 71.6, 57.8], 0.8, [2, 71.6, 57.8], 0.8, black, false, 5);
-    B.pipe([0, 53, 42.5], 15, [0, 61.5, 42], 14.2, dark, false, 14);
   } else if (look === "headband") {
     // A ninja. A black hood over the whole head and a mask over the nose and mouth: only a
     // strip round the eyes shows. A white band round the forehead, with two tails flying behind.
@@ -1511,18 +1504,9 @@ function riderLook(B, look, main, white) {
     B.ball(0, 76, 30.3, 2.4, 2.4, 2.4, white, 5, 8);
     B.quad([-1.5, 77, 30], [1.5, 77, 30], [-3, 71, 14], [-7, 72, 15], white);
     B.quad([-1.5, 75, 30], [1.5, 75, 30], [8, 66, 17], [4, 65, 18], rgb3("#cbd5e1"));
-  } else if (look === "cowboy") {
-    // A cowboy. The hat: a wide brim, a tall crown with a dark band. And a neckerchief.
-    const felt = rgb3("#9a6a35"), feltDark = rgb3("#5e3b1c"), kerchief = rgb3("#e0b04a");
-    B.ball(0, 80.2, 43, 22, 1.7, 20, felt, 5, 16);
-    B.pipe([0, 80.5, 43], 11, [0, 91, 42.5], 9.4, felt, false, 14);
-    B.ball(0, 91, 42.5, 9.4, 2.2, 9.4, felt, 5, 14);
-    B.pipe([0, 81.2, 43], 11.3, [0, 83.6, 43], 10.9, feltDark, false, 14);
-    B.pipe([0, 53.5, 43], 13.9, [0, 59, 43.4], 12.6, kerchief, false, 14);
-    B.pipe([0, 57, 55], 5.6, [0, 45.5, 58.5], 0.5, kerchief, true, 8);
   } else if (look === "wizard") {
     // A wizard. The hat: a round brim and a tall point that leans back, with a gold band and
-    // a star. A long white beard, and a wide collar on the robe.
+    // a star. A long white beard, and a wide collar on the robe. (His birds: makeSled.)
     B.ball(0, 80.2, 43, 19, 1.7, 19, dark, 5, 16);
     B.pipe([0, 80.5, 43], 11.2, [0, 98, 39], 5.4, cloth, false, 14);
     B.pipe([0, 98, 39], 5.4, [0, 114, 33], 0.5, cloth, true, 12);
@@ -1532,7 +1516,7 @@ function riderLook(B, look, main, white) {
     B.pipe([0, 60, 56.5], 6.4, [0, 44, 59], 0.6, white, true, 8);
     B.pipe([0, 51.5, 42.5], 19, [0, 57, 43], 13.4, dark, false, 14);
   } else if (look === "bandit") {
-    // A bandit. A cloth hood over the head (its point hangs down behind), the face deep
+    // The archer. A cloth hood over the head (its point hangs down behind), the face deep
     // inside it, a scarf pulled up over the nose, and the cape of the hood over the shoulders.
     const scarf = rgb3("#8f3b1e");
     B.ball(0, 72.4, 40.2, 14.6, 14.4, 14, dark, 8, 14);
@@ -1542,40 +1526,155 @@ function riderLook(B, look, main, white) {
     B.pipe([0, 50, 42.5], 20.5, [0, 57, 43], 15.4, dark, false, 14);     // the cape over the shoulders
     B.pipe([0, 57, 43], 15.4, [0, 61.5, 43.4], 13.2, dark, false, 14);
     B.quad([-12, 55, 30], [12, 55, 30], [9, 40, 22], [-9, 40, 22], dark); // …and down the back
-  } else if (look === "crown") {
-    // A king. The crown: a gold band with points all the way round, and jewels on the front.
-    // A collar of white fur with black flecks, and a purple cape behind.
-    const purple = rgb3("#5b21b6");
-    B.pipe([0, 80, 43], 11.4, [0, 86.5, 43], 12, gold, false, 16);
-    for (let k = 0; k < 8; k++) {
-      const a = k / 8 * Math.PI * 2, x = Math.sin(a) * 11.9, z = 43 + Math.cos(a) * 11.9;
-      B.pipe([x, 86, z], 2.3, [x * 1.04, 92.5, 43 + (z - 43) * 1.04], 0.4, gold, true, 6);
-    }
-    B.ball(0, 83.2, 55, 1.9, 1.9, 1, red, 5, 8);
-    for (const s of [-1, 1]) B.ball(s * 6.2, 83.2, 53.2, 1.5, 1.5, 0.9, purple, 5, 8);
-    B.pipe([0, 50.5, 42.5], 21, [0, 56, 43], 17, white, false, 14);
-    B.ball(0, 56, 43, 17, 3.4, 17, white, 5, 14);
-    for (let k = 0; k < 9; k++) {
-      const a = k / 9 * Math.PI * 2 + 0.35;
-      B.ball(Math.sin(a) * 19.3, 53.4, 42.8 + Math.cos(a) * 19.3, 1.5, 1.9, 1.5, black, 4, 6);
-    }
-    B.quad([-15, 53, 30], [15, 53, 30], [19, 22, 9], [-19, 22, 9], purple);
   } else {
-    kippah();
+    // A knitted wool hat in the sled's color: a folded-up rim and a white pom-pom on top.
+    B.ball(0, 76.5, 42.5, 13.5, 11, 13.3, main, 7, 14);
+    B.pipe([0, 71.5, 43.2], 13.9, [0, 76, 43], 13.7, mix3(main, white, 0.25), false, 14);
+    B.ball(0, 88.5, 41.5, 4.2, 4.2, 4.2, white, 6, 10);
   }
 }
 
-function makeSled(color, look) {
+// How the rider sits on each ride (in the old drawing's sizes): `lift` = how much higher than
+// on a sled, and where the knees, the ankles, the boots, the elbows and the hands go (for the
+// right side; the left side is the same, mirrored).
+const RIDER_POSE = {
+  sled:    { lift: 0,  knee: [14, 34, 78], ankle: [16, 26, 102], boot: [16, 25, 108], elbow: [30, 42, 53], hand: [23, 33.5, 64] },
+  tractor: { lift: 16, knee: [17, 31, 70], ankle: [18, 12, 76],  boot: [18, 9, 81],   elbow: [25, 38, 56], hand: [9.5, 36, 69] },
+  horse:   { lift: 52, knee: [24, 12, 58], ankle: [25, -10, 55], boot: [25, -12, 59], elbow: [20, 38, 58], hand: [8, 31, 72] },
+};
+
+// A sled, or (with the farmer's look) a little TRACTOR, or (with the archer's look) a little HORSE.
+// Each one comes with its rider in the clothes of their look. scene = where to put it (the race's
+// world, or the picture in the "My look" picker).
+function makeSled(color, look, scene) {
   const w3 = world3d;
+  sledPaints();
   const B = new MeshBuilder();
   B.smooth = true;         // round shapes with smooth light (balls and pipes), not carved blocks
   B.flip = true;           // (the old sizes count "forward" as plus; in the 3D world forward is minus z)
   B.place(0, 0, 0, 0, 0.06);
   const main = rgb3(color);
+  const picked = findLook(look), ride = (picked && picked.ride) || "sled";
+  const pose = RIDER_POSE[ride];
   const wear = riderOutfit(look, main); // (the colors of the clothes: the usual coat, or the outfit this player picked)
-  const iron = rgb3("#3a3f44"), wood = rgb3("#8a5a2b"), woodDark = rgb3("#6b4423"), rope = rgb3("#d6c08a");
   const white = rgb3("#f8fafc"), blue = rgb3("#1d4ed8"), skin = wear.skin, hair = wear.hair;
   const coat = wear.coat, coatDark = wear.sleeve, trousers = wear.trousers, boot = wear.boot, mitten = wear.mitten;
+  const sled = new THREE.Group();
+  sled.rotation.order = "YXZ";
+  const u = { color, look, ride, wheels: [], legs: [], birds: [], travel: 0, tall: 7.4 + pose.lift * 0.06 };
+  // A part that moves on its own (a wheel, a leg): built round (0, 0, 0), then put at `at`.
+  // (size, back: for the horse, which is built bigger: see buildHorse.)
+  const part = (at, build, size, back) => {
+    const k = 0.06 * (size || 1);
+    const P = new MeshBuilder();
+    P.smooth = true; P.flip = true;
+    P.place(0, 0, 0, 0, k);
+    build(P);
+    const mesh = new THREE.Mesh(P.smoothGeometry(), w3.smoothPaint);
+    mesh.position.set(at[0] * k, at[1] * k, -at[2] * k + (back || 0));
+    sled.add(mesh);
+    return mesh;
+  };
+  let flagAt = null, hands = null;
+  if (ride === "tractor") flagAt = buildTractor(B, main, part, u);
+  else if (ride === "horse") hands = buildHorse(B, main, part, u);
+  else flagAt = buildSledBody(B, main);
+  // The rider, sitting `lift` higher than on a sled.
+  B.place(0, pose.lift * 0.06, 0, 0, 0.06);
+  for (const s of [-1, 1]) {
+    // Legs: thigh, a round knee, shin, a rounded boot.
+    const hip = [s * 10, 27, 46], knee = [s * pose.knee[0], pose.knee[1], pose.knee[2]], ankle = [s * pose.ankle[0], pose.ankle[1], pose.ankle[2]];
+    B.pipe(hip, 7.2, knee, 6.2, trousers);
+    B.ball(knee[0], knee[1], knee[2], 6.3, 6.3, 6.3, trousers, 6, 12);
+    B.pipe(knee, 6.2, ankle, 5.2, trousers);
+    B.ball(s * pose.boot[0], pose.boot[1], pose.boot[2], 6, 6, 9.5, boot, 6, 12);
+    // Arms out to the rope (or the steering wheel, or the reins): a round shoulder, upper arm, elbow, forearm, a mitten.
+    const shoulder = [s * 19, 51, 43], elbow = [s * pose.elbow[0], pose.elbow[1], pose.elbow[2]], hand = [s * pose.hand[0], pose.hand[1], pose.hand[2]];
+    B.ball(shoulder[0], shoulder[1], shoulder[2], 6.6, 6.6, 6.6, coat, 6, 12);
+    B.pipe(shoulder, 5.6, elbow, 5, coatDark);
+    B.ball(elbow[0], elbow[1], elbow[2], 5.1, 5.1, 5.1, coatDark, 6, 12);
+    B.pipe(elbow, 5, hand, 4.4, coatDark);
+    B.ball(hand[0], hand[1] - 0.5, hand[2] + 1.5, 5.4, 5, 5.6, mitten, 6, 12);
+    // Tzitzit: white strings hanging at both sides. (With the kippah look.)
+    for (let k = 0; k < (wear.tzitzit ? 3 : 0); k++) B.pipe([s * (21 + k * 2), 27, 36 - k * 3], 0.8, [s * (26 + k * 2.5), 9, 30 - k * 4], 0.6, white, false, 5);
+  }
+  // The body: a soft wool coat, rounded at the bottom and at the shoulders, with a belt.
+  B.ball(0, 23, 40, 21.5, 7, 19, wear.hem, 6, 14);
+  B.pipe([0, 21, 40], 21.5, [0, 34, 41], 22.5, coat, false, 14);
+  B.pipe([0, 34, 41], 22.5, [0, 50, 42.5], 17, coat, false, 14);
+  B.ball(0, 49.5, 42.5, 17.2, 8.5, 15, coat, 6, 14);
+  B.pipe([0, 29.8, 40.7], 23.2, [0, 33.6, 41], 23.2, wear.belt, false, 14);
+  // (A long robe or tunic also covers the lap.)
+  if (look === "wizard" || look === "bandit") B.ball(0, 27, 52, 21, 8.5, 22, coat, 6, 14);
+  // The scarf: wool in the sled's color, or white with blue stripes like a tallit. (An outfit has its own collar instead.)
+  if (wear.scarf) {
+    const cloth = wear.scarf === "tallit" ? white : mix3(main, white, 0.25), stripe = wear.scarf === "tallit" ? blue : mix3(main, rgb3("#2b2118"), 0.35);
+    B.pipe([0, 53.5, 43], 13.6, [0, 60, 43.5], 12.4, cloth, false, 14);
+    B.ball(0, 60, 43.5, 12.4, 2.4, 12.4, cloth, 5, 14);
+    B.pipe([0, 55.2, 43], 13.8, [0, 56.5, 43], 13.6, stripe, false, 14);
+    B.pipe([0, 57.9, 43.3], 13.3, [0, 59.1, 43.4], 13.1, stripe, false, 14);
+    B.quad([4, 58, 31], [13, 58, 31], [20, 50, 10], [11, 49, 12], cloth);  // its end, flying out behind
+    B.quad([10.2, 50.6, 14], [19.2, 51.4, 12.4], [18.4, 52.6, 15], [9.6, 51.6, 16.6], stripe);
+  }
+  // Head: a round face, dark hair over the top and the back, ears, a little nose.
+  B.ball(0, 69.5, 46, 11.6, 12.2, 11.6, skin, 8, 14);
+  B.ball(0, 71.5, 41.5, 12.8, 12.6, 12.4, hair, 8, 14);
+  for (const s of [-1, 1]) B.ball(s * 12.2, 68.5, 45, 2.4, 3.8, 2.8, skin, 5, 8);
+  B.ball(0, 67.5, 57.5, 2.2, 2.4, 2.4, skin, 5, 8);
+  // On the head and shoulders: a wool hat, or what goes with the outfit this player picked (a kippah, a hood, a hat, a beard…).
+  riderLook(B, look, main, white);
+  // The horse's reins, from the rider's hands to its mouth.
+  B.place(0, 0, 0, 0, 0.06);
+  if (hands) for (const s of [-1, 1]) B.pipe([s * pose.hand[0], pose.hand[1] + pose.lift, pose.hand[2] + 2], 0.9, [s * 7, hands[1], hands[2]], 0.9, rgb3("#3b2414"), false, 5);
+  if (flagAt) B.pipe([flagAt[0], flagAt[1], flagAt[2]], 1.2, [flagAt[0], flagAt[1] + 49, flagAt[2]], 1.2, rgb3("#6b4423"), true, 6); // the flag's stick
+  sled.add(new THREE.Mesh(B.smoothGeometry(), w3.smoothPaint));
+  // The flag itself: a little picture that waves. (The horse has none.)
+  if (!w3.flagPicture) w3.flagPicture = makeFlagPicture();
+  const flagHolder = new THREE.Group();
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), new THREE.MeshBasicMaterial({ map: w3.flagPicture, side: THREE.DoubleSide }));
+  flag.position.set(-0.75, 0, 0);
+  flagHolder.add(flag);
+  if (flagAt) flagHolder.position.set(flagAt[0] * 0.06, (flagAt[1] + 43) * 0.06, -flagAt[2] * 0.06);
+  flagHolder.visible = Boolean(flagAt);
+  sled.add(flagHolder);
+  // The wizard's two little birds, flying round his head (animateSled moves them).
+  if (look === "wizard") {
+    if (!w3.wizardBirdShapes) {
+      w3.wizardBirdShapes = [
+        birdShapes({ size: 0.3, body: "#60a5fa", belly: "#dbeafe", head: "#2563eb", beak: "#f59e0b", wing: "#3b82f6", tip: "#1e3a8a", eye: "#111827", feet: "#f59e0b" }),
+        birdShapes({ size: 0.3, body: "#fde68a", belly: "#fef9c3", head: "#f59e0b", beak: "#ea580c", wing: "#facc15", tip: "#a16207", eye: "#111827", feet: "#ea580c" }),
+      ];
+    }
+    for (const shapes of w3.wizardBirdShapes) {
+      const bird = makeBird(shapes);
+      bird.traverse((o) => { o.userData.shared = true; }); // (its shapes are shared: never thrown away with the sled)
+      sled.add(bird);
+      u.birds.push(bird);
+    }
+  }
+  // A soft shadow under it.
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(ride === "horse" ? 4.6 : 6.6, 10), w3.shadowPaint);
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.set(0, 0.1, -4.4);
+  sled.add(shadow);
+  u.flagHolder = flagHolder; u.shadow = shadow;
+  sled.userData = u;
+  animateSled(sled, 0, 0, 0);
+  (scene || w3.scene).add(sled);
+  return sled;
+}
+
+// The paints a sled needs (made here too, so the "My look" picker can draw one before any race).
+function sledPaints() {
+  const w3 = world3d;
+  if (!w3.smoothPaint) w3.smoothPaint = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  if (!w3.shadowPaint) w3.shadowPaint = new THREE.MeshBasicMaterial({ color: 0x20324f, transparent: true, opacity: 0.2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+}
+
+// The sled itself: wooden runners with iron strips, a deck of slats, the steering rope.
+// Returns where the flag's stick stands.
+function buildSledBody(B, main) {
+  const iron = rgb3("#3a3f44"), wood = rgb3("#8a5a2b"), woodDark = rgb3("#6b4423"), rope = rgb3("#d6c08a");
   // Runners: round wooden rails with an iron strip underneath, curling up and back at the front.
   for (const s of [-1, 1]) {
     const x = s * 40;
@@ -1604,68 +1703,162 @@ function makeSled(color, look) {
   ["#b98a55", "#a8784a", "#c29462", "#9f6f42", "#b3834f", "#a77649"].forEach((c, i) => B.box(0, 18.3, 12.5 + i * 21, 88, 2.6, 18, rgb3(c)));
   B.pipe([-45, 18.6, 124], 2.4, [45, 18.6, 124], 2.4, wood, false, 10);
   B.pipe([-45, 18.6, 2], 2.4, [45, 18.6, 2], 2.4, wood, false, 10);
-  // The rider. Legs forward: thigh, a round knee, shin, a rounded boot.
+  return [-38, 19, 2];
+}
+
+// The farmer's little TRACTOR, painted in the sled's color: two big back wheels and two small
+// front ones (they turn as it goes: animateSled), a long hood with a grille, lights and a
+// chimney, a seat, a footplate and a steering wheel. Returns where the flag's stick stands.
+function buildTractor(B, main, part, u) {
+  const paint = main, paintDark = mix3(main, rgb3("#111827"), 0.4), metal = rgb3("#4b5563"), black = rgb3("#1f2328");
+  const tire = rgb3("#262a30"), hub = rgb3("#facc15"), hubDark = rgb3("#b45309");
+  // The body: a frame along the middle, the hood in front, the grille, two headlights, a chimney.
+  B.box(0, 27, 66, 28, 14, 96, paintDark);
+  B.box(0, 41, 100, 30, 24, 52, paint);
+  B.pipe([0, 53, 74], 15, [0, 53, 126], 15, paint, true, 14);           // (the hood's round top)
+  B.box(0, 40, 126.5, 26, 22, 2, metal);
+  for (let k = -2; k <= 2; k++) B.box(k * 4.6, 40, 127.8, 1.6, 18, 1.2, black); // the grille's bars
+  for (const s of [-1, 1]) B.ball(s * 10, 54, 125, 3.6, 3.6, 2.4, rgb3("#fef9c3"), 5, 10);
+  B.pipe([9, 62, 110], 2.4, [9, 84, 110], 2.4, black, true, 8);
+  B.pipe([9, 84, 110], 2.4, [9, 86, 110], 3.2, black, true, 8);
+  // The footplate, the seat and its back, and the steering wheel on its column.
+  B.box(0, 20, 72, 60, 3, 30, metal);
+  B.box(0, 37, 38, 32, 5, 24, black);
+  B.box(0, 51, 25, 30, 24, 4, black);
+  B.pipe([0, 30, 34], 3, [0, 35, 34], 3, metal, false, 8);
+  B.pipe([0, 56, 82], 1.6, [0, 50, 71], 1.6, metal, false, 6);
+  const ring = (a) => [Math.cos(a) * 10, 50 + Math.sin(a) * 10 * 0.55, 70 - Math.sin(a) * 10 * 0.84];
+  for (let k = 0; k < 16; k++) B.pipe(ring(k / 16 * Math.PI * 2), 1.3, ring((k + 1) / 16 * Math.PI * 2), 1.3, black, false, 6);
+  // Mudguards over the back wheels.
   for (const s of [-1, 1]) {
-    const hip = [s * 10, 27, 46], knee = [s * 14, 34, 78], ankle = [s * 16, 26, 102];
-    B.pipe(hip, 7.2, knee, 6.2, trousers);
-    B.ball(knee[0], knee[1], knee[2], 6.3, 6.3, 6.3, trousers, 6, 12);
-    B.pipe(knee, 6.2, ankle, 5.2, trousers);
-    B.ball(s * 16, 25, 108, 6, 6, 9.5, boot, 6, 12);
-    // Arms out to the rope: a round shoulder, upper arm, elbow, forearm, a mitten.
-    const shoulder = [s * 19, 51, 43], elbow = [s * 30, 42, 53], hand = [s * 23, 33.5, 64];
-    B.ball(shoulder[0], shoulder[1], shoulder[2], 6.6, 6.6, 6.6, coat, 6, 12);
-    B.pipe(shoulder, 5.6, elbow, 5, coatDark);
-    B.ball(elbow[0], elbow[1], elbow[2], 5.1, 5.1, 5.1, coatDark, 6, 12);
-    B.pipe(elbow, 5, hand, 4.4, coatDark);
-    B.ball(hand[0], hand[1] - 0.5, hand[2] + 1.5, 5.4, 5, 5.6, mitten, 6, 12);
-    // Tzitzit: white strings hanging at both sides. (Not with an outfit.)
-    for (let k = 0; k < (wear.tzitzit ? 3 : 0); k++) B.pipe([s * (21 + k * 2), 27, 36 - k * 3], 0.8, [s * (26 + k * 2.5), 9, 30 - k * 4], 0.6, white, false, 5);
+    for (let k = 0; k < 6; k++) {
+      const a0 = 0.15 + k / 6 * (Math.PI - 0.3), a1 = 0.15 + (k + 1) / 6 * (Math.PI - 0.3);
+      B.quad([s * 32, 26 + Math.sin(a0) * 31, 22 + Math.cos(a0) * 31], [s * 49, 26 + Math.sin(a0) * 31, 22 + Math.cos(a0) * 31],
+        [s * 49, 26 + Math.sin(a1) * 31, 22 + Math.cos(a1) * 31], [s * 32, 26 + Math.sin(a1) * 31, 22 + Math.cos(a1) * 31], paint);
+    }
   }
-  // The body: a soft wool coat, rounded at the bottom and at the shoulders, with a belt.
-  B.ball(0, 23, 40, 21.5, 7, 19, wear.hem, 6, 14);
-  B.pipe([0, 21, 40], 21.5, [0, 34, 41], 22.5, coat, false, 14);
-  B.pipe([0, 34, 41], 22.5, [0, 50, 42.5], 17, coat, false, 14);
-  B.ball(0, 49.5, 42.5, 17.2, 8.5, 15, coat, 6, 14);
-  B.pipe([0, 29.8, 40.7], 23.2, [0, 33.6, 41], 23.2, wear.belt, false, 14);
-  // (A long robe or tunic also covers the lap.)
-  if (look === "wizard" || look === "bandit" || look === "crown") B.ball(0, 27, 52, 21, 8.5, 22, coat, 6, 14);
-  // The scarf: white with blue stripes, like a tallit. (An outfit has its own collar instead.)
-  if (wear.scarf) {
-  B.pipe([0, 53.5, 43], 13.6, [0, 60, 43.5], 12.4, white, false, 14);
-  B.ball(0, 60, 43.5, 12.4, 2.4, 12.4, white, 5, 14);
-  B.pipe([0, 55.2, 43], 13.8, [0, 56.5, 43], 13.6, blue, false, 14);
-  B.pipe([0, 57.9, 43.3], 13.3, [0, 59.1, 43.4], 13.1, blue, false, 14);
-  B.quad([4, 58, 31], [13, 58, 31], [20, 50, 10], [11, 49, 12], white);  // its end, flying out behind
-  B.quad([10.2, 50.6, 14], [19.2, 51.4, 12.4], [18.4, 52.6, 15], [9.6, 51.6, 16.6], blue);
+  // The wheels: a fat tire with ridges across it (so you can see it turn), and a yellow hub with bolts.
+  const wheel = (r, w) => (P) => {
+    P.pipe([-w / 2, 0, 0], r, [w / 2, 0, 0], r, tire, true, 16);
+    for (let k = 0; k < 12; k++) {
+      const a = k / 12 * Math.PI * 2, y = Math.cos(a) * (r + 0.4), z = Math.sin(a) * (r + 0.4);
+      P.pipe([-w / 2 + 1, y, z], r * 0.09, [w / 2 - 1, y, z], r * 0.09, black, true, 6);
+    }
+    for (const s of [-1, 1]) {
+      P.ball(s * w / 2, 0, 0, 1.2, r * 0.55, r * 0.55, hub, 6, 12);
+      for (let k = 0; k < 4; k++) {
+        const a = k / 4 * Math.PI * 2;
+        P.ball(s * (w / 2 + 0.8), Math.cos(a) * r * 0.32, Math.sin(a) * r * 0.32, 1, r * 0.09, r * 0.09, hubDark, 4, 6);
+      }
+    }
+  };
+  for (const s of [-1, 1]) {
+    u.wheels.push({ mesh: part([s * 40.5, 26, 22], wheel(26, 15)), r: 26 });
+    u.wheels.push({ mesh: part([s * 29, 14, 112], wheel(14, 9)), r: 14 });
   }
-  // Head: a round face, dark hair over the top and the back, ears, a little nose.
-  B.ball(0, 69.5, 46, 11.6, 12.2, 11.6, skin, 8, 14);
-  B.ball(0, 71.5, 41.5, 12.8, 12.6, 12.4, hair, 8, 14);
-  for (const s of [-1, 1]) B.ball(s * 12.2, 68.5, 45, 2.4, 3.8, 2.8, skin, 5, 8);
-  B.ball(0, 67.5, 57.5, 2.2, 2.4, 2.4, skin, 5, 8);
-  // On the head and shoulders: the knitted kippah, or what goes with the outfit this player picked (a hood, a hat, a beard…).
-  riderLook(B, look, main, white);
-  // The flag's stick, at the back corner.
-  B.pipe([-38, 19, 2], 1.2, [-38, 68, 2], 1.2, woodDark, true, 6);
-  const sled = new THREE.Group();
-  sled.rotation.order = "YXZ";
-  sled.add(new THREE.Mesh(B.smoothGeometry(), w3.smoothPaint));
-  // The flag itself: a little picture that waves.
-  if (!w3.flagPicture) w3.flagPicture = makeFlagPicture();
-  const flagHolder = new THREE.Group();
-  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), new THREE.MeshBasicMaterial({ map: w3.flagPicture, side: THREE.DoubleSide }));
-  flag.position.set(-0.75, 0, 0);
-  flagHolder.add(flag);
-  flagHolder.position.set(-38 * 0.06, 62 * 0.06, 2 * -0.06);
-  sled.add(flagHolder);
-  // A soft shadow under it.
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 10), w3.shadowPaint);
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.set(0, 0.1, -4.4);
-  sled.add(shadow);
-  sled.userData = { flagHolder, shadow, color, look };
-  w3.scene.add(sled);
-  return sled;
+  return [-41, 56, 6];
+}
+
+// The archer's little HORSE: brown, with a dark mane and tail, a saddle on a blanket in the
+// sled's color, and four legs that trot (animateSled). Returns where the reins meet its mouth.
+// (It is built in the same sizes as the sled, then made H times bigger round the rider's seat.)
+function buildHorse(B, main, part, u) {
+  const H = 1.25, seat = 46, back = seat * (H - 1) * 0.06;
+  B.place(0, 0, back, 0, 0.06 * H);
+  const coat = rgb3("#8b5a2b"), coatLight = rgb3("#a36b37"), mane = rgb3("#2b1a0e"), hoof = rgb3("#1f2328");
+  const leather = rgb3("#5b3417"), black = rgb3("#0b0b0b"), white = rgb3("#f8fafc");
+  // The body: a long round barrel, with the chest in front and the rump behind.
+  B.ball(0, 45, 54, 16, 15, 36, coat, 8, 16);
+  B.ball(0, 47, 84, 15, 15.5, 15, coat, 7, 14);
+  B.ball(0, 47, 24, 16.5, 15.5, 17, coat, 7, 14);
+  // The neck and the head, held up, with ears, eyes and a pale nose. A mane down the neck.
+  B.pipe([0, 52, 86], 11.5, [0, 80, 104], 7.5, coat, false, 14);
+  B.ball(0, 84, 110, 7.4, 8, 10.5, coat, 7, 12);
+  B.ball(0, 78.5, 121, 5.6, 6, 7.5, coatLight, 6, 12);
+  for (const s of [-1, 1]) {
+    B.pipe([s * 4, 90, 106], 2.2, [s * 5, 98, 104], 0.3, coat, false, 6);
+    B.ball(s * 6.4, 86.5, 113, 1.5, 1.7, 1.5, black, 5, 8);
+    B.ball(s * 2.6, 77, 127.5, 1, 1, 0.6, black, 4, 6);
+  }
+  B.ball(0, 90.5, 109, 1.8, 1.4, 4, white, 5, 8); // a white blaze on its forehead
+  for (let k = 0; k <= 6; k++) {
+    const t = k / 6;
+    B.ball(0, 60 + t * 30, 85 + t * 17, 3.2, 4.4 - t, 5, mane, 5, 8);
+  }
+  // The tail, swishing down behind.
+  B.pipe([0, 56, 10], 3.6, [0, 44, 0], 4.2, mane, false, 8);
+  B.pipe([0, 44, 0], 4.2, [0, 22, -4], 1.2, mane, true, 8);
+  // The saddle, on a blanket in the sled's color, with stirrups.
+  B.ball(0, 59, 48, 18.5, 3.2, 21, main, 6, 14);
+  B.ball(0, 61, 46, 15, 3.4, 15, leather, 6, 14);
+  B.pipe([0, 62, 60], 4, [0, 67, 62], 2.5, leather, true, 8);
+  for (const s of [-1, 1]) B.pipe([s * 17, 58, 50], 0.8, [s * 20, 34, 56], 0.8, leather, false, 5);
+  // The legs: each one turns at the top (animateSled swings them back and forth).
+  const leg = (P) => {
+    P.pipe([0, 0, 0], 5.6, [0, -19, 0.5], 3.6, coat, false, 10);
+    P.ball(0, -19, 0.5, 3.7, 3.7, 3.7, coat, 5, 10);
+    P.pipe([0, -19, 0.5], 3.3, [0, -34, 0], 2.9, coat, false, 10);
+    P.ball(0, -37, 0.8, 3.6, 3, 4.6, hoof, 5, 10);
+  };
+  for (const [s, z, phase] of [[1, 82, 0], [-1, 82, Math.PI], [1, 26, Math.PI], [-1, 26, 0]]) u.legs.push({ mesh: part([s * 9, 40, z], leg, H, back), phase });
+  B.place(0, 0, 0, 0, 0.06);
+  return [0, 78 * H, 124 * H - seat * (H - 1)];
+}
+
+// The moving parts: the tractor's wheels turn, the horse's legs trot, the wizard's birds fly
+// round his head. speed = 0 … 1, dt = the time since the last frame.
+// (The wheels turn more slowly than they really would: at full speed, real ones turn so fast
+// that on a screen they seem to stand still or go backwards.)
+function animateSled(sled, time, speed, dt) {
+  const u = sled.userData;
+  u.wheelTurn = (u.wheelTurn || 0) + dt * Math.min(7, speed * RACE.maxSpeed * U3 / 1.56);
+  u.gait = (u.gait || 0) + dt * (speed > 0.02 ? 5 + 9 * speed : 0);
+  for (const w of u.wheels) w.mesh.rotation.x = -u.wheelTurn * 26 / w.r;
+  const stride = Math.min(1, speed * 3);
+  for (const leg of u.legs) leg.mesh.rotation.x = Math.sin(u.gait + leg.phase) * 0.6 * stride;
+  u.birds.forEach((bird, k) => {
+    const a = time * 1.7 + k * Math.PI, R = 2.5, flap = Math.sin(time * 16 + k * 2);
+    bird.position.set(Math.cos(a) * R, 6.8 + Math.sin(time * 2.3 + k) * 0.35 + flap * 0.06, -2.6 + Math.sin(a) * R);
+    bird.rotation.set(0, Math.PI - a, 0.35);
+    bird.children[1].rotation.z = -flap * 0.7;
+    bird.children[2].rotation.z = flap * 0.7;
+  });
+}
+
+// A picture of a rider in this look, as it looks in the race (for the "My look" picker).
+// Returns a canvas, or null if 3D drawing doesn't work on this phone.
+function race3dLookPicture(look, color, size) {
+  if (typeof THREE === "undefined") return null;
+  const w3 = world3d;
+  if (!w3.lookPreview) {
+    const canvas = document.createElement("canvas");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xe9f2ff, 0xa9b4cc, 0.85));
+    const sun = new THREE.DirectionalLight(0xfff1d6, 0.6);
+    sun.position.set(0.75, 0.9, -0.35);
+    scene.add(sun);
+    w3.lookPreview = { canvas, renderer, scene, camera: new THREE.PerspectiveCamera(30, 1, 0.5, 200) };
+  }
+  const P = w3.lookPreview, px = size * 2;
+  P.renderer.setSize(px, px, false);
+  const model = makeSled(color, look, P.scene);
+  model.userData.shadow.visible = false;
+  model.userData.gait = 1.2;
+  animateSled(model, 0.6, 0.5, 0); // (the horse in mid-stride, the birds round the wizard's head)
+  // Seen from the front, a little to one side and from above, so you see the rider's face.
+  const box = new THREE.Box3().setFromObject(model), mid = new THREE.Vector3(), dims = new THREE.Vector3();
+  box.getCenter(mid); box.getSize(dims);
+  const far = Math.max(dims.x, dims.y, dims.z) * 1.75;
+  P.camera.position.set(mid.x + far * 0.55, mid.y + far * 0.42, mid.z - far * 0.72);
+  P.camera.lookAt(mid);
+  P.renderer.render(P.scene, P.camera);
+  const out = document.createElement("canvas");
+  out.width = out.height = px;
+  out.getContext("2d").drawImage(P.canvas, 0, 0);
+  P.scene.remove(model);
+  model.traverse((o) => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); });
+  return out;
 }
 
 // Put a sled model where its sled is. o = {
@@ -1724,6 +1917,7 @@ function poseSled(sled, o, time, dt) {
   sled.rotation.x = u.pitch + Math.abs(wobble) * 0.5; // (kicked up by a crash)
   sled.rotation.z = u.roll + wobble * 0.6;
   u.flagHolder.rotation.y = 0.7 + Math.sin(time * 9) * 0.25;
+  animateSled(sled, time, o.speed || 0, dt); // (wheels, legs, birds)
   // Its shadow stays on the ground while it flies (and gets smaller the higher it is).
   u.shadow.visible = !o.float;
   u.shadow.position.y = 0.1 - air;
@@ -2335,7 +2529,7 @@ function drawRace3d(view, w, h) {
     seen.add(id);
     if (name) {
       const label = nameLabel(name);
-      label.position.set(sled.position.x, sled.position.y + 7.4, sled.position.z);
+      label.position.set(sled.position.x, sled.position.y + sled.userData.tall, sled.position.z);
       label.visible = true;
       seen.add("label:" + name);
     }

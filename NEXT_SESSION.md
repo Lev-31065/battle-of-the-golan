@@ -1,7 +1,14 @@
 # Next session
 
+## 2026-12-09
+- Live version: **v 2026-12-09b**: pigeon + eagle gifts, gifts by place (middle = ~40% pigeons/penguins, back = ~35% eagles), slipstream, slower spin recovery, bigger rimon blast. Before that, **12-09a**: smooth turning past the limit, back-to-path button only when really off the path, gate gifts replace what you hold, 40% penguins when not first, a 2nd penguin goes for 2nd place while the leader is dragged, skip a gate if far off the path (close = bounced).
+- **12-09c** live: penguin drags away from paths further down, penguins/pigeons claim sleds in order, eagles only 6th/7th, fewer pigeons, 15 gates (3 at the end instead of 5).
+- **Looks answers (Daniel 2026-12-09):** kippa look, cost 25 (cheapest); Ninja second cheapest, a normal round character just dressed differently; tractor/horse = looks only, same speed; make legs/wheels look like they move; remove Cool kid, Cowboy, King (pickers go back to "Just me").
+- **12-09d** live (the looks step, headless-tested + screenshots, NOT yet tried by Daniel): looks are now Just me 0, Kippah 25, Ninja 50, Farmer 100 (rides a tractor, wheels turn), Wizard 250 (two birds fly round him), Archer 400 (rides a horse, legs trot; cloak back is round now, no fishy point). Cool kid, Cowboy, King removed (wearers fall back to Just me). The picker shows the 3D race look (`race3dLookPicture`). Claude's choice: the race's default rider now wears a wool hat with a pom-pom (so "Kippah" is something you unlock); tallit scarf + tzitzit come with the Kippah look. Ask Daniel if that's OK.
+- Test rig now lives in the 2026-12-09 scratchpad (`.../claude/s/853560325200/scratchpad/rig`). `t-common.js` must override `raceEasy = () => false` and `steerInput` (headless localStorage fails = easy mode on).
+
 ## Where we stopped (2026-12-08)
-- Live version: **v 2026-12-08f**. Everything is uploaded; the project folder matches the repo.
+- Live version then: v 2026-12-08f.
 - **12-08f:** a sled being dragged by a penguin (and 0.8 s after) goes through trees, rocks and boulders; the penguin weaves round trees and rocks.
 - **12-08e:** the penguin always goes for whoever is in first place right now.
 - **12-08d:** turning further has no wait and no jerk; a penguin drags the LEADER much further (3.5 s); after a penguin drag there is no "back to the path" button: ride back yourself.
