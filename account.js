@@ -37,7 +37,8 @@ const linkButton = document.getElementById("link-button");
 const modeSwitch = document.getElementById("mode-switch");
 const accountMessage = document.getElementById("account-message");
 const loginButton = document.getElementById("login-button");
-const accountBox = document.getElementById("account-box");
+const accountBox = document.getElementById("account-box");     // (the Decks button, and Usage for the owner)
+const accountLinks = document.getElementById("account-links"); // (at the bottom: who is logged in, Log out, Delete)
 const accountEmail = document.getElementById("account-email");
 
 // ---------- Starting up ----------
@@ -49,7 +50,7 @@ window.addEventListener("DOMContentLoaded", () => {
   } catch {}
   if (!supa) {
     // No internet, or the Supabase library didn't load. The game still works without logins.
-    setBilingual(loginButton, "🔑 Login isn't available right now", "הַהִתְחַבְּרוּת לֹא זְמִינָה כָּרֶגַע");
+    setBilingual(loginButton, "🔑 Not available now", "הַהִתְחַבְּרוּת לֹא זְמִינָה");
     loginButton.disabled = true;
     return;
   }
@@ -117,8 +118,9 @@ function updateAccountUI() {
   const loggedIn = Boolean(account.user);
   loginButton.hidden = loggedIn;
   accountBox.hidden = !loggedIn;
+  accountLinks.hidden = !loggedIn;
   if (loggedIn) {
-    setBilingual(accountEmail, "✅ Logged in: " + account.user.email, "חֶשְׁבּוֹן מְחֻבָּר: " + account.user.email);
+    setBilingual(accountEmail, account.user.email, "✅ מְחֻבָּרִים");
   }
   if (typeof updateProgressSummary === "function") updateProgressSummary();
   if (typeof checkStatsOwner === "function") checkStatsOwner(); // the owner's "Usage" button (stats.js)

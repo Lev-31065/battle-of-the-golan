@@ -790,14 +790,43 @@ body[data-game="race"] .drop-button { top: 142px; }
 }
 .gender-button .en { margin-top: 2px; }
 .gender-button.picked { border-color: #2563eb; background: #dbeafe; color: #1e3a8a; }
-.play-game-button { margin-top: 16px; padding: 18px; font-size: 22px; }
-#login-button { margin-top: 10px; margin-bottom: 0; }
-#login-button:disabled { opacity: 0.6; cursor: default; }
-.progress-summary { margin: 14px 0 0; color: #4b5563; font-size: 14px; text-align: center; }
 .welcome-panel { text-align: center; }
+/* The new home screen (Daniel 2026-12-09): ▶ to play, small square buttons ("tiles") for the rest. */
+.home-sub { margin-bottom: 10px; }
+.home-main { display: flex; flex-direction: column; gap: 10px; }
+.home-play { display: flex; flex-direction: column; }
+.home-panel .play-game-button { margin-top: 0; padding: 8px; font-size: 46px; line-height: 1.1; min-height: 76px; }
+.home-play .gender-picker { margin-top: 8px; }
+.home-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: start; }
+.account-box { display: contents; } /* (its buttons sit in the grid like the others) */
+.tile {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-height: 78px; padding: 8px 4px; border: 2px solid #d1d5db; border-radius: 14px; background: #ffffff;
+  font-family: inherit; color: #111827; cursor: pointer;
+}
+.tile:active { transform: scale(0.96); }
+.tile:disabled { opacity: 0.6; cursor: default; }
+.tile-icon { font-size: 24px; line-height: 1.15; }
+.tile .he { font-size: 14px; font-weight: 700; line-height: 1.2; }
+.tile .en { font-size: 11px; color: #4b5563; }
+.progress-summary { margin: 10px 0 0; color: #4b5563; font-size: 13px; text-align: center; }
+.home-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; margin-top: 10px; }
+.account-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
+.home-footer .privacy-link, .home-footer .version-tag { margin: 0; }
+.home-footer .account-email { margin: 0; font-size: 12px; }
+.home-footer .link-button { font-size: 12px; }
+/* A phone held sideways: Play on one side, the tiles on the other. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .welcome-panel { width: min(680px, 100%); padding: 12px 16px; }
+  .welcome-panel h1 { font-size: 22px; }
+  .home-sub { display: none; } /* (no room for it sideways) */
+  .home-main { flex-direction: row; align-items: stretch; }
+  .home-play { flex: 1; }
+  .home-panel .play-game-button { flex: 1; }
+  .home-tiles { flex: 1; }
+}
 
 /* ---------- Account (login) screen ---------- */
-.account-box { margin-top: 12px; }
 .link-button.danger-link { color: #dc2626; }    /* red, because deleting can't be undone */
 /* Small "Privacy" link (home screen and sign-up form) */
 .privacy-link {
@@ -1036,8 +1065,7 @@ body[data-game="race"] .drop-button { top: 142px; }
 .version-tag { margin: 6px 0 0; color: #9ca3af; font-size: 11px; text-align: center; }
 
 /* ---------- Mastery points and the "My look" picker (looks.js) ---------- */
-.mastery-points { margin: 8px 0 0; color: #92400e; font-size: 15px; font-weight: 700; text-align: center; }
-.look-button { margin-top: 8px; }
+.mastery-points { margin: 4px 0 0; color: #92400e; font-size: 15px; font-weight: 700; text-align: center; }
 .looks-panel { width: min(600px, 100%); text-align: center; }
 .looks-points { margin: 0 0 6px; color: #92400e; font-size: 18px; font-weight: 800; text-align: center; }
 /* The big picture (race look, with the Capture the Flag player in its corner) and the buy button */

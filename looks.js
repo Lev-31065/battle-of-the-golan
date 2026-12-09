@@ -84,7 +84,7 @@ function updateMasteryLine() {
   const points = masteryPoints();
   if (isLoggedIn()) {
     const wallet = walletPoints();
-    setBilingual(masteryLine, `⭐ Mastery points to spend: ${wallet}`, `⭐ נְקֻדּוֹת שְׁלִיטָה לִקְנִיּוֹת: ${wallet}`);
+    setBilingual(masteryLine, `⭐ ${wallet} mastery points to spend`, `⭐ ${wallet} נְקֻדּוֹת שְׁלִיטָה לִקְנִיּוֹת`);
   } else if (points > 0) {
     setBilingual(masteryLine, `⭐ ${points} mastery points are waiting: log in to keep them`, `⭐ ${points} נְקֻדּוֹת שְׁלִיטָה מְחַכּוֹת לָכֶם: הִתְחַבְּרוּ כְּדֵי לִשְׁמֹר אוֹתָן`);
   } else {
@@ -94,9 +94,11 @@ function updateMasteryLine() {
 
 // ---------- The shop ----------
 
-const shop = { tab: "look", pick: null }; // which tab is open, and which thing is in the big picture
+const shop = { tab: "mount", pick: null }; // which tab is open, and which thing is in the big picture
 
+// The shop always opens on the Mounts tab (Daniel 2026-12-09).
 function openLooks() {
+  shop.tab = "mount";
   shop.pick = shop.tab === "look" ? myPickedLook() : myMount();
   drawLooks();
   looksEl.hidden = false;

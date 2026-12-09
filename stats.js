@@ -97,15 +97,16 @@ async function checkStatsOwner() {
 }
 
 statsButton.addEventListener("click", async () => {
-  statsBody.textContent = "Loading…";
+  setBilingual(statsBody, "Loading…", "טוֹעֵן…");
   statsEl.hidden = false;
   const data = await fetchStats();
-  if (!data) { statsBody.textContent = "Couldn't load the numbers. Try again later."; return; }
+  if (!data) { setBilingual(statsBody, "Couldn't load the numbers. Try again later.", "לֹא הִצְלַחְנוּ לִטְעֹן אֶת הַמִּסְפָּרִים. נַסּוּ שׁוּב אַחַר כָּךְ."); return; }
   drawStats(data);
 });
 document.getElementById("stats-close").addEventListener("click", () => { statsEl.hidden = true; });
 
-// Build a table from rows of text. (textContent, never innerHTML.)
+// Build a table from rows of text. (textContent, never innerHTML.) A cell can be plain text, or
+// [English, Hebrew] for both languages.
 function statsTable(headings, rows) {
   const table = document.createElement("table");
   table.className = "stats-table";
@@ -113,7 +114,8 @@ function statsTable(headings, rows) {
     const tr = document.createElement("tr");
     for (const cell of cells) {
       const el = document.createElement(tag);
-      el.textContent = cell;
+      if (Array.isArray(cell)) setBilingual(el, cell[0], cell[1]);
+      else el.textContent = cell;
       tr.appendChild(el);
     }
     table.appendChild(tr);
@@ -126,32 +128,32 @@ function statsTable(headings, rows) {
 function drawStats(data) {
   statsBody.textContent = "";
   const periods = data.periods || [];
-  const names = { 1: "24 hours", 7: "7 days", 30: "30 days" };
-  const line = (label, key) => [label, ...periods.map((p) => String(p[key]))];
-  statsBody.appendChild(statsTable(["Last…", ...periods.map((p) => names[p.days] || p.days + " days")], [
-    line("Times the game was opened", "visits"),
-    line("Different phones", "phones"),
-    line("Games started", "games"),
-    line("Games finished", "finished"),
-    line("Players in those games", "plays"),
-    line("· Capture the Flag", "ctf_games"),
-    line("· Mt Hermon Racing", "race_games"),
-    line("· Public games", "public_games"),
-    line("· Private rooms", "private_games"),
-    line("· Class games", "class_games"),
+  const names = { 1: ["24 hours", "24 שָׁעוֹת"], 7: ["7 days", "7 יָמִים"], 30: ["30 days", "30 יוֹם"] };
+  const line = (en, he, key) => [[en, he], ...periods.map((p) => String(p[key]))];
+  statsBody.appendChild(statsTable([["Last…", "בְּ…הָאַחֲרוֹנִים"], ...periods.map((p) => names[p.days] || [p.days + " days", p.days + " יָמִים"])], [
+    line("Times the game was opened", "כַּמָּה פְּעָמִים נִפְתַּח הַמִּשְׂחָק", "visits"),
+    line("Different phones", "טֶלֶפוֹנִים שׁוֹנִים", "phones"),
+    line("Games started", "מִשְׂחָקִים שֶׁהִתְחִילוּ", "games"),
+    line("Games finished", "מִשְׂחָקִים שֶׁנִּגְמְרוּ", "finished"),
+    line("Players in those games", "שַׂחְקָנִים בַּמִּשְׂחָקִים הָאֵלֶּה", "plays"),
+    line("· Capture the Flag", "· תְּפִיסַת הַדֶּגֶל", "ctf_games"),
+    line("· Mt Hermon Racing", "· מֵרוֹץ הַחֶרְמוֹן", "race_games"),
+    line("· Public games", "· מִשְׂחָקִים צִבּוּרִיִּים", "public_games"),
+    line("· Private rooms", "· חֲדָרִים פְּרָטִיִּים", "private_games"),
+    line("· Class games", "· מִשְׂחָקֵי כִּתָּה", "class_games"),
   ]));
 
   const title = document.createElement("p");
   title.className = "stats-title";
-  title.textContent = "Day by day (last 30 days)";
+  setBilingual(title, "Day by day (last 30 days)", "יוֹם אַחֲרֵי יוֹם (30 הַיָּמִים הָאַחֲרוֹנִים)");
   statsBody.appendChild(title);
   const daily = data.daily || [];
   if (!daily.length) {
     const none = document.createElement("p");
-    none.textContent = "Nothing counted yet.";
+    setBilingual(none, "Nothing counted yet.", "עוֹד לֹא נִסְפַּר כְּלוּם.");
     statsBody.appendChild(none);
     return;
   }
-  statsBody.appendChild(statsTable(["Day", "Opened", "Phones", "Games", "Players"],
+  statsBody.appendChild(statsTable([["Day", "יוֹם"], ["Opened", "נִפְתַּח"], ["Phones", "טֶלֶפוֹנִים"], ["Games", "מִשְׂחָקִים"], ["Players", "שַׂחְקָנִים"]],
     daily.map((d) => [d.day, String(d.visits), String(d.phones), String(d.games), String(d.plays)])));
 }

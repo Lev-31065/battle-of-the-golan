@@ -406,8 +406,8 @@ function updateProgressSummary() {
     setBilingual(el, "📚 Every question you answer is saved on this phone.", "📚 כָּל תְּשׁוּבָה נִשְׁמֶרֶת בַּטֶּלֶפוֹן הַזֶּה.");
   } else {
     setBilingual(el,
-      `📚 Words practiced: ${practiced} · Words you know well: ${known}`,
-      `📚 מִלִּים שֶׁתֻּרְגְּלוּ: ${practiced} · מִלִּים יְדוּעוֹת הֵיטֵב: ${known}`);
+      `📚 Words: ${practiced} practiced · ${known} known well`,
+      `📚 מִלִּים: ${practiced} תֻּרְגְּלוּ · ${known} יְדוּעוֹת הֵיטֵב`);
   }
 }
 updateProgressSummary();
