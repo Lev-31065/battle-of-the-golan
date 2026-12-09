@@ -481,7 +481,8 @@ const RACE = {
   rimonBlastLong: 2600,   // …and this far up and down the path. Was 1700
   rimonTrigger: 0.45,     // a DROPPED rimon waits on the path and blows up when a sled comes this close sideways…
   rimonLife: 25,          // …or by itself after this many seconds
-  spinTime: 1.0,          // hit by a banana peel, a mango or a rimon: you spin round for this many seconds…
+  spinTime: 1.0,          // hit by a banana peel, a pigeon or a rimon: you spin round for this many seconds…
+  mangoSpinTime: 2.2,     // (…but a MANGO spins you round for longer: Daniel 2026-12-09)
   spinSpeed: 0.35,        // …and drop to this much of your speed…
   spinRecover: 2.5,       // …and for this many seconds after the spin, you speed up slowly again…
   spinRecoverAccel: 0.4,  // …at this much of the usual rate (Daniel 2026-12-09: spinning out should cost more)
@@ -689,7 +690,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-09e";
+const GAME_VERSION = "2026-12-09f";
 
 // ---------- Helpers ----------
 
@@ -713,8 +714,13 @@ window.addEventListener("error", (event) => {
 
 // Mt Hermon Racing: how fast a sled may speed up, this long after it started spinning out
 // (1 = as usual; just after a spin, slower: RACE.spinRecover). Phones and the referee both use it.
-function spinAccel(since) {
-  return since >= 0 && since < RACE.spinTime + RACE.spinRecover ? RACE.spinRecoverAccel : 1;
+// spinFor = how long that spin lasts (spinLength).
+function spinAccel(since, spinFor) {
+  return since >= 0 && since < (spinFor || RACE.spinTime) + RACE.spinRecover ? RACE.spinRecoverAccel : 1;
+}
+// How long a sled spins round when `kind` hits it ("mango", "banana", "crash"…).
+function spinLength(kind) {
+  return kind === "mango" ? RACE.mangoSpinTime : RACE.spinTime;
 }
 
 function distance(a, b) {

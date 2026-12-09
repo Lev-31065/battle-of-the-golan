@@ -1627,7 +1627,8 @@ function makeSled(color, look, scene) {
   B.place(0, 0, 0, 0, 0.06);
   if (hands) for (const s of [-1, 1]) B.pipe([s * pose.hand[0], pose.hand[1] + pose.lift, pose.hand[2] + 2], 0.9, [s * 7, hands[1], hands[2]], 0.9, rgb3("#3b2414"), false, 5);
   if (flagAt) B.pipe([flagAt[0], flagAt[1], flagAt[2]], 1.2, [flagAt[0], flagAt[1] + 49, flagAt[2]], 1.2, rgb3("#6b4423"), true, 6); // the flag's stick
-  sled.add(new THREE.Mesh(B.smoothGeometry(), w3.smoothPaint));
+  u.body = new THREE.Mesh(B.smoothGeometry(), w3.smoothPaint); // (the horse's body bobs up and down as it gallops: animateSled)
+  sled.add(u.body);
   // The flag itself: a little picture that waves. (The horse has none.)
   if (!w3.flagPicture) w3.flagPicture = makeFlagPicture();
   const flagHolder = new THREE.Group();
@@ -1659,7 +1660,7 @@ function makeSled(color, look, scene) {
   sled.add(shadow);
   u.flagHolder = flagHolder; u.shadow = shadow;
   sled.userData = u;
-  animateSled(sled, 0, 0, 0);
+  animateSled(sled, 0, 0, 0, 0);
   (scene || w3.scene).add(sled);
   return sled;
 }
@@ -1733,8 +1734,8 @@ function buildTractor(B, main, part, u) {
   for (const s of [-1, 1]) {
     for (let k = 0; k < 6; k++) {
       const a0 = 0.15 + k / 6 * (Math.PI - 0.3), a1 = 0.15 + (k + 1) / 6 * (Math.PI - 0.3);
-      B.quad([s * 32, 26 + Math.sin(a0) * 31, 22 + Math.cos(a0) * 31], [s * 49, 26 + Math.sin(a0) * 31, 22 + Math.cos(a0) * 31],
-        [s * 49, 26 + Math.sin(a1) * 31, 22 + Math.cos(a1) * 31], [s * 32, 26 + Math.sin(a1) * 31, 22 + Math.cos(a1) * 31], paint);
+      B.quad([s * 29, 26 + Math.sin(a0) * 31, 22 + Math.cos(a0) * 31], [s * 46, 26 + Math.sin(a0) * 31, 22 + Math.cos(a0) * 31],
+        [s * 46, 26 + Math.sin(a1) * 31, 22 + Math.cos(a1) * 31], [s * 29, 26 + Math.sin(a1) * 31, 22 + Math.cos(a1) * 31], paint);
     }
   }
   // The wheels: a fat tire with ridges across it (so you can see it turn), and a yellow hub with bolts.
@@ -1753,9 +1754,14 @@ function buildTractor(B, main, part, u) {
     }
   };
   for (const s of [-1, 1]) {
-    u.wheels.push({ mesh: part([s * 40.5, 26, 22], wheel(26, 15)), r: 26 });
-    u.wheels.push({ mesh: part([s * 29, 14, 112], wheel(14, 9)), r: 14 });
+    u.wheels.push({ mesh: part([s * 37.5, 26, 22], wheel(26, 15)), r: 26 });
+    u.wheels.push({ mesh: part([s * 27, 14, 112], wheel(14, 9)), r: 14 });
   }
+  // The axles, joining the wheels to the body: a thick housing at the back, a beam at the front.
+  B.box(0, 26, 22, 36, 13, 16, paintDark);
+  B.pipe([-31, 26, 22], 4.5, [31, 26, 22], 4.5, metal, true, 10);
+  B.pipe([-23, 14, 112], 3, [23, 14, 112], 3, metal, true, 8);
+  B.box(0, 19, 112, 12, 12, 10, paintDark);
   return [-41, 56, 6];
 }
 
@@ -1800,22 +1806,40 @@ function buildHorse(B, main, part, u) {
     P.pipe([0, -19, 0.5], 3.3, [0, -34, 0], 2.9, coat, false, 10);
     P.ball(0, -37, 0.8, 3.6, 3, 4.6, hoof, 5, 10);
   };
-  for (const [s, z, phase] of [[1, 82, 0], [-1, 82, Math.PI], [1, 26, Math.PI], [-1, 26, 0]]) u.legs.push({ mesh: part([s * 9, 40, z], leg, H, back), phase });
+  for (const [s, z, phase, front] of [[1, 82, Math.PI, true], [-1, 82, Math.PI + 0.5, true], [1, 26, 0, false], [-1, 26, 0.5, false]]) {
+    const mesh = part([s * 9, 40, z], leg, H, back);
+    u.legs.push({ mesh, phase, front, y: mesh.position.y });
+  }
   B.place(0, 0, 0, 0, 0.06);
   return [0, 78 * H, 124 * H - seat * (H - 1)];
 }
 
 // The moving parts: the tractor's wheels turn, the horse's legs trot, the wizard's birds fly
-// round his head. speed = 0 … 1, dt = the time since the last frame.
+// round his head. speed = 0 … 1, dt = the time since the last frame, air = how high it is flying.
 // (The wheels turn more slowly than they really would: at full speed, real ones turn so fast
 // that on a screen they seem to stand still or go backwards.)
-function animateSled(sled, time, speed, dt) {
+// The HORSE gallops: the faster it goes, the faster its legs move (slow = a gentle trot), and
+// with every stride its body and its rider bounce up and rock a little. In a JUMP it tucks its
+// front legs up under its chest and stretches its back legs out behind (Daniel 2026-12-09).
+function animateSled(sled, time, speed, dt, air) {
   const u = sled.userData;
   u.wheelTurn = (u.wheelTurn || 0) + dt * Math.min(7, speed * RACE.maxSpeed * U3 / 1.56);
-  u.gait = (u.gait || 0) + dt * (speed > 0.02 ? 5 + 9 * speed : 0);
   for (const w of u.wheels) w.mesh.rotation.x = -u.wheelTurn * 26 / w.r;
-  const stride = Math.min(1, speed * 3);
-  for (const leg of u.legs) leg.mesh.rotation.x = Math.sin(u.gait + leg.phase) * 0.6 * stride;
+  if (u.legs.length) {
+    const pace = Math.min(1.3, speed);
+    u.gait = (u.gait || 0) + dt * (pace > 0.02 ? Math.PI * 2 * (0.4 + 2.3 * pace) : 0); // (strides per second: 0.4 + 2.3 × speed)
+    const stride = Math.min(1, pace * 2.5);
+    const flying = (air || 0) > 30 ? 1 : 0;
+    u.jump = (u.jump || 0) + (flying - (u.jump || 0)) * Math.min(1, dt * 10);
+    const bob = (1 - Math.cos(u.gait)) * 0.5 * 0.45 * stride * (1 - u.jump);
+    u.body.position.y = bob;
+    u.body.rotation.x = Math.sin(u.gait) * 0.045 * stride * (1 - u.jump);
+    for (const leg of u.legs) {
+      const run = Math.sin(u.gait + leg.phase) * 0.65 * stride, tuck = leg.front ? 1.25 : -0.85;
+      leg.mesh.rotation.x = run * (1 - u.jump) + tuck * u.jump;
+      leg.mesh.position.y = leg.y + bob;
+    }
+  }
   u.birds.forEach((bird, k) => {
     const a = time * 1.7 + k * Math.PI, R = 2.5, flap = Math.sin(time * 16 + k * 2);
     bird.position.set(Math.cos(a) * R, 6.8 + Math.sin(time * 2.3 + k) * 0.35 + flap * 0.06, -2.6 + Math.sin(a) * R);
@@ -1844,8 +1868,8 @@ function race3dLookPicture(look, color, size) {
   P.renderer.setSize(px, px, false);
   const model = makeSled(color, look, P.scene);
   model.userData.shadow.visible = false;
-  model.userData.gait = 1.2;
-  animateSled(model, 0.6, 0.5, 0); // (the horse in mid-stride, the birds round the wizard's head)
+  model.userData.gait = 1.4;
+  animateSled(model, 0.6, 0.5, 0, 0); // (the horse in mid-stride, the birds round the wizard's head)
   // Seen from the front, a little to one side and from above, so you see the rider's face.
   const box = new THREE.Box3().setFromObject(model), mid = new THREE.Vector3(), dims = new THREE.Vector3();
   box.getCenter(mid); box.getSize(dims);
@@ -1917,7 +1941,7 @@ function poseSled(sled, o, time, dt) {
   sled.rotation.x = u.pitch + Math.abs(wobble) * 0.5; // (kicked up by a crash)
   sled.rotation.z = u.roll + wobble * 0.6;
   u.flagHolder.rotation.y = 0.7 + Math.sin(time * 9) * 0.25;
-  animateSled(sled, time, o.speed || 0, dt); // (wheels, legs, birds)
+  animateSled(sled, time, o.speed || 0, dt, o.air || 0); // (wheels, legs, birds)
   // Its shadow stays on the ground while it flies (and gets smaller the higher it is).
   u.shadow.visible = !o.float;
   u.shadow.position.y = 0.1 - air;

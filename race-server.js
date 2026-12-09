@@ -491,13 +491,14 @@ function raceDrag(q, thing) {
   if (owner && !owner.bot && owner.id !== q.id) toast(`🐧 Your penguin caught ${q.name}!`, `🐧 הַפִּינְגְּוִין תָּפַס אֶת ${q.name}!`, owner.id);
 }
 
-// A rimon blows up: every sled close enough spins out. (Not the sled that THREW it; one that
-// DROPPED it can be caught, once its first safe moment is over. Sleds flying high are out of reach.)
+// A rimon blows up: EVERY sled close enough spins out, even one that was hit a moment ago
+// (Daniel 2026-12-09). (Not the sled that THREW it; one that DROPPED it can be caught, once its
+// first safe moment is over. Sleds flying high, carried by an eagle or dragged by a penguin are out of reach.)
 function raceExplode(thing) {
   server.race.booms.push({ id: thing.id, x: thing.x, y: thing.y, at: server.time });
   for (const q of Object.values(server.players)) {
     if (q.id === thing.owner && (thing.thrown || server.time < thing.ownerSafeUntil)) continue;
-    if (q.finished || q.air > 300 || server.time < q.safeUntil) continue;
+    if (q.finished || q.air > 300 || server.time < (q.eagleEnd || LONG_AGO) || server.time < (q.dragEnd || LONG_AGO)) continue;
     if (Math.abs(q.x - thing.x) > RACE.rimonBlast) continue;
     if (Math.abs(q.y + RACE.sledLength / 2 - thing.y) > RACE.rimonBlastLong) continue;
     raceHit(q, thing);
@@ -512,7 +513,8 @@ function raceHit(q, thing) {
   q.safeUntil = server.time + RACE.itemSafeTime;
   if (q.bot) {
     q.speed *= RACE.spinSpeed;
-    q.spinUntil = server.time + RACE.spinTime;
+    q.spinFrom = server.time;
+    q.spinUntil = server.time + spinLength(thing.kind);
   }
   const owner = server.players[thing.owner];
   if (!q.bot) {
@@ -537,7 +539,11 @@ function raceGoatHit(id, dir) {
 
 // How long ago a bot started spinning out (hit by something, or a crash). For spinAccel (rules.js).
 function raceBotSinceSpin(p) {
-  return server.time - Math.max((p.spinUntil || LONG_AGO) - RACE.spinTime, p.selfSpinAt || LONG_AGO);
+  return server.time - Math.max(p.spinFrom || LONG_AGO, p.selfSpinAt || LONG_AGO);
+}
+// …and how long that spin lasts.
+function raceBotSpinFor(p) {
+  return (p.spinFrom || LONG_AGO) > (p.selfSpinAt || LONG_AGO) ? p.spinUntil - p.spinFrom : RACE.spinTime;
 }
 
 // SLIPSTREAM for a bot (a player's phone does its own: race-game.js): right behind another sled
@@ -571,6 +577,13 @@ function raceRemoveBots() {
   }
 }
 
+// What a race bot looks like: about 1 in 4 rides the farmer's tractor, 1 in 4 the archer's
+// horse (Daniel 2026-12-09), and the rest ride a sled in a wool hat or a kippah.
+function raceBotLook() {
+  const roll = Math.random();
+  return roll < 0.25 ? "tembel" : roll < 0.5 ? "bandit" : roll < 0.75 ? "kippa" : "none";
+}
+
 function raceAddBots() {
   const humans = Object.keys(server.players).length;
   for (let i = 0; humans + i < RACE.bots && i < RACE.botNames.length; i++) {
@@ -582,6 +595,7 @@ function raceAddBots() {
       spawnCount: 0,
       lastSeen: server.time,
       bot: true,
+      look: raceBotLook(), // (some bots ride a tractor or a horse, like players with those looks)
       skill: RACE.botSkill[i % RACE.botSkill.length],
       right: RACE.botRight[i % RACE.botRight.length], // how often it gets a gate right
       lead: (RACE.botLead[i % RACE.botLead.length] || 0) * RACE.maxSpeed, // how far ahead of the best player it may get before it eases off (track units)
@@ -664,7 +678,7 @@ function raceBotRide(p, dt, spinning) {
     * (server.time < p.boostUntil ? RACE.boostSpeed : 1) * (server.time < (p.anonaUntil || LONG_AGO) ? RACE.anonaSpeed : 1)
     * (orange ? RACE.orangeSpeed : 1) * (spinning ? RACE.spinSpeed : 1);
   if (p.speed > top) p.speed = Math.max(top, p.speed - (spinning ? RACE.offTrackSlowdown : sinceOrange >= 0 && sinceOrange < 2 ? RACE.orangeFade : RACE.coast) * dt);
-  else p.speed = Math.min(top, p.speed + RACE.accel * (orange ? RACE.orangeKick : 1) * spinAccel(raceBotSinceSpin(p)) * dt);
+  else p.speed = Math.min(top, p.speed + RACE.accel * (orange ? RACE.orangeKick : 1) * spinAccel(raceBotSinceSpin(p), raceBotSpinFor(p)) * dt);
   ride.s += Math.max(0, p.speed) * U * dt;
   if (ride.s >= ride.length) {
     // Back on the path.
@@ -852,7 +866,7 @@ function raceMoveBot(p, dt) {
     * raceBotDraft(p, dt); // (faster where the path is steep, like a player) (And in another sled's slipstream.)
   // (Momentum, like a player: speed it has from a steep bit or a boost is lost gently. Deep snow and spinning out brake hard.)
   if (p.speed > top) p.speed = Math.max(top, p.speed - (offPath || spinning ? RACE.offTrackSlowdown : sinceOrange >= 0 && sinceOrange < 2 ? RACE.orangeFade : skidding ? RACE.skidBrake : RACE.coast) * dt);
-  else p.speed = Math.min(top, p.speed + RACE.accel * (orange ? RACE.orangeKick : boosting ? 3 : 1) * spinAccel(raceBotSinceSpin(p)) * dt);
+  else p.speed = Math.min(top, p.speed + RACE.accel * (orange ? RACE.orangeKick : boosting ? 3 : 1) * spinAccel(raceBotSinceSpin(p), raceBotSpinFor(p)) * dt);
 
   // Running into things, exactly like a player's sled: a bush or a snowman only slows it down;
   // a tree or a rock takes most of its speed and knocks it aside.

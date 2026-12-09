@@ -771,6 +771,8 @@ function drawRide(ctx, p, y, time) {
       }
       ctx.restore();
     };
+    box(-4, 0, 8, (R + 6) * 2, 3, "#4b5563");             // the back axle…
+    box(36, 0, 6, (R - 4) * 2, 3, "#4b5563");             // …and the front one, joining the wheels to the body
     for (const side of [-1, 1]) {
       wheel(-4, side * (R + 6), 26, 12);
       wheel(36, side * (R - 4), 14, 8);

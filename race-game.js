@@ -38,6 +38,7 @@ let myAir = 0;            // how high my sled is above the ground (0 = on the gr
 let myVy = 0;             // how fast it is going up (minus = coming down)
 let carveTime = 0;        // how long I have been carving round this bend (for the carve boost)
 let spinAt = -Infinity;   // when a banana peel or a mango last hit me
+let spinFor = RACE.spinTime; // …and how long that spin lasts (a mango: longer. spinLength in rules.js)
 let mySpinCount = 0;      // how many hits the referee has counted for me (when it goes up, I spin)
 let inWater = false;      // my sled has landed in the Kinneret
 let itemUsedAt = -Infinity; // when I last used a gift (so the button hides straight away)
@@ -379,7 +380,7 @@ function easyRideUpdate(me, dt, spinning) {
   const top = RACE.maxSpeed * RACE.easySpeed * ride.speed * (gameTime < boostUntil ? RACE.boostSpeed : 1) * (gameTime < anonaUntil ? RACE.anonaSpeed : 1)
     * (orange ? RACE.orangeSpeed : 1) * (spinning ? RACE.spinSpeed : 1);
   if (mySpeed > top) mySpeed = Math.max(top, mySpeed - (spinning ? RACE.offTrackSlowdown : fading ? RACE.orangeFade : RACE.coast) * dt);
-  else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : 1) * spinAccel(gameTime - spinAt) * dt);
+  else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : 1) * spinAccel(gameTime - spinAt, spinFor) * dt);
   ride.s += Math.max(0, mySpeed) * U * dt;
   if (ride.s >= ride.length) {
     // Back on the path.
@@ -491,10 +492,12 @@ returnButton.addEventListener("pointerdown", (event) => {
 });
 
 // How far round a sled has spun, this long after being hit (two full turns, slowing down).
-function spinAngle(since) {
-  if (since < 0 || since >= RACE.spinTime) return 0;
-  const t = since / RACE.spinTime;
-  return (1 - (1 - t) * (1 - t)) * Math.PI * 4;
+// (A longer spin, from a mango, goes round more times.)
+function spinAngle(since, length) {
+  const long = length || RACE.spinTime;
+  if (since < 0 || since >= long) return 0;
+  const t = since / long;
+  return (1 - (1 - t) * (1 - t)) * Math.PI * 4 * long / RACE.spinTime;
 }
 
 // Which side of the screen (or which arrow key) is held: -1 = left, 0 = none, 1 = right.
@@ -537,7 +540,7 @@ function raceUpdate(dt) {
     seen.air += ((other.air || 0) - seen.air) * Math.min(1, dt * 12);
     // (A sled that drops from one stretch of path to another: show it there at once, do not glide it all the way round.)
     if (other.targetY !== undefined && Math.abs(other.targetY - other.y) > 4000) { other.y = other.targetY; other.x = other.targetX; }
-    if ((other.spinCount || 0) > seen.spinCount) seen.spinAt = gameTime;
+    if ((other.spinCount || 0) > seen.spinCount) { seen.spinAt = gameTime; seen.spinFor = spinLength(other.spinKind); }
     seen.spinCount = other.spinCount || 0;
   }
 
@@ -546,13 +549,14 @@ function raceUpdate(dt) {
     if ((me.spinCount || 0) > mySpinCount && mySpins > 0) mySpins -= 1; // (my own crash: I am spinning already)
     else if ((me.spinCount || 0) > mySpinCount && started) {
       spinAt = gameTime;
+      spinFor = spinLength(me.spinKind);
       mySpeed *= RACE.spinSpeed;
       carveTime = 0;
       playSound("spin");
     }
     mySpinCount = me.spinCount || 0;
   }
-  const spinning = gameTime - spinAt < RACE.spinTime;
+  const spinning = gameTime - spinAt < spinFor;
 
   // Did a PENGUIN catch me? (The referee counts the catches, like the hits above, and says which
   // way it drags me.) For a moment it drags me sideways, off the path, and slows me down.
@@ -725,7 +729,7 @@ function raceUpdate(dt) {
     for (const other of Object.values(players)) {
       if (other.id === client.myId || through) continue;
       const seen = otherSleds.get(other.id);
-      if ((seen && gameTime - seen.spinAt < RACE.spinTime + 0.5) || (other.speed || 0) < RACE.maxSpeed * RACE.bumpSlow) continue;
+      if ((seen && gameTime - seen.spinAt < (seen.spinFor || RACE.spinTime) + 0.5) || (other.speed || 0) < RACE.maxSpeed * RACE.bumpSlow) continue;
       const touch = sledsTouch(me, other);
       if (!touch) continue;
       if (touch.behind) {
@@ -787,7 +791,7 @@ function raceUpdate(dt) {
     if (inWater) mySpeed = Math.max(0, mySpeed - RACE.waterDrag * dt); // the lake stops the sled
     else if (flying) { /* in the air it just keeps its speed */ }
     else if (mySpeed > top) mySpeed = Math.max(top, mySpeed - braking * dt);
-    else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : boosting || anona ? 3 : drafting ? 1.5 : 1) * spinAccel(gameTime - spinAt) * dt);
+    else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : boosting || anona ? 3 : drafting ? 1.5 : 1) * spinAccel(gameTime - spinAt, spinFor) * dt);
 
     // Running into things. (Trees and rocks stand beside the path, and a few right on it, so watch out!)
     //   SOFT things (a bush, a snowman): the sled ploughs right through in a big spray of
@@ -976,8 +980,9 @@ function hardCrash(hit) {
   crashPower = Math.max(0, Math.min(1, mySpeed / RACE.maxSpeed));
   mySpeed *= hit.rock ? RACE.rockHitSpeed : RACE.hardHitSpeed; // (a rock nearly stops me)
   playSound("clack", 0.35 + 0.65 * crashPower);
-  if (crashPower >= RACE.spinHitFrom && gameTime - spinAt > RACE.spinTime + 1) {
+  if (crashPower >= RACE.spinHitFrom && gameTime - spinAt > spinFor + 1) {
     spinAt = gameTime;
+    spinFor = RACE.spinTime;
     mySpins += 1;
     playSound("spin");
     sendToServer({ type: "spun" });
@@ -1132,7 +1137,7 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
   if (!inAir) {
     // (Momentum: speed I carried in is lost gently, not all at once. Spinning out still brakes hard.)
     if (mySpeed > top) mySpeed = Math.max(top, mySpeed - (spinning ? RACE.offTrackSlowdown : fading ? RACE.orangeFade : onPath || trail ? RACE.coast : RACE.roamCoast) * dt);
-    else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : 1) * spinAccel(gameTime - spinAt) * dt);
+    else mySpeed = Math.min(top, mySpeed + RACE.accel * (orange ? RACE.orangeKick : 1) * spinAccel(gameTime - spinAt, spinFor) * dt);
   }
   myCarve = inAir ? 0 : steer;
   if (trail && lastSecret !== trail.trail) {
@@ -1437,7 +1442,7 @@ function raceRender() {
       const seen = otherSleds.get(p.id) || { air: 0, spinAt: -Infinity };
       return {
         id: p.id, y: p.y, x: p.x, color: p.color, name: p.name, look: p.look, turn: (p.steer || 0) * RACE.maxTurn, speed: Math.max(0, p.speed || 0) / RACE.maxSpeed,
-        air: seen.air, spin: spinAngle(gameTime - seen.spinAt), float: p.y >= TRACK.waterZ && seen.air < 20,
+        air: seen.air, spin: spinAngle(gameTime - seen.spinAt, seen.spinFor), float: p.y >= TRACK.waterZ && seen.air < 20,
         gas: (p.gasUntil || -Infinity) > gameTime,
       };
     });
@@ -1489,7 +1494,7 @@ function raceRender() {
     // (the same as off the path), so a sled cutting across a bend stays in front of the camera.
     // (Standing still, or thrown back by a gate: the old way, along the path and the sled's nose.)
     // (Not in easy mode: there a lane change is quick and sideways, and the view should stay calm.)
-    const moving = RACE.cameraMotion && !easyMode && !roaming && gameTime - moveAt < 0.2 && gameTime - spinAt > RACE.spinTime;
+    const moving = RACE.cameraMotion && !easyMode && !roaming && gameTime - moveAt < 0.2 && gameTime - spinAt > spinFor;
     // (The sled is then drawn pointing the way it moves, with its nose a little further into the turn.)
     if (moving) sledTurn = around(moveHeading - HERE.heading) + mySteer * RACE.maxTurn * 0.3;
     // (Just broke free to turn further, or just came back onto the path: the sled is worked out a
@@ -1527,7 +1532,7 @@ function raceRender() {
       along: myY, side: myX, turn: sledTurn, viewTurn, racing, time: gameTime, gate, free: roaming,
       color: (me && me.color) || RACE.colors[0], look: me && me.look,
       sleds, things,
-      air: racing ? myAir + hop : 0, spin: spinAngle(gameTime - spinAt), float: racing && inWater, // flying, spinning out, floating in the lake
+      air: racing ? myAir + hop : 0, spin: spinAngle(gameTime - spinAt, spinFor), float: racing && inWater, // flying, spinning out, floating in the lake
       charge: 0,
       gas: racing && (me.gasUntil || -Infinity) > gameTime, // (gas is pouring out behind my sled)
       bounce: myAir > 0 || inWater ? 0 : inDeepSnow ? Math.sin(gameTime * 30) * 0.12 : Math.sin(gameTime * 18) * 0.03 * fraction,
@@ -1569,7 +1574,7 @@ function raceRender() {
   }
   ctx.globalAlpha = 1;
   // (The sled points a bit further round than the view, so you can see it turning.)
-  if (!sledOnScreen) drawSled(ctx, w / 2, bottom, size, me.color || RACE.colors[0], mySteer * RACE.maxTurn - viewTurn * 0.5 + spinAngle(gameTime - spinAt), gameTime, null);
+  if (!sledOnScreen) drawSled(ctx, w / 2, bottom, size, me.color || RACE.colors[0], mySteer * RACE.maxTurn - viewTurn * 0.5 + spinAngle(gameTime - spinAt, spinFor), gameTime, null);
 
   // The race info on top.
   const order = raceOrder();
@@ -1598,7 +1603,7 @@ function raceRender() {
     feedback: gateFeedback && gameTime < gateFeedback.until ? gateFeedback : null,
     boosting,
     flying: myAir > 120,
-    spinning: gameTime - spinAt < RACE.spinTime,
+    spinning: gameTime - spinAt < spinFor,
     inWater,
   });
 }

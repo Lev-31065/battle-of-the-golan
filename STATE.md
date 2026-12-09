@@ -69,6 +69,12 @@
   - Claude's choices, not objected to: an untouched grenade explodes by itself at 20 s; tree grenades are hidden traps (not pick-up-able); 💣 icon (no pomegranate emoji).
 - **Step 7: % mastery on deck dashboard rows (2026-11-11, v 11-11e), Daniel: "looks good" (2026-11-12):** `makeMastery(deck)` in `decks.js` = `deckProgress()` (progress.js): words at flashcard level 3+ ÷ deck words, for whoever is logged in on that computer. Bar + % under the word count (`.deck-row-right` stacks them), green at 100%. On every row except Auto. `.deck-columns` = `repeat(3, minmax(0, 1fr))` so the bars can't widen a column.
 
+## v 2026-12-09f (uploaded, headless-tested): horse gallop, tractor axles, bot rides, mango spin, rimon
+- race-3d.js `animateSled(sled, time, speed, dt, air)`: horse `u.gait` advances 2π(0.4 + 2.3·speed)/s, `u.body` (main mesh) bobs + rocks, legs follow the bob; `u.jump` eases to 1 when air > 30 (front legs tuck 1.25, back legs -0.85). Gallop leg phases: hind 0/0.5, front π/π+0.5. Tractor rear wheels x ±37.5, front ±27, axle housing + beams.
+- race-server.js `raceBotLook()`: 25% tembel, 25% bandit, 25% kippa, 25% none.
+- Spin length per kind: `spinLength(kind)` (rules.js; mango = `RACE.mangoSpinTime` 2.2, else spinTime 1). Phone: `spinFor`, `seen.spinFor`, `spinAngle(since, length)`, `spinAccel(since, spinFor)`. Bots: `p.spinFrom`, `raceBotSpinFor`.
+- `raceExplode` no longer skips sleds that are item-safe; only eagle (`eagleEnd`) / penguin (`dragEnd`) sleds and high fliers.
+
 ## v 2026-12-09e (uploaded, headless-tested): the normal player by gender
 - `kippa` is a hidden look (`hidden: true`, cost 0, not in the picker or unlock toasts). looks.js: `myPickedLook()` = what I picked (or "none"); `myLook()` = that, but "none" becomes `normalLook()` = "kippa" if `myGender` is "m", "none" if "f". "Just me" card shows the gender's version. Ninja 25 (cheapest now).
 
