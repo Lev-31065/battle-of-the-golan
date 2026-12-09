@@ -1,13 +1,24 @@
 # Next session
 
-## 2026-12-09
-- Live version: **v 2026-12-09b**: pigeon + eagle gifts, gifts by place (middle = ~40% pigeons/penguins, back = ~35% eagles), slipstream, slower spin recovery, bigger rimon blast. Before that, **12-09a**: smooth turning past the limit, back-to-path button only when really off the path, gate gifts replace what you hold, 40% penguins when not first, a 2nd penguin goes for 2nd place while the leader is dragged, skip a gate if far off the path (close = bounced).
-- **12-09c** live: penguin drags away from paths further down, penguins/pigeons claim sleds in order, eagles only 6th/7th, fewer pigeons, 15 gates (3 at the end instead of 5).
-- **Looks answers (Daniel 2026-12-09):** kippa look, cost 25 (cheapest); Ninja second cheapest, a normal round character just dressed differently; tractor/horse = looks only, same speed; make legs/wheels look like they move; remove Cool kid, Cowboy, King (pickers go back to "Just me").
-- **12-09d** live (the looks step, headless-tested + screenshots, NOT yet tried by Daniel): looks are now Just me 0, Kippah 25, Ninja 50, Farmer 100 (rides a tractor, wheels turn), Wizard 250 (two birds fly round him), Archer 400 (rides a horse, legs trot; cloak back is round now, no fishy point). Cool kid, Cowboy, King removed (wearers fall back to Just me). The picker shows the 3D race look (`race3dLookPicture`). Claude's choice: the race's default rider now wears a wool hat with a pom-pom (so "Kippah" is something you unlock); tallit scarf + tzitzit come with the Kippah look.
-- **12-09e** live (Daniel's answer): no Kippah card any more. The NORMAL player depends on the masculine/feminine choice (`myGender`): masculine = kippah (race: kippah + tallit scarf + tzitzit; CTF: kippah on the head), feminine = race wool hat, CTF nothing. `myLook()` sends hidden look "kippa" for masculine; `myPickedLook()` is what the picker marks. Ninja is now the cheapest look (25).
-- **12-09f** live (Daniel tried the tractor + horse, loved them): tractor wheels sit closer in on visible axles (3D + CTF); the horse gallops (leg speed follows sled speed, body + rider bounce each stride) and tucks its legs in a jump; ~1/4 of race bots ride a tractor, ~1/4 a horse (CTF bots not yet: ask Daniel); a mango spins you 2.2 s (was 1 s, `mangoSpinTime`); a rimon now spins EVERY sled in the blast, even one hit a moment ago (not eagle-carried / penguin-dragged ones).
-- Test rig now lives in the 2026-12-09 scratchpad (`.../claude/s/853560325200/scratchpad/rig`). `t-common.js` must override `raceEasy = () => false` and `steerInput` (headless localStorage fails = easy mode on).
+## Where we stopped (2026-12-09)
+- Live version: **v 2026-12-09f** (https://lev-31065.github.io/battle-of-the-golan/). All of today's versions are headless-tested; details of each are at the top of STATE.md.
+- Today, Mt Hermon Racing:
+  - **12-09a:** smooth turning past the limit; the back-to-path button shows only when really off the path; a gate gift replaces what you hold; skipping a gate is allowed when far off the path (close = bounced in front of it).
+  - **12-09b:** new **pigeon** (flies to 1st place, spin-out) and **eagle** (carries you ahead) gifts; gifts by place; **slipstream**; slower spin recovery; bigger rimon blast.
+  - **12-09c:** the penguin drags away from paths further down; penguins/pigeons claim sleds in launch order (1st already claimed by a penguin or being dragged → next one goes for 2nd, etc.); eagles only for 6th/7th; fewer pigeons; 15 gates (3 at the end instead of 5).
+  - **12-09f:** a mango spins you 2.2 s (`mangoSpinTime`); a rimon spins EVERY sled in the blast.
+- Today, looks (both games):
+  - **12-09d:** looks are Just me, Ninja 25, Farmer 100 (rides a tractor), Wizard 250 (two birds circle him), Archer 400 (rides a horse; the cloak's back is round, no fishy point). Cool kid, Cowboy, King removed. The picker shows the 3D race look.
+  - **12-09e:** the normal player follows the masculine/feminine choice: masculine = kippah (race: + tallit scarf + tzitzit), feminine = wool hat in the race, nothing in CTF. No Kippah card.
+  - **12-09f:** tractor wheels on axles; the horse gallops (leg speed follows speed, rider bounces) and tucks its legs in jumps; ~1/4 of race bots ride a tractor, ~1/4 a horse.
+- Daniel tried the tractor and the horse (12-09e) and loved them and "all of the animals".
+- Test rig: `.../claude/s/853560325200/scratchpad/rig` (may be gone after a reboot). `t-common.js` must override `raceEasy = () => false` and `steerInput`; `shot.sh` takes screenshots; `t-big.js` / `t-big2.js` draw the look pictures large.
+
+## Next steps
+1. Daniel tests 12-09f: the horse at different speeds and over a ramp, the tractor axles, the mango spin length (2.2 s: too long/short?), rimons hitting everyone nearby.
+2. Ask Daniel: should Capture the Flag bots ride tractors and horses too? (They are hexagons, so it would be a hexagon on a tractor/horse.)
+3. Still untested by Daniel from 12-09c: penguin drag direction near zigzags/hairpins, two penguins in a row going for 1st then 2nd, the new gate spacing.
+4. Older open items: easy-mode shortcuts for little kids, the orange gift, an app icon, the log-in card after every game or once per visit.
 
 ## Where we stopped (2026-12-08)
 - Live version then: v 2026-12-08f.
