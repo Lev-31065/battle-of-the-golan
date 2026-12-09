@@ -577,11 +577,11 @@ function raceRemoveBots() {
   }
 }
 
-// What a race bot looks like: about 1 in 4 rides the farmer's tractor, 1 in 4 the archer's
+// What a race bot looks like: about 1 in 4 is a farmer on a tractor, 1 in 4 an archer on a
 // horse (Daniel 2026-12-09), and the rest ride a sled in a wool hat or a kippah.
 function raceBotLook() {
   const roll = Math.random();
-  return roll < 0.25 ? "tembel" : roll < 0.5 ? "bandit" : roll < 0.75 ? "kippa" : "none";
+  return roll < 0.25 ? "tembel+tractor" : roll < 0.5 ? "bandit+horse" : roll < 0.75 ? "kippa" : "none";
 }
 
 function raceAddBots() {

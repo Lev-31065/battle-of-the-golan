@@ -1,15 +1,20 @@
-// looks.js — mastery points, the "My look" picker, and the "log in?" card after a game.
+// looks.js — mastery points, the SHOP (looks and mounts), and the "log in?" card after a game.
 //
 // MASTERY POINTS come from learning words (progress.js counts them: masteryPoints()).
-// LOOKS are whole outfits for your player (the list, with what each one costs, is LOOKS
-// in rules.js). They show in Capture the Flag and on your sled in Mt Hermon Racing.
-// Both are only for logged-in players: a guest still collects points on this phone, and
-// gets to keep them by logging in.
+// In the shop you SPEND them on LOOKS (whole outfits) and MOUNTS (a tractor, a horse). The lists,
+// with prices, are LOOKS and MOUNTS in rules.js. Each thing is bought once and is yours for good.
+// What you bought is saved with your progress (progress.owned: like "look:wizard", "mount:horse"),
+// so it follows your account. Buying is only for logged-in players: a guest still collects
+// points on this phone, and gets to keep them by logging in.
+// The shop opens from the home screen and from the waiting room before a game.
 
 const looksEl = document.getElementById("looks");
 const looksGrid = document.getElementById("looks-grid");
 const looksNote = document.getElementById("looks-note");
 const looksPoints = document.getElementById("looks-points");
+const shopPreview = document.getElementById("shop-preview");
+const shopName = document.getElementById("shop-name");
+const shopAction = document.getElementById("shop-action");
 const masteryLine = document.getElementById("mastery-points");
 const nudgeEl = document.getElementById("login-nudge");
 const nudgeNote = document.getElementById("nudge-note");
@@ -18,124 +23,241 @@ function isLoggedIn() {
   return typeof account !== "undefined" && Boolean(account.user);
 }
 
-// The look I picked in the picker, if I'm logged in and (still) have enough points for it.
-// Otherwise "none" (the normal player).
-function myPickedLook() {
-  const look = findLook(progress.look);
-  return isLoggedIn() && look && !look.hidden && masteryPoints() >= look.cost ? look.id : "none";
+// ---------- Points and what I own ----------
+
+function ownedList() {
+  return Array.isArray(progress.owned) ? progress.owned : [];
+}
+// kind = "look" or "mount". Free things (cost 0) are everybody's.
+function ownsIt(kind, item) {
+  return Boolean(item) && (item.cost === 0 || ownedList().includes(kind + ":" + item.id));
+}
+// Points spent so far: the price of everything I bought.
+function spentPoints() {
+  let spent = 0;
+  for (const key of ownedList()) {
+    const [kind, id] = key.split(":");
+    const item = kind === "look" ? findLook(id) : findMount(id);
+    if (item) spent += item.cost;
+  }
+  return spent;
+}
+// The points I can still spend.
+function walletPoints() {
+  return Math.max(0, masteryPoints() - spentPoints());
 }
 
-// The look the others see: the one I picked. The NORMAL player wears a kippah if I picked
-// masculine, and nothing special if I picked feminine (in the race: a wool hat) (Daniel 2026-12-09).
+// ---------- What I wear ----------
+
+// The look I picked in the shop, if I'm logged in and own it. Otherwise "none" (the normal player).
+function myPickedLook() {
+  const look = findLook(progress.look);
+  return isLoggedIn() && look && !look.hidden && ownsIt("look", look) ? look.id : "none";
+}
+// The mount I picked, if I'm logged in and own it. Otherwise "none" (a sled, or on foot).
+function myMount() {
+  const mount = findMount(progress.mount);
+  return isLoggedIn() && mount && ownsIt("mount", mount) ? mount.id : "none";
+}
+
+// What the others see: my look and my mount, as one word like "wizard+horse" (rules.js: findLook).
+// The NORMAL player wears a kippah if I picked masculine, and nothing special if I picked
+// feminine (in the race: a wool hat) (Daniel 2026-12-09).
 function myLook() {
   const picked = myPickedLook();
-  return picked === "none" ? normalLook() : picked;
+  return lookWithMount(picked === "none" ? normalLook() : picked, myMount());
 }
 function normalLook() {
   return typeof myGender !== "undefined" && myGender === "f" ? "none" : "kippa";
+}
+
+// Changed my look in the waiting room? Tell the room, so the others see it in the game.
+function tellRoomMyLook() {
+  if (typeof client === "undefined" || !client.myId || client.phase === "home") return;
+  const msg = { type: "look", look: myLook() };
+  if (client.isHost) serverHandle(client.myId, msg);
+  else sendToHost(msg);
 }
 
 // The line on the home screen: "⭐ 37 mastery points".
 function updateMasteryLine() {
   const points = masteryPoints();
   if (isLoggedIn()) {
-    setBilingual(masteryLine, `⭐ Mastery points: ${points}`, `⭐ נְקֻדּוֹת שְׁלִיטָה: ${points}`);
+    const wallet = walletPoints();
+    setBilingual(masteryLine, `⭐ Mastery points to spend: ${wallet}`, `⭐ נְקֻדּוֹת שְׁלִיטָה לִקְנִיּוֹת: ${wallet}`);
   } else if (points > 0) {
     setBilingual(masteryLine, `⭐ ${points} mastery points are waiting: log in to keep them`, `⭐ ${points} נְקֻדּוֹת שְׁלִיטָה מְחַכּוֹת לָכֶם: הִתְחַבְּרוּ כְּדֵי לִשְׁמֹר אוֹתָן`);
   } else {
-    setBilingual(masteryLine, "⭐ Log in to earn mastery points and unlock looks", "⭐ הִתְחַבְּרוּ כְּדֵי לִצְבֹּר נְקֻדּוֹת שְׁלִיטָה");
+    setBilingual(masteryLine, "⭐ Log in to earn mastery points and buy looks", "⭐ הִתְחַבְּרוּ כְּדֵי לִצְבֹּר נְקֻדּוֹת שְׁלִיטָה");
   }
 }
 
-// ---------- The "My look" picker ----------
+// ---------- The shop ----------
+
+const shop = { tab: "look", pick: null }; // which tab is open, and which thing is in the big picture
 
 function openLooks() {
+  shop.pick = shop.tab === "look" ? myPickedLook() : myMount();
   drawLooks();
   looksEl.hidden = false;
 }
 
+// The things on one tab (the hidden kippah is not for sale: it is the normal masculine player).
+function shopItems(kind) {
+  return kind === "look" ? LOOKS.filter((look) => !look.hidden) : MOUNTS;
+}
+function shopFind(kind, id) {
+  return kind === "look" ? findLook(id) : findMount(id);
+}
+// How a thing looks on ME: a look on the mount I ride now, a mount with my look on it now.
+// ("Just me" = with a kippah or without, like in the game.)
+function shopDress(kind, item) {
+  const look = myPickedLook() === "none" ? normalLook() : myPickedLook();
+  if (kind === "look") return lookWithMount(item.id === "none" ? normalLook() : item.id, myMount());
+  return lookWithMount(look, item.id);
+}
+function wearing(kind, item) {
+  return item.id === (kind === "look" ? myPickedLook() : myMount());
+}
+
 function drawLooks() {
-  const points = masteryPoints(), loggedIn = isLoggedIn(), wearing = myPickedLook();
-  setBilingual(looksPoints, `⭐ ${points} mastery points`, `⭐ ${points} נְקֻדּוֹת שְׁלִיטָה`);
+  const loggedIn = isLoggedIn(), wallet = walletPoints(), kind = shop.tab;
+  setBilingual(looksPoints, `⭐ ${wallet} points to spend`, `⭐ ${wallet} נְקֻדּוֹת לִקְנִיּוֹת`);
   if (loggedIn) {
-    setBilingual(looksNote, "You get a point each time a word reaches a new level. Your look shows in every game.", "כָּל מִלָּה שֶׁעוֹלָה רָמָה נוֹתֶנֶת נְקֻדָּה. הַמַּרְאֶה מוֹפִיעַ בְּכָל הַמִּשְׂחָקִים.");
+    setBilingual(looksNote, "You get a point each time a word reaches a new level. What you buy is yours for good.", "כָּל מִלָּה שֶׁעוֹלָה רָמָה נוֹתֶנֶת נְקֻדָּה. מָה שֶׁקּוֹנִים נִשְׁאָר שֶׁלָּכֶם.");
   } else {
-    setBilingual(looksNote, "🔑 Log in to wear a look. The points you earn on this phone come with you.", "🔑 הִתְחַבְּרוּ כְּדֵי לִלְבֹּשׁ מַרְאֶה. הַנְּקֻדּוֹת מֵהַטֶּלֶפוֹן הַזֶּה בָּאוֹת אִתְּכֶם.");
+    setBilingual(looksNote, "🔑 Log in to buy looks and mounts. The points you earn on this phone come with you.", "🔑 הִתְחַבְּרוּ כְּדֵי לִקְנוֹת. הַנְּקֻדּוֹת מֵהַטֶּלֶפוֹן הַזֶּה בָּאוֹת אִתְּכֶם.");
   }
+  for (const tab of document.querySelectorAll(".shop-tab")) tab.classList.toggle("chosen", tab.dataset.tab === kind);
+
+  // The big picture at the top: how it looks in the race, with the Capture the Flag player in the corner.
+  const pick = shopFind(kind, shop.pick) || shopItems(kind)[0];
+  shopPreview.textContent = "";
+  shopPreview.append(lookPicture(shopDress(kind, pick), 150, "shop-race"), ctfPicture(shopDress(kind, pick), 56, "shop-ctf"));
+  setBilingual(shopName, `${pick.icon} ${pick.en}`, pick.he);
+  shopAction.className = "big-button shop-action";
+  shopAction.disabled = false;
+  if (wearing(kind, pick)) {
+    setBilingual(shopAction, "✓ Wearing it", "✓ עָלַי עַכְשָׁו");
+    shopAction.classList.add("worn");
+    shopAction.disabled = true;
+  } else if (ownsIt(kind, pick)) {
+    setBilingual(shopAction, kind === "look" ? "👕 Wear it" : "🏇 Ride it", kind === "look" ? "לִלְבֹּשׁ" : "לִרְכֹּב");
+  } else if (wallet >= pick.cost) {
+    setBilingual(shopAction, `🛍️ Buy · ⭐ ${pick.cost}`, `לִקְנוֹת · ⭐ ${pick.cost}`);
+    shopAction.classList.add("buy");
+  } else {
+    setBilingual(shopAction, `🔒 ⭐ ${pick.cost} · ${pick.cost - wallet} more to go`, `🔒 ⭐ ${pick.cost} · חֲסֵרוֹת עוֹד ${pick.cost - wallet}`);
+    shopAction.classList.add("locked");
+    shopAction.disabled = true;
+  }
+
+  // The cards: everything on this tab.
   looksGrid.textContent = "";
-  for (const look of LOOKS) {
-    if (look.hidden) continue;
-    const open = points >= look.cost;
+  for (const item of shopItems(kind)) {
+    const owned = ownsIt(kind, item);
     const card = document.createElement("button");
     card.type = "button";
-    card.className = "look-card" + (look.id === wearing ? " chosen" : "") + (open ? "" : " locked");
-    const icon = lookPicture(look.id === "none" ? findLook(normalLook()) || look : look); // ("Just me" = with a kippah or without, like in the game)
+    card.className = "look-card" + (wearing(kind, item) ? " chosen" : "") + (item.id === pick.id ? " previewed" : "") + (owned || wallet >= item.cost ? "" : " locked");
     const name = document.createElement("span");
     name.className = "look-name";
-    setBilingual(name, look.en, look.he);
+    setBilingual(name, item.en, item.he);
     const status = document.createElement("span");
     status.className = "look-status";
-    status.textContent = look.id === wearing ? "✓" : open ? (look.cost ? `⭐ ${look.cost}` : "") : `🔒 ⭐ ${look.cost}`;
-    card.append(icon, name, status);
-    card.addEventListener("click", () => pickLook(look));
+    status.textContent = wearing(kind, item) ? "✓" : owned ? "" : (wallet >= item.cost ? "" : "🔒 ") + `⭐ ${item.cost}`;
+    card.append(lookPicture(shopDress(kind, item), 72, "look-picture"), name, status);
+    card.addEventListener("click", () => pickInShop(kind, item));
     looksGrid.appendChild(card);
   }
 }
 
-// A little picture of a rider wearing this look, as they look in Mt Hermon Racing (drawn by
-// the race's own 3D code: race3dLookPicture in race-3d.js, so it is exactly what the others
-// will see). If 3D drawing doesn't work on this phone: the Capture the Flag player instead,
-// and if that fails too, the emoji.
-function lookPicture(look) {
-  try {
-    const picture = race3dLookPicture(look.id, RACE.colors[0], 96);
-    if (picture) {
-      picture.className = "look-icon look-picture";
-      return picture;
-    }
-  } catch (error) { /* (no 3D here: the flat picture below) */ }
-  try {
-    const canvas = document.createElement("canvas"), scale = 2;
-    canvas.className = "look-icon look-picture";
-    canvas.width = 96 * scale;
-    canvas.height = 96 * scale;
-    const c = canvas.getContext("2d");
-    c.scale(scale * 96 / 72, scale * 96 / 72);
-    drawPlayer(c, {
-      x: 36, y: 33, radius: PLAYER_RADIUS, facing: Math.PI / 2, team: "blue", look: look.id, moving: false, inWater: false,
-      items: [], held: null, lastSwing: -Infinity, boostUntil: -Infinity, berryBoosts: [], carrying: null, frozen: false,
-    }, 0, false, true);
-    return canvas;
-  } catch (error) {
-    const icon = document.createElement("span");
-    icon.className = "look-icon";
-    icon.textContent = look.icon;
-    return icon;
-  }
+// Tap a card: it goes in the big picture. If it is already mine, I put it on right away.
+function pickInShop(kind, item) {
+  shop.pick = item.id;
+  if (ownsIt(kind, item) && isLoggedIn() && !wearing(kind, item)) wearIt(kind, item);
+  drawLooks();
 }
 
-function pickLook(look) {
-
-  const points = masteryPoints();
-  if (!isLoggedIn()) {
-    showToast("🔑 Log in first to wear a look", "🔑 קֹדֶם מִתְחַבְּרִים");
-    return;
-  }
-  if (points < look.cost) {
-    showToast(`🔒 ${look.cost - points} more mastery points to go`, `🔒 חֲסֵרוֹת עוֹד ${look.cost - points} נְקֻדּוֹת`);
-    return;
-  }
-  progress.look = look.id; // (saved with my progress, so it follows my account)
-  saveProgress();
-  drawLooks();
+function wearIt(kind, item) {
+  if (kind === "look") progress.look = item.id;
+  else progress.mount = item.id;
+  saveProgress(); // (saved with my progress, so it follows my account)
+  tellRoomMyLook();
+  updateMasteryLine();
   playSound("item");
 }
 
+// The big button: buy it (or put it on).
+function shopActionTap() {
+  const kind = shop.tab, item = shopFind(kind, shop.pick) || shopItems(kind)[0];
+  if (!isLoggedIn()) {
+    showToast("🔑 Log in first to buy and wear things", "🔑 קֹדֶם מִתְחַבְּרִים");
+    return;
+  }
+  if (!ownsIt(kind, item)) {
+    if (walletPoints() < item.cost) return;
+    progress.owned = [...ownedList(), kind + ":" + item.id];
+    showToast(`🛍️ You bought: ${item.icon} ${item.en}`, `🛍️ קְנִיתֶם: ${item.he}`);
+  }
+  wearIt(kind, item);
+  drawLooks();
+}
+
+// A picture of a rider in this look (like "wizard+horse"), as they look in Mt Hermon Racing (drawn by
+// the race's own 3D code: race3dLookPicture in race-3d.js, so it is exactly what the others will
+// see). If 3D drawing doesn't work on this phone: the Capture the Flag player instead.
+// Each picture is drawn once and then copied (drawing in 3D takes a moment).
+const pictureCache = new Map();
+function lookPicture(dress, size, className) {
+  const key = dress + "@" + size;
+  let picture = pictureCache.get(key);
+  if (!picture) {
+    try { picture = race3dLookPicture(dress, RACE.colors[0], size); } catch (error) { picture = null; }
+    if (!picture) return ctfPicture(dress, size, className);
+    pictureCache.set(key, picture);
+  }
+  const copy = document.createElement("canvas");
+  copy.width = picture.width;
+  copy.height = picture.height;
+  copy.getContext("2d").drawImage(picture, 0, 0);
+  copy.className = className;
+  return copy;
+}
+
+// The Capture the Flag player in this look, seen from above (blue team), facing down (on a mount: facing right).
+function ctfPicture(dress, size, className) {
+  const canvas = document.createElement("canvas"), scale = 2;
+  canvas.className = className;
+  canvas.width = size * scale;
+  canvas.height = size * scale;
+  try {
+    const c = canvas.getContext("2d");
+    const ride = findLook(dress) && findLook(dress).ride;
+    const zoom = size / (ride ? 135 : 72); // (a mount is longer than a player: show more round it, and side-on)
+    c.scale(scale * zoom, scale * zoom);
+    const middle = size / zoom / 2;
+    drawPlayer(c, {
+      x: middle - (ride ? 14 : 0), y: middle - 3, radius: PLAYER_RADIUS, facing: ride ? 0 : Math.PI / 2, team: "blue", look: dress, moving: false, inWater: false,
+      items: [], held: null, lastSwing: -Infinity, boostUntil: -Infinity, berryBoosts: [], carrying: null, frozen: false,
+    }, 0, false, true);
+  } catch (error) { /* (nothing drawn) */ }
+  return canvas;
+}
+
 document.getElementById("look-button").addEventListener("click", openLooks);
+document.getElementById("lobby-look-button").addEventListener("click", openLooks);
 document.getElementById("looks-close").addEventListener("click", () => { looksEl.hidden = true; });
+shopAction.addEventListener("click", shopActionTap);
+for (const tab of document.querySelectorAll(".shop-tab")) {
+  tab.addEventListener("click", () => {
+    shop.tab = tab.dataset.tab;
+    shop.pick = shop.tab === "look" ? myPickedLook() : myMount();
+    drawLooks();
+  });
+}
 
 // ---------- After a game ----------
-// Logged in: a message with the points this game earned (and any look that just opened up).
+// Logged in: a message with the points this game earned (and anything I can now buy).
 // Not logged in: a card asking to log in (it says what there is to keep).
 // before = my mastery points when the game started.
 function afterGame(before) {
@@ -143,17 +265,20 @@ function afterGame(before) {
   if (!isLoggedIn()) {
     if (typeof supa === "undefined" || !supa) return; // (logging in isn't possible right now)
     if (gained > 0) {
-      setBilingual(nudgeNote, `You earned ${gained} mastery points this game (${points} so far). Log in to keep them, save your words, and unlock looks for your player.`,
+      setBilingual(nudgeNote, `You earned ${gained} mastery points this game (${points} so far). Log in to keep them, save your words, and buy looks and mounts.`,
         `צְבַרְתֶּם ${gained} נְקֻדּוֹת שְׁלִיטָה בַּמִּשְׂחָק הַזֶּה (${points} עַד עַכְשָׁו). הִתְחַבְּרוּ כְּדֵי לִשְׁמֹר אוֹתָן.`);
     } else {
-      setBilingual(nudgeNote, "Log in to save your words, earn mastery points, and unlock looks for your player.", "הִתְחַבְּרוּ כְּדֵי לִשְׁמֹר אֶת הַמִּלִּים וְלִצְבֹּר נְקֻדּוֹת שְׁלִיטָה.");
+      setBilingual(nudgeNote, "Log in to save your words, earn mastery points, and buy looks and mounts.", "הִתְחַבְּרוּ כְּדֵי לִשְׁמֹר אֶת הַמִּלִּים וְלִצְבֹּר נְקֻדּוֹת שְׁלִיטָה.");
     }
     nudgeEl.hidden = false;
     return;
   }
-  if (gained > 0) showToast(`⭐ +${gained} mastery points! You have ${points}`, `⭐ +${gained} נְקֻדּוֹת שְׁלִיטָה! יֵשׁ לָכֶם ${points}`);
-  for (const look of LOOKS) {
-    if (!look.hidden && look.cost > before && look.cost <= points) showToast(`🎭 New look unlocked: ${look.icon} ${look.en}. Pick it on the home screen`, `🎭 מַרְאֶה חָדָשׁ: ${look.icon} ${look.he}`);
+  const wallet = walletPoints(), walletBefore = wallet - gained;
+  if (gained > 0) showToast(`⭐ +${gained} mastery points! You have ${wallet} to spend`, `⭐ +${gained} נְקֻדּוֹת שְׁלִיטָה! יֵשׁ לָכֶם ${wallet}`);
+  for (const [kind, list] of [["look", shopItems("look")], ["mount", MOUNTS]]) {
+    for (const item of list) {
+      if (!ownsIt(kind, item) && item.cost > walletBefore && item.cost <= wallet) showToast(`🛍️ You can buy: ${item.icon} ${item.en}. Open the shop 🎭`, `🛍️ אֶפְשָׁר לִקְנוֹת: ${item.he}`);
+    }
   }
 }
 

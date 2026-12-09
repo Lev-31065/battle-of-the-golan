@@ -1543,9 +1543,9 @@ const RIDER_POSE = {
   horse:   { lift: 52, knee: [24, 12, 58], ankle: [25, -10, 55], boot: [25, -12, 59], elbow: [20, 38, 58], hand: [8, 31, 72] },
 };
 
-// A sled, or (with the farmer's look) a little TRACTOR, or (with the archer's look) a little HORSE.
-// Each one comes with its rider in the clothes of their look. scene = where to put it (the race's
-// world, or the picture in the "My look" picker).
+// A sled, or (with the tractor mount) a little TRACTOR, or (with the horse mount) a little HORSE.
+// Each one comes with its rider in the clothes of their look. look = like "wizard" or "wizard+horse"
+// (rules.js: findLook). scene = where to put it (the race's world, or a picture in the shop).
 function makeSled(color, look, scene) {
   const w3 = world3d;
   sledPaints();
@@ -1554,14 +1554,16 @@ function makeSled(color, look, scene) {
   B.flip = true;           // (the old sizes count "forward" as plus; in the 3D world forward is minus z)
   B.place(0, 0, 0, 0, 0.06);
   const main = rgb3(color);
-  const picked = findLook(look), ride = (picked && picked.ride) || "sled";
+  const dress = look; // (the whole thing, like "wizard+horse": the sled remembers it, to see when it changes)
+  const picked = findLook(dress), ride = (picked && picked.ride) || "sled";
+  look = picked ? picked.id : "none"; // (just the outfit, like "wizard")
   const pose = RIDER_POSE[ride];
   const wear = riderOutfit(look, main); // (the colors of the clothes: the usual coat, or the outfit this player picked)
   const white = rgb3("#f8fafc"), blue = rgb3("#1d4ed8"), skin = wear.skin, hair = wear.hair;
   const coat = wear.coat, coatDark = wear.sleeve, trousers = wear.trousers, boot = wear.boot, mitten = wear.mitten;
   const sled = new THREE.Group();
   sled.rotation.order = "YXZ";
-  const u = { color, look, ride, wheels: [], legs: [], birds: [], travel: 0, tall: 7.4 + pose.lift * 0.06 };
+  const u = { color, look: dress, ride, wheels: [], legs: [], birds: [], travel: 0, tall: 7.4 + pose.lift * 0.06 };
   // A part that moves on its own (a wheel, a leg): built round (0, 0, 0), then put at `at`.
   // (size, back: for the horse, which is built bigger: see buildHorse.)
   const part = (at, build, size, back) => {

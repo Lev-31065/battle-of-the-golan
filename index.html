@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
   <!-- ?v=… = the version: a new number makes phones download the new file instead of using an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=2026-12-09f">
+  <link rel="stylesheet" href="style.css?v=2026-12-09g">
 </head>
 <body>
   <!-- The canvas is a blank drawing area. All of the map and players are painted onto it by draw.js. -->
@@ -139,9 +139,9 @@
         <button id="delete-account-button" class="link-button danger-link" type="button"><span class="he" lang="he" dir="rtl">מְחִיקַת הַחֶשְׁבּוֹן שֶׁלִּי</span><span class="en">Delete my account</span></button>
       </div>
       <p id="progress-summary" class="progress-summary"></p>
-      <!-- Mastery points, and the looks they unlock (looks.js). -->
+      <!-- Mastery points, and the shop where you spend them (looks.js). -->
       <p id="mastery-points" class="mastery-points"></p>
-      <button id="look-button" class="secondary-button look-button" type="button"><span class="he" lang="he" dir="rtl">הַמַּרְאֶה שֶׁלִּי</span><span class="en">🎭 My look</span></button>
+      <button id="look-button" class="secondary-button look-button" type="button"><span class="he" lang="he" dir="rtl">מַרְאֶה וּרְכִיבָה</span><span class="en">🎭 Looks &amp; mounts</span></button>
       <a class="privacy-link" href="privacy.html"><span class="he" lang="he" dir="rtl">פְּרָטִיּוּת</span><span class="en">Privacy</span></a>
       <!-- Which copy of the game this is (GAME_VERSION in rules.js fills it in). -->
       <p id="version-tag" class="version-tag"></p>
@@ -295,6 +295,8 @@
         <div id="deck-dropdown-list" class="dropdown-list" role="listbox" hidden></div>
         <p id="deck-progress" class="deck-progress"></p>
       </div>
+      <!-- The shop, while waiting for the game (looks.js). -->
+      <button id="lobby-look-button" class="secondary-button" type="button"><span class="he" lang="he" dir="rtl">מַרְאֶה וּרְכִיבָה</span><span class="en">🎭 Looks &amp; mounts</span></button>
       <button id="invite-button" class="secondary-button" type="button"><span class="he" lang="he" dir="rtl">שִׁתּוּף קִשּׁוּר הַזְמָנָה</span><span class="en">📋 Share invite link</span></button>
       <!-- data-modes = which games show this part (game.js hides it for the others). -->
       <div class="teams" data-modes="ctf">
@@ -374,13 +376,25 @@
     </div>
   </div>
 
-  <!-- "My look" picker: whole outfits you unlock with mastery points (looks.js controls it) -->
+  <!-- The shop: looks (outfits) and mounts, bought with mastery points (looks.js controls it) -->
   <div id="looks" class="overlay" hidden>
     <div class="panel looks-panel">
-      <h2><span class="he" lang="he" dir="rtl">הַמַּרְאֶה שֶׁלִּי</span><span class="en">🎭 My look</span></h2>
+      <h2><span class="he" lang="he" dir="rtl">מַרְאֶה וּרְכִיבָה</span><span class="en">🎭 Looks &amp; mounts</span></h2>
       <p id="looks-points" class="looks-points"></p>
-      <p id="looks-note" class="panel-sub"></p>
+      <!-- The big picture: the race look, with the Capture the Flag player small in the corner. -->
+      <div class="shop-top">
+        <div id="shop-preview" class="shop-preview"></div>
+        <div class="shop-side">
+          <p id="shop-name" class="shop-name"></p>
+          <button id="shop-action" class="big-button shop-action" type="button"></button>
+        </div>
+      </div>
+      <div class="shop-tabs">
+        <button class="shop-tab" data-tab="look" type="button"><span class="he" lang="he" dir="rtl">מַרְאֶה</span><span class="en">👕 Looks</span></button>
+        <button class="shop-tab" data-tab="mount" type="button"><span class="he" lang="he" dir="rtl">רְכִיבָה</span><span class="en">🐎 Mounts</span></button>
+      </div>
       <div id="looks-grid" class="looks-grid"></div>
+      <p id="looks-note" class="panel-sub"></p>
       <button id="looks-close" class="secondary-button" type="button"><span class="he" lang="he" dir="rtl">סְגִירָה</span><span class="en">Close</span></button>
     </div>
   </div>
@@ -463,30 +477,30 @@
   <!-- PeerJS: a free library that lets browsers connect directly to each other. -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- The game's code. Order matters: each file can use things from the files above it. -->
-  <script src="map.js?v=2026-12-09f"></script>
-  <script src="rules.js?v=2026-12-09f"></script>
-  <script src="sound.js?v=2026-12-09f"></script>
-  <script src="speech.js?v=2026-12-09f"></script>
-  <script src="levels-b.js?v=2026-12-09f"></script>
-  <script src="words.js?v=2026-12-09f"></script>
-  <script src="progress.js?v=2026-12-09f"></script>
-  <script src="account.js?v=2026-12-09f"></script>
-  <script src="stats.js?v=2026-12-09f"></script>
-  <script src="decks.js?v=2026-12-09f"></script>
-  <script src="looks.js?v=2026-12-09f"></script>
-  <script src="quiz.js?v=2026-12-09f"></script>
-  <script src="ctf-draw.js?v=2026-12-09f"></script>
-  <script src="race-track.js?v=2026-12-09f"></script>
-  <script src="race-draw.js?v=2026-12-09f"></script>
-  <script src="three.min.js?v=2026-12-09f"></script>
-  <script src="race-3d.js?v=2026-12-09f"></script>
-  <script src="network.js?v=2026-12-09f"></script>
-  <script src="server.js?v=2026-12-09f"></script>
-  <script src="ctf-server.js?v=2026-12-09f"></script>
-  <script src="ctf-bots.js?v=2026-12-09f"></script>
-  <script src="race-server.js?v=2026-12-09f"></script>
-  <script src="game.js?v=2026-12-09f"></script>
-  <script src="ctf-game.js?v=2026-12-09f"></script>
-  <script src="race-game.js?v=2026-12-09f"></script>
+  <script src="map.js?v=2026-12-09g"></script>
+  <script src="rules.js?v=2026-12-09g"></script>
+  <script src="sound.js?v=2026-12-09g"></script>
+  <script src="speech.js?v=2026-12-09g"></script>
+  <script src="levels-b.js?v=2026-12-09g"></script>
+  <script src="words.js?v=2026-12-09g"></script>
+  <script src="progress.js?v=2026-12-09g"></script>
+  <script src="account.js?v=2026-12-09g"></script>
+  <script src="stats.js?v=2026-12-09g"></script>
+  <script src="decks.js?v=2026-12-09g"></script>
+  <script src="looks.js?v=2026-12-09g"></script>
+  <script src="quiz.js?v=2026-12-09g"></script>
+  <script src="ctf-draw.js?v=2026-12-09g"></script>
+  <script src="race-track.js?v=2026-12-09g"></script>
+  <script src="race-draw.js?v=2026-12-09g"></script>
+  <script src="three.min.js?v=2026-12-09g"></script>
+  <script src="race-3d.js?v=2026-12-09g"></script>
+  <script src="network.js?v=2026-12-09g"></script>
+  <script src="server.js?v=2026-12-09g"></script>
+  <script src="ctf-server.js?v=2026-12-09g"></script>
+  <script src="ctf-bots.js?v=2026-12-09g"></script>
+  <script src="race-server.js?v=2026-12-09g"></script>
+  <script src="game.js?v=2026-12-09g"></script>
+  <script src="ctf-game.js?v=2026-12-09g"></script>
+  <script src="race-game.js?v=2026-12-09g"></script>
 </body>
 </html>

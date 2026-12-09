@@ -177,6 +177,14 @@ function serverHandle(id, msg) {
     serverAddPlayer(id, msg.name, msg.look);
     return;
   }
+  // A new look or mount from the shop (looks.js: tellRoomMyLook). Only between games, so
+  // nobody swaps to a horse in the middle of a race.
+  if (msg.type === "look") {
+    const look = findLook(msg.look) ? msg.look : "none";
+    if (server.waiting[id]) server.waiting[id].look = look;
+    else if (server.players[id] && server.phase === "lobby") server.players[id].look = look;
+    return;
+  }
   // Waiting to join a game that is going on: "I'm ready" puts them in. Anything else just says "still here".
   const waiter = server.waiting[id];
   if (waiter) {

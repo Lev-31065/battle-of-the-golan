@@ -628,43 +628,68 @@ const CTF_BOTS = {
   treeOut: 170,         // a guard with a tree plants it about this far out from its base, toward the middle
 };
 
-// ---------- Mastery points and looks (looks.js) ----------
+// ---------- Mastery points, looks and mounts (looks.js: the shop) ----------
 // MASTERY POINTS: every time one of your words climbs to a flashcard level it has never
 // reached before, you get 1 point (progress.js: masteryPoints). So points come from really
-// learning words, not from playing the same easy ones over and over, and they never go down.
-// LOOKS: whole OUTFITS for your player, in Capture the Flag AND in the race. Each one opens
-// up when you have `cost` points (you don't spend the points). Only for logged-in players.
-// Every look is ONLY a look: the farmer's tractor and the archer's horse go exactly as fast
-// as everyone else (Daniel 2026-12-09).
+// learning words, not from playing the same easy ones over and over.
+// In the SHOP you SPEND points: on LOOKS (whole outfits for your player) and MOUNTS (what you
+// ride: a tractor or a horse). Each one is bought once and is yours for good; then you can
+// wear any look on any mount (Daniel 2026-12-09). Only for logged-in players.
+// (Your WALLET = all the points you ever earned minus the price of everything you bought.)
 //   cloth + dark = the two main colors of the clothes (the sled race uses these)
 //   team         = Capture the Flag: a blue and a red version of the clothes, so you can always
 //                  tell which team someone is on (Daniel 2026-11-18). hat = the hat's color.
 //   fullBody     = the outfit IS the whole figure: no round body under it (the archer)
-//   ride         = what this player rides instead of a sled (and on foot in Capture the Flag):
-//                  "tractor" or "horse". Drawn in race-3d.js (makeSled) and ctf-draw.js (drawRide).
 // To add a look: a line here + how it is drawn (ctf-draw.js: drawLook, race-3d.js: riderOutfit and riderLook).
-// (The ids "tembel" and "bandit" stay as they were, so players who picked them keep them.
-// They are drawn as the farmer and the archer now. Cool kid, Cowboy and King were taken out
-// on 2026-12-09: anyone who wore one of them is back to "none".)
+// (The ids "tembel" and "bandit" stay as they were: they are drawn as the farmer and the archer.)
 const LOOKS = [
   { id: "none",     cost: 0,   icon: "🙂", en: "Just me",    he: "רַק אֲנִי" },
-  // (Not in the picker: the NORMAL player of someone who picked masculine wears a kippah, and of
+  // (Not in the shop: the NORMAL player of someone who picked masculine wears a kippah, and of
   // someone who picked feminine doesn't (Daniel 2026-12-09). looks.js: myLook.)
   { id: "kippa",    cost: 0,   icon: "✡️", en: "Kippah",     he: "כִּפָּה",       hidden: true, cloth: "#f8fafc", dark: "#cbd5e1",
     team: { blue: { cloth: "#f8fafc", dark: "#1d4ed8" }, red: { cloth: "#f8fafc", dark: "#b91c1c" } } },
-  { id: "headband", cost: 25,  icon: "🥷", en: "Ninja",      he: "נִינְגָ'ה",    cloth: "#262a31", dark: "#0d0f13",
+  { id: "headband", cost: 15,  icon: "🥷", en: "Ninja",      he: "נִינְגָ'ה",    cloth: "#262a31", dark: "#0d0f13",
     team: { blue: { cloth: "#21407e", dark: "#0b1834", band: "#7db4ff" }, red: { cloth: "#7e2125", dark: "#2c0709", band: "#ff8a80" } } },
-  { id: "tembel",   cost: 100, icon: "🚜", en: "Farmer",     he: "חַקְלַאי",      cloth: "#b23a3a", dark: "#3b5b8a", ride: "tractor",
+  { id: "tembel",   cost: 50,  icon: "👨‍🌾", en: "Farmer",     he: "חַקְלַאי",      cloth: "#b23a3a", dark: "#3b5b8a",
     team: { blue: { cloth: "#3b82f6", dark: "#1e3a8a" }, red: { cloth: "#dc2626", dark: "#7f1d1d" } } },
-  { id: "wizard",   cost: 250, icon: "🧙", en: "Wizard",     he: "קוֹסֵם",       cloth: "#6d28d9", dark: "#4c1d95",
+  { id: "wizard",   cost: 125, icon: "🧙", en: "Wizard",     he: "קוֹסֵם",       cloth: "#6d28d9", dark: "#4c1d95",
     team: { blue: { cloth: "#2563eb", dark: "#1e3a8a", hat: ["#1e3a8a", "#1d4ed8", "#3b82f6", "#93c5fd"] },
             red:  { cloth: "#dc2626", dark: "#7f1d1d", hat: ["#7f1d1d", "#b91c1c", "#ef4444", "#fca5a5"] } } },
-  { id: "bandit",   cost: 400, icon: "🏹", en: "Archer",     he: "קַשָּׁת",       cloth: "#6b5a3e", dark: "#3d3222", fullBody: true, ride: "horse",
+  { id: "bandit",   cost: 200, icon: "🏹", en: "Archer",     he: "קַשָּׁת",       cloth: "#6b5a3e", dark: "#3d3222", fullBody: true,
     team: { blue: { cloth: "#1f5f7a", dark: "#0c2f40", light: "#3f8fae" }, red: { cloth: "#7a1f2e", dark: "#3f0b16", light: "#a8394c" } } },
 ];
-function findLook(id) {
-  return LOOKS.find((look) => look.id === id) || null;
+
+// MOUNTS: what you ride instead of a sled (in the race) or instead of walking (in Capture the
+// Flag). Drawn in race-3d.js (makeSled) and ctf-draw.js (drawRide).
+// For now they are only for show; what each one is good at comes next.
+const MOUNTS = [
+  { id: "none",    cost: 0,   icon: "🛷", en: "Sled / on foot", he: "מִזְחֶלֶת / בָּרֶגֶל" },
+  { id: "tractor", cost: 150, icon: "🚜", en: "Tractor",        he: "טְרַקְטוֹר" },
+  { id: "horse",   cost: 300, icon: "🐎", en: "Horse",          he: "סוּס" },
+];
+function findMount(id) {
+  return MOUNTS.find((mount) => mount.id === id) || null;
 }
+
+// What a player wears is sent to everyone as one word: the look, then "+" and the mount if
+// they ride one, e.g. "wizard+horse" (or just "wizard", or "none").
+// findLook gives back that look, with `ride` = the mount ("tractor", "horse", or nothing).
+const LOOK_CACHE = new Map();
+function findLook(id) {
+  if (typeof id !== "string") return null;
+  if (LOOK_CACHE.has(id)) return LOOK_CACHE.get(id);
+  const [lookId, mountId] = id.split("+");
+  const look = LOOKS.find((l) => l.id === lookId);
+  const mount = mountId ? findMount(mountId) : null;
+  const found = !look || (mountId && (!mount || mount.id === "none")) ? null
+    : mount ? Object.assign({}, look, { ride: mount.id }) : look;
+  LOOK_CACHE.set(id, found);
+  return found;
+}
+function lookWithMount(lookId, mountId) {
+  return mountId && mountId !== "none" ? lookId + "+" + mountId : lookId;
+}
+
 
 // ---------- Public games (game.js: playPublic, server.js) ----------
 // "Play Game" drops you into a PUBLIC room for the game you pick: anyone can land in it.
@@ -690,7 +715,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-09f";
+const GAME_VERSION = "2026-12-09g";
 
 // ---------- Helpers ----------
 

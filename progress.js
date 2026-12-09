@@ -73,7 +73,10 @@ function mergeProgress(a, b) {
     if (newer) merged.words[key] = record;
     merged.words[key].best = best;
   }
-  merged.look = a.look || b.look; // the look I picked (looks.js)
+  merged.look = a.look || b.look;    // the look I picked (looks.js)
+  merged.mount = a.mount || b.mount; // the mount I picked
+  // Everything I bought in the shop, on either phone (each one only once, so nothing is paid twice).
+  merged.owned = [...new Set([...(a.owned || []), ...(b.owned || [])])];
   return merged;
 }
 
