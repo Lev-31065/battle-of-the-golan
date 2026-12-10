@@ -668,33 +668,39 @@ const LOOKS = [
 //   start = how fast it speeds up from slow (and up a hill), top = its top speed (and how long it keeps momentum),
 //   snow  = OFF-ROAD power: how well it goes off the path in the deep snow, AND how easily it pushes through
 //           trees, rocks and bushes (it loses less speed hitting them, and spins out less easily).
-// The free ones add up to 9; the ones you buy are a bit better, but no vehicle is best at everything.
+// No vehicle is best at everything.
+//   hit = how WIDE it is when it runs into trees, rocks and bushes (1 = a sled; 0.55 = only a bit over
+//         half as wide, so it slips past things a sled would hit). Leave it out for 1. (Daniel 2026-12-10)
 // Someone who joins a race that is already going rides the plain sled (race-server.js).
 const MOUNTS = [
-  { id: "none",    cost: 0,   icon: "🛷", en: "Sled",      he: "מִזְחֶלֶת",   start: 3, top: 3, snow: 3 },
-  { id: "tube",    cost: 0,   icon: "🛟", en: "Snow tube", he: "צָמִיג",      start: 5, top: 2, snow: 2 },
-  { id: "bobsled", cost: 100, icon: "🚀", en: "Bobsled",   he: "בּוֹבְּסְלֵד", start: 2, top: 5, snow: 2 },
-  { id: "tractor", cost: 150, icon: "🚜", en: "Tractor",   he: "טְרַקְטוֹר",  start: 2, top: 3, snow: 5, ctf: true },
-  { id: "horse",   cost: 300, icon: "🐎", en: "Horse",     he: "סוּס",       start: 4, top: 3, snow: 4, ctf: true },
+  { id: "none",       cost: 0,   icon: "🛷", en: "Sled",       he: "מִזְחֶלֶת",       start: 3, top: 4, snow: 2 },
+  { id: "tube",       cost: 10,  icon: "🛟", en: "Snow tube",  he: "צָמִיג",          start: 5, top: 2, snow: 2 },
+  { id: "skis",       cost: 120, icon: "⛷️", en: "Skis",       he: "מִגְלָשַׁיִם",      start: 4, top: 3, snow: 1, hit: 0.55 },
+  { id: "snowboard",  cost: 150, icon: "🏂", en: "Snowboard",  he: "גַּלְשַׁן שֶׁלֶג",    start: 3, top: 4, snow: 1, hit: 0.6 },
+  { id: "tractor",    cost: 150, icon: "🚜", en: "Tractor",    he: "טְרַקְטוֹר",      start: 3, top: 3, snow: 4, ctf: true },
+  { id: "bobsled",    cost: 200, icon: "🚀", en: "Bobsled",    he: "בּוֹבְּסְלֵד",     start: 1, top: 5, snow: 1 },
+  { id: "horse",      cost: 300, icon: "🐎", en: "Horse",      he: "סוּס",           start: 4, top: 2, snow: 5, ctf: true },
+  { id: "snowmobile", cost: 400, icon: "🏍️", en: "Snowmobile", he: "אוֹפַנּוֹעַ שֶׁלֶג",  start: 4, top: 4, snow: 3 },
 ];
 // What each stat (1–5) does to the sled:
-//   start = × how fast it speeds up, top = × its top speed,
+//   start = × how fast it speeds up, 
+//   top   = × its top speed,
 //   snow  = × how much the deep snow slows it down (less = better: 0.35 = only a third as much),
 //   bump  = × how much speed it LOSES hitting a tree, rock or bush (less = better: 0.5 = it loses only half as much)
 //           (from the same snow stat: Daniel 2026-12-10). A strong one also needs to hit harder before it spins out.
 const VEHICLE_EFFECT = {
   start: [0.7, 0.85, 1, 1.18, 1.35],
-  top:   [0.94, 0.97, 1, 1.03, 1.06],
-  snow:  [1.5, 1.25, 1, 0.65, 0.35],
+  top:   [0.90, 0.95, 1, 1.05, 1.10],
+  snow:  [1.5, 1.25, 1, 0.45, 0.15],
   bump:  [1.15, 1.07, 1, 0.75, 0.5],
 };
-// The effects of what a player rides, from their look (like "wizard+horse"): { start, top, snow, bump, id }.
+// The effects of what a player rides, from their look (like "wizard+horse"): { start, top, snow, bump, hit, id }.
 const RIDE_EFFECTS = new Map();
 function rideEffects(look) {
   const found = findLook(look), id = (found && found.ride) || "none";
   if (!RIDE_EFFECTS.has(id)) {
     const m = findMount(id) || MOUNTS[0];
-    RIDE_EFFECTS.set(id, { id, start: VEHICLE_EFFECT.start[m.start - 1], top: VEHICLE_EFFECT.top[m.top - 1], snow: VEHICLE_EFFECT.snow[m.snow - 1], bump: VEHICLE_EFFECT.bump[m.snow - 1] });
+    RIDE_EFFECTS.set(id, { id, start: VEHICLE_EFFECT.start[m.start - 1], top: VEHICLE_EFFECT.top[m.top - 1], snow: VEHICLE_EFFECT.snow[m.snow - 1], bump: VEHICLE_EFFECT.bump[m.snow - 1], hit: m.hit || 1 });
   }
   return RIDE_EFFECTS.get(id);
 }
@@ -755,7 +761,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-10a";
+const GAME_VERSION = "2026-12-10b";
 
 // ---------- Helpers ----------
 

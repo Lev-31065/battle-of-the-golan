@@ -887,7 +887,7 @@ function raceMoveBot(p, dt) {
     for (let i = segment.index; i <= noseIndex && server.time !== p.crashAt; i++) {
       for (const sprite of TRACK.segments[i].sprites) {
         const size = SPRITE_SIZES[sprite.type];
-        if (!size.solid || Math.abs(p.x - sprite.offset) >= (SLED_WIDTH / 2 + size.hit / 2) / RACE.roadWidth) continue;
+        if (!size.solid || Math.abs(p.x - sprite.offset) >= (SLED_WIDTH / 2 * vehicle.hit + size.hit / 2) / RACE.roadWidth) continue;
         if (size.soft) {
           if (sprite !== p.softHit && server.time - (p.softAt || LONG_AGO) > 0.35) { p.softHit = sprite; p.softAt = server.time; p.speed *= keptSpeed(RACE.softHitSpeed, vehicle.bump); }
           continue;

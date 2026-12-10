@@ -1006,7 +1006,7 @@ function drawGate(ctx, w, seg, info) {
     roundedBox(ctx, left, panelTop, width, panelH, panelH * 0.12, LANE_COLORS[lane], "#ffffff", Math.max(1, panelH * 0.04));
     const tried = info && info.wrong && info.wrong[lane]; // (an answer I already tried: grayed out, with a ✗)
     if (tried) roundedBox(ctx, left, panelTop, width, panelH, panelH * 0.12, "#64748b", "#ffffff", Math.max(1, panelH * 0.04));
-    drawTextInBox(ctx, tried ? "✗" : info ? info.choices[lane] : "?", left + width / 2, panelTop + panelH / 2, width, panelH, 200, "#ffffff", true);
+    drawTextInBox(ctx, tried ? "✗ " + info.choices[lane] : info ? info.choices[lane] : "?", left + width / 2, panelTop + panelH / 2, width, panelH, 200, tried ? "#cbd5e1" : "#ffffff", true); // (a wrong one keeps its words, grayed out)
   }
 }
 

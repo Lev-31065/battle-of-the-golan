@@ -1345,7 +1345,7 @@ const GATE_TALL = RACE.gateClear + RACE.gateAnswerTall + 1.6; // the top of the 
 
 // The picture on a gate: the English word on a white sign on top, a Hebrew answer over each lane.
 // (A gate nobody has a question on yet shows "🎁 ?": a right answer gives a gift.
-// An answer I already tried and got wrong is grayed out, with a ✗.)
+// An answer I already tried and got wrong is grayed out, with a ✗, but its words stay so I can see why.)
 function paintGate(g, W, H, info) {
   g.clearRect(0, 0, W, H);
   // (The picture is split like the real board: the sign on top, the answers underneath.)
@@ -1357,7 +1357,7 @@ function paintGate(g, W, H, info) {
   for (let lane = 0; lane < 3; lane++) {
     const tried = info && info.wrong && info.wrong[lane];
     roundedBox(g, lane * laneW + 16, top, laneW - 32, panelH, panelH * 0.12, tried ? "#64748b" : LANE_COLORS[lane], "#ffffff", 6);
-    drawTextInBox(g, tried ? "✗" : info ? info.choices[lane] : "?", lane * laneW + laneW / 2, top + panelH / 2, laneW - 40, panelH, 200, "#ffffff", true);
+    drawTextInBox(g, tried ? "✗ " + info.choices[lane] : info ? info.choices[lane] : "?", lane * laneW + laneW / 2, top + panelH / 2, laneW - 40, panelH, 200, tried ? "#cbd5e1" : "#ffffff", true); // (a wrong one keeps its words, grayed out: Daniel 2026-12-10)
   }
 }
 
@@ -1543,7 +1543,15 @@ const RIDER_POSE = {
   horse:   { lift: 52, knee: [24, 12, 58], ankle: [25, -10, 55], boot: [25, -12, 59], elbow: [20, 38, 58], hand: [8, 31, 72] },
   tube:    { lift: 0,  knee: [15, 40, 80], ankle: [17, 31, 101], boot: [17, 29, 107], elbow: [33, 38, 40], hand: [37, 28, 50] },
   bobsled: { lift: 0,  knee: [14, 25, 76], ankle: [15, 15, 98], boot: [15, 13, 104], elbow: [29, 42, 52], hand: [24, 38, 63] },
+  snowmobile: { lift: 12, knee: [17, 30, 70], ankle: [20, 10, 74], boot: [20, 8, 80], elbow: [27, 40, 62], hand: [21, 40, 79] },
+  // STANDING up (Daniel 2026-12-10): knees bent, feet on the skis, a ski pole in each hand.
+  skis:    { lift: 20, knee: [11, 12, 58], ankle: [11, -6, 50], boot: [11, -9, 55], elbow: [27, 38, 58], hand: [26, 31, 70] },
+  // On a snowboard the rider stands SIDEWAYS (turn), feet apart along the board, arms out for balance.
+  // (x, z = where the rider stands, so the turned rider is still in the middle of the board.)
+  snowboard: { lift: 20, knee: [16, 12, 52], ankle: [18, -6, 46], boot: [18, -9, 47], elbow: [34, 46, 46], hand: [46, 42, 50], turn: Math.PI / 2, x: 46 * 0.06, z: -60 * 0.06 },
 };
+// Skis and a snowboard lean over INTO a turn, much more than a sled tips (poseSled). How far: (radians at full steer)
+const RIDE_LEAN = { skis: 0.42, snowboard: 0.38 };
 
 // A sled, or (with the tractor mount) a little TRACTOR, or (with the horse mount) a little HORSE.
 // Each one comes with its rider in the clothes of their look. look = like "wizard" or "wizard+horse"
@@ -1584,9 +1592,13 @@ function makeSled(color, look, scene) {
   else if (ride === "horse") hands = buildHorse(B, main, part, u);
   else if (ride === "tube") flagAt = buildTube(B, main);
   else if (ride === "bobsled") flagAt = buildBobsled(B, main);
+  else if (ride === "skis") buildSkis(B, main);
+  else if (ride === "snowboard") buildSnowboard(B, main);
+  else if (ride === "snowmobile") flagAt = buildSnowmobile(B, main);
   else flagAt = buildSledBody(B, main);
-  // The rider, sitting `lift` higher than on a sled.
-  B.place(0, pose.lift * 0.06, 0, 0, 0.06);
+  u.lean = RIDE_LEAN[ride] || 0;
+  // The rider, sitting `lift` higher than on a sled (or standing, turned sideways on a snowboard).
+  B.place(pose.x || 0, pose.lift * 0.06, pose.z || 0, pose.turn || 0, 0.06);
   for (const s of [-1, 1]) {
     // Legs: thigh, a round knee, shin, a rounded boot.
     const hip = [s * 10, 27, 46], knee = [s * pose.knee[0], pose.knee[1], pose.knee[2]], ankle = [s * pose.ankle[0], pose.ankle[1], pose.ankle[2]];
@@ -1632,6 +1644,14 @@ function makeSled(color, look, scene) {
   // The horse's reins, from the rider's hands to its mouth.
   B.place(0, 0, 0, 0, 0.06);
   if (hands) for (const s of [-1, 1]) B.pipe([s * pose.hand[0], pose.hand[1] + pose.lift, pose.hand[2] + 2], 0.9, [s * 7, hands[1], hands[2]], 0.9, rgb3("#3b2414"), false, 5);
+  // The skier's two poles, from the mittens down to the snow behind, with a little ring near the tip.
+  if (ride === "skis") {
+    for (const s of [-1, 1]) {
+      const top = [s * pose.hand[0], pose.hand[1] + pose.lift + 6, pose.hand[2] + 1], tip = [s * 31, 1, 22];
+      B.pipe(top, 1, tip, 0.7, rgb3("#94a3b8"), true, 6);
+      B.ball(s * 30.6, 6, 26, 3.4, 0.8, 3.4, rgb3("#1f2328"), 4, 10);
+    }
+  }
   if (flagAt) B.pipe([flagAt[0], flagAt[1], flagAt[2]], 1.2, [flagAt[0], flagAt[1] + 49, flagAt[2]], 1.2, rgb3("#6b4423"), true, 6); // the flag's stick
   u.body = new THREE.Mesh(B.smoothGeometry(), w3.smoothPaint); // (the horse's body bobs up and down as it gallops: animateSled)
   sled.add(u.body);
@@ -1660,7 +1680,7 @@ function makeSled(color, look, scene) {
     }
   }
   // A soft shadow under it.
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(ride === "horse" ? 4.6 : 6.6, 10), w3.shadowPaint);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(ride === "horse" ? 4.6 : ride === "skis" || ride === "snowboard" ? 3.6 : 6.6, 10), w3.shadowPaint);
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.set(0, 0.1, -4.4);
   sled.add(shadow);
@@ -1750,6 +1770,69 @@ function buildBobsled(B, main) {
   for (const s of [-1, 1]) B.ball(s * 33.5, 23, 76, 2, 9, 9, white, 5, 12);
   B.pipe([0, 39.5, 70], 2.2, [0, 31, 130], 1.6, white, true, 6);
   return [-20, 26, 4];
+}
+
+// SKIS: two long thin skis in the sled's color, their tips curling up in front, a binding under each boot.
+// (The rider stands on them: RIDER_POSE.skis. No flag.)
+function buildSkis(B, main) {
+  const dark = mix3(main, rgb3("#111827"), 0.45), white = rgb3("#f8fafc"), iron = rgb3("#3a3f44");
+  for (const s of [-1, 1]) {
+    const x = s * 11;
+    B.box(x, 2.6, 52, 8, 2.2, 136, main);                // the ski
+    B.box(x, 3.9, 52, 2, 0.6, 120, white);               // a white stripe down it
+    B.box(x, 1.3, 52, 8.4, 0.6, 136, dark);              // its dark edge underneath
+    // The tip curling up in front, and the tail turned up a little at the back.
+    B.quad([x - 4, 3.7, 120], [x + 4, 3.7, 120], [x + 4, 10, 134], [x - 4, 10, 134], main);
+    B.quad([x - 4, 1.5, 120], [x - 4, 9, 135], [x + 4, 9, 135], [x + 4, 1.5, 120], dark);
+    B.quad([x - 4, 3.7, -16], [x - 4, 6, -22], [x + 4, 6, -22], [x + 4, 3.7, -16], main);
+    B.box(x, 5.5, 54, 9, 3.5, 18, iron);                 // the binding
+  }
+}
+
+// A SNOWBOARD: one wide board in the sled's color, rounded at both ends, with two bindings.
+// (The rider stands on it SIDEWAYS: RIDER_POSE.snowboard. No flag.)
+function buildSnowboard(B, main) {
+  const dark = mix3(main, rgb3("#111827"), 0.45), white = rgb3("#f8fafc"), iron = rgb3("#3a3f44");
+  B.box(0, 2.8, 60, 26, 2.6, 70, main);
+  B.box(0, 1.4, 60, 26.6, 0.8, 70, dark);
+  for (const end of [-1, 1]) {
+    // The rounded nose and tail, turned up a little.
+    B.ball(0, 3.6, 60 + end * 35, 13, 2.2, 10, main, 4, 14);
+    B.box(0, 4.3, 60 + end * 22, 26.2, 0.5, 3, white); // a stripe across near each end
+    B.box(0, 5.5, 60 + end * 18, 16, 3.5, 11, iron);    // a binding under each boot
+  }
+}
+
+// A SNOWMOBILE in the sled's color: two skis in front, a rubber track underneath at the back,
+// a rounded hood with a windshield and a headlight, a long seat and handlebars.
+// Returns where the flag's stick stands.
+function buildSnowmobile(B, main) {
+  const dark = mix3(main, rgb3("#111827"), 0.45), black = rgb3("#1f2328"), iron = rgb3("#3a3f44"), glass = rgb3("#a5d8f3");
+  // The front skis on their struts.
+  for (const s of [-1, 1]) {
+    const x = s * 26;
+    B.box(x, 2.4, 112, 7, 2, 66, iron);
+    B.quad([x - 3.5, 3.4, 145], [x + 3.5, 3.4, 145], [x + 3.5, 10, 154], [x - 3.5, 10, 154], iron);
+    B.pipe([x, 3, 112], 2.2, [s * 16, 20, 104], 2.2, black, false, 6);
+  }
+  // The track: a dark rubber belt round some wheels.
+  B.box(0, 12, 38, 30, 20, 76, black);
+  for (const z of [6, 30, 54]) for (const s of [-1, 1]) B.ball(s * 15.5, 10, z, 1.5, 7, 7, iron, 5, 10);
+  // The body: a long low frame, the side panels, the rounded hood, footboards.
+  B.box(0, 25, 62, 38, 10, 110, dark);
+  B.ball(0, 30, 112, 25, 15, 40, main, 8, 16);
+  B.box(0, 30, 72, 34, 12, 40, main);
+  for (const s of [-1, 1]) B.box(s * 25, 19, 66, 14, 3, 46, iron);
+  B.ball(0, 32, 150, 6, 4.5, 3, rgb3("#fef9c3"), 5, 10); // the headlight
+  // The windshield: a tinted sheet, tipped back.
+  B.quad([-17, 42, 98], [17, 42, 98], [14, 60, 88], [-14, 60, 88], glass);
+  B.quad([-17, 42, 98], [-14, 60, 88], [14, 60, 88], [17, 42, 98], glass);
+  // The seat, and the handlebars on their post.
+  B.box(0, 36, 36, 26, 8, 60, black);
+  B.pipe([0, 38, 86], 2, [0, 52, 82], 2, iron, false, 6);
+  B.pipe([-24, 52, 80], 1.8, [24, 52, 80], 1.8, iron, true, 6);
+  for (const s of [-1, 1]) B.pipe([s * 18, 52, 80], 2.4, [s * 25, 52, 80], 2.4, black, true, 6);
+  return [-14, 40, 4];
 }
 
 // The farmer's little TRACTOR, painted in the sled's color: two big back wheels and two small
@@ -1984,7 +2067,9 @@ function poseSled(sled, o, time, dt) {
   sled.position.set(SPOT.x, y + 0.05, SPOT.z);
   sled.rotation.y = -(SPOT.heading + o.turn) + wobble - (o.spin || 0);
   sled.rotation.x = u.pitch + Math.abs(wobble) * 0.5; // (kicked up by a crash)
-  sled.rotation.z = u.roll + wobble * 0.6;
+  // (Skis and a snowboard lean over into a turn: RIDE_LEAN. Plus = steering right = the right side dips.)
+  u.leanNow = (u.leanNow || 0) + ((o.air > 30 ? 0 : -(o.carve || 0) * (u.lean || 0)) - (u.leanNow || 0)) * (dt > 0 ? Math.min(1, dt * 8) : 1);
+  sled.rotation.z = u.roll + wobble * 0.6 + u.leanNow;
   u.flagHolder.rotation.y = 0.7 + Math.sin(time * 9) * 0.25;
   animateSled(sled, time, o.speed || 0, dt, o.air || 0); // (wheels, legs, birds)
   // Its shadow stays on the ground while it flies (and gets smaller the higher it is).
@@ -2588,6 +2673,7 @@ function drawRace3d(view, w, h) {
     const look = o.look || "none";
     if (sled && (sled.userData.color !== color || sled.userData.look !== look)) { disposeGroup(sled); sled = null; }
     if (!sled) { sled = makeSled(color, look); w3.sleds.set(id, sled); }
+    o.carve = carve;
     poseSled(sled, o, view.time, dt);
     // Its tracks in the snow, and the snow it sprays up (not while it is flying, or floating in the lake).
     const off = o.air > 30 || Boolean(o.float);

@@ -981,10 +981,11 @@ function sledHits(wx, wz, heading) {
   const fx = Math.sin(heading), fz = -Math.cos(heading);
   const ghost = gameTime - dragAt < dragTime + RACE.penguinGhost;
   let found = null;
+  const me = myPlayer(), half = 2.7 * (me ? rideEffects(me.look).hit : 1); // (half my width: skis and a snowboard are slimmer than a sled, rules.js MOUNTS hit)
   const look = (thing) => {
     if (found || myAir > thing.tall * 0.5 || (thing.boulder && bouldersDone.has(thing.id))) return;
     for (const along of [1.5, 5, 8.5]) {
-      const dx = thing.x - wx - fx * along, dz = thing.z - wz - fz * along, reach = thing.r + 2.7;
+      const dx = thing.x - wx - fx * along, dz = thing.z - wz - fz * along, reach = thing.r + half;
       if (dx * dx + dz * dz > reach * reach) continue;
       if (ghost) { forgetOld(thing.soft ? softHits : hardHits).set(thing, gameTime); return; } // (passing through it)
       if (thing.soft ? gameTime - softAt < 0.35 || gameTime - (softHits.get(thing) || -Infinity) < 3
@@ -1545,6 +1546,7 @@ function checkGates(me) {
   if (right) {
     // Through! A boost, and a gift (the referee picks which one; if my hands are full I keep what I have).
     lastGateZ = gateQuestion.z;
+    const missedIt = gateQuestion.tries > 0;
     gateQuestion = null;
     gateFeedback = { kind: "right", entry, until: gameTime + RACE.feedbackTime };
     boostUntil = gameTime + RACE.boostTime;
@@ -1552,8 +1554,9 @@ function checkGates(me) {
     playSound("correct");
     playSound("boost");
     playSound("item");
-    // Read the right Hebrew answer out loud.
-    try { speakSteps([{ card: null, lines: [hebrewLine(entry)] }]); } catch (error) { reportProblem(error); }
+    // Read the right Hebrew answer out loud. (Got it wrong first? The word card at the top shows it
+    // while it is read again, Hebrew, English, Hebrew, like after a miss in Capture the Flag: Daniel 2026-12-10.)
+    try { speakSteps([missedIt ? { card: entry, lines: [hebrewLine(entry), englishLine(entry), hebrewLine(entry)] } : { card: null, lines: [hebrewLine(entry)] }]); } catch (error) { reportProblem(error); }
     return;
   }
   // A wrong answer (or I went round the side of the gate): the gate BOUNCES me back up the
