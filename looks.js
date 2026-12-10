@@ -280,13 +280,24 @@ for (const tab of document.querySelectorAll(".shop-tab")) {
 }
 
 // ---------- What a vehicle is good at ----------
-// Three little rows of 5 bars: ⏩ start, ⚡ top speed, ❄️ deep snow (MOUNTS in rules.js).
+// Three little rows of 5 bars, each with its own symbol and color (MOUNTS in rules.js):
+//   🚀 start (green), ⚡ top speed (orange), 🌲 off-road: deep snow, trees and rocks (teal).
+const VEHICLE_STAT_ROWS = [
+  { key: "start", icon: "🚀", en: "Start" },
+  { key: "top",   icon: "⚡", en: "Top speed" },
+  { key: "snow",  icon: "🌲", en: "Off-road" },
+];
 function vehicleStats(mount) {
   const box = document.createElement("span");
   box.className = "vehicle-stats";
-  for (const [icon, value] of [["⏩", mount.start], ["⚡", mount.top], ["❄️", mount.snow]]) {
+  for (const stat of VEHICLE_STAT_ROWS) {
+    const value = mount[stat.key];
     const row = document.createElement("span");
-    row.className = "vehicle-stat";
+    row.className = "vehicle-stat stat-" + stat.key;
+    row.title = `${stat.en}: ${value}/5`;
+    const icon = document.createElement("b");
+    icon.className = "vehicle-stat-icon";
+    icon.textContent = stat.icon;
     row.append(icon);
     const bars = document.createElement("span");
     bars.className = "vehicle-bars";

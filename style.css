@@ -1111,10 +1111,23 @@ body[data-game="race"] .drop-button { top: 142px; }
 
 /* What a vehicle is good at: 3 rows of 5 little bars (looks.js: vehicleStats). */
 .vehicle-stats { display: flex; flex-direction: column; gap: 1px; margin: 2px 0; direction: ltr; }
-.vehicle-stat { display: flex; align-items: center; gap: 3px; font-size: 10px; line-height: 12px; }
+.vehicle-stat { display: flex; align-items: center; gap: 3px; line-height: 15px; }
+/* Each stat's symbol sits in a little colored circle, in the same color as its bars. */
+.vehicle-stat-icon { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; font-size: 11px; font-weight: normal; }
 .vehicle-bars { display: flex; gap: 2px; }
-.vehicle-bars i { width: 8px; height: 6px; border-radius: 2px; background: #e5e7eb; }
-.vehicle-bars i.on { background: #2563eb; }
+.vehicle-bars i { width: 8px; height: 7px; border-radius: 2px; background: #e5e7eb; }
+.stat-start .vehicle-stat-icon { background: #dcfce7; }
+.stat-start .vehicle-bars i.on { background: #16a34a; }
+.stat-top .vehicle-stat-icon { background: #ffedd5; }
+.stat-top .vehicle-bars i.on { background: #f97316; }
+.stat-snow .vehicle-stat-icon { background: #ccfbf1; }
+.stat-snow .vehicle-bars i.on { background: #0d9488; }
+/* The key above the row of vehicles: each symbol, with what it means in Hebrew and English. */
+.legend-item { display: inline-flex; align-items: center; gap: 4px; }
+.legend-item .vehicle-stat-icon { width: 22px; height: 22px; font-size: 14px; }
+.legend-words { display: flex; flex-direction: column; align-items: flex-start; line-height: 13px; }
+.legend-words .he { font-size: 12px; font-weight: 700; color: #1f2937; }
+.legend-words .en { font-size: 10px; color: #4b5563; }
 
 /* The row of vehicles in the race's waiting room: scrolls sideways (looks.js: renderVehicleStrip). */
 .vehicle-picker { margin: 8px 0; }

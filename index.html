@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
   <!-- ?v=… = the version: a new number makes phones download the new file instead of using an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=2026-12-10d">
+  <link rel="stylesheet" href="style.css?v=2026-12-10e">
 </head>
 <body>
   <!-- The canvas is a blank drawing area. All of the map and players are painted onto it by draw.js. -->
@@ -314,7 +314,11 @@
       <!-- The race only: pick what you ride down the mountain (looks.js: renderVehicleStrip). Scrolls sideways. -->
       <div class="vehicle-picker" data-modes="race" hidden>
         <p class="field-label"><span class="he" lang="he" dir="rtl">עַל מָה רוֹכְבִים?</span><span class="en">🛷 Your ride</span></p>
-        <p class="vehicle-legend"><span class="he" lang="he" dir="rtl">⏩ הַתְחָלָה · ⚡ מְהִירוּת · ❄️ שֶׁלֶג עָמֹק</span><span class="en">⏩ start · ⚡ top speed · ❄️ deep snow</span></p>
+        <p class="vehicle-legend">
+          <span class="legend-item stat-start"><b class="vehicle-stat-icon">🚀</b><span class="legend-words"><span class="he" lang="he" dir="rtl">תְּאוּצָה</span><span class="en">Start</span></span></span>
+          <span class="legend-item stat-top"><b class="vehicle-stat-icon">⚡</b><span class="legend-words"><span class="he" lang="he" dir="rtl">מְהִירוּת</span><span class="en">Top speed</span></span></span>
+          <span class="legend-item stat-snow"><b class="vehicle-stat-icon">🌲</b><span class="legend-words"><span class="he" lang="he" dir="rtl">שֶׁטַח</span><span class="en">Off-road</span></span></span>
+        </p>
         <div id="vehicle-strip" class="vehicle-strip"></div>
         <p id="vehicle-late" class="vehicle-late" hidden><span class="he" lang="he" dir="rtl">מִי שֶׁמִּצְטָרֵף בָּאֶמְצַע רוֹכֵב עַל מִזְחֶלֶת. הַבְּחִירָה שֶׁלָּכֶם תַּחֲזֹר בַּמֵּרוֹץ הַבָּא.</span><span class="en">Joining in the middle? You ride a sled this race. Your pick is back for the next one.</span></p>
       </div>
@@ -501,30 +505,30 @@
   <!-- PeerJS: a free library that lets browsers connect directly to each other. -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- The game's code. Order matters: each file can use things from the files above it. -->
-  <script src="map.js?v=2026-12-10d"></script>
-  <script src="rules.js?v=2026-12-10d"></script>
-  <script src="sound.js?v=2026-12-10d"></script>
-  <script src="speech.js?v=2026-12-10d"></script>
-  <script src="levels-b.js?v=2026-12-10d"></script>
-  <script src="words.js?v=2026-12-10d"></script>
-  <script src="progress.js?v=2026-12-10d"></script>
-  <script src="account.js?v=2026-12-10d"></script>
-  <script src="stats.js?v=2026-12-10d"></script>
-  <script src="decks.js?v=2026-12-10d"></script>
-  <script src="looks.js?v=2026-12-10d"></script>
-  <script src="quiz.js?v=2026-12-10d"></script>
-  <script src="ctf-draw.js?v=2026-12-10d"></script>
-  <script src="race-track.js?v=2026-12-10d"></script>
-  <script src="race-draw.js?v=2026-12-10d"></script>
-  <script src="three.min.js?v=2026-12-10d"></script>
-  <script src="race-3d.js?v=2026-12-10d"></script>
-  <script src="network.js?v=2026-12-10d"></script>
-  <script src="server.js?v=2026-12-10d"></script>
-  <script src="ctf-server.js?v=2026-12-10d"></script>
-  <script src="ctf-bots.js?v=2026-12-10d"></script>
-  <script src="race-server.js?v=2026-12-10d"></script>
-  <script src="game.js?v=2026-12-10d"></script>
-  <script src="ctf-game.js?v=2026-12-10d"></script>
-  <script src="race-game.js?v=2026-12-10d"></script>
+  <script src="map.js?v=2026-12-10e"></script>
+  <script src="rules.js?v=2026-12-10e"></script>
+  <script src="sound.js?v=2026-12-10e"></script>
+  <script src="speech.js?v=2026-12-10e"></script>
+  <script src="levels-b.js?v=2026-12-10e"></script>
+  <script src="words.js?v=2026-12-10e"></script>
+  <script src="progress.js?v=2026-12-10e"></script>
+  <script src="account.js?v=2026-12-10e"></script>
+  <script src="stats.js?v=2026-12-10e"></script>
+  <script src="decks.js?v=2026-12-10e"></script>
+  <script src="looks.js?v=2026-12-10e"></script>
+  <script src="quiz.js?v=2026-12-10e"></script>
+  <script src="ctf-draw.js?v=2026-12-10e"></script>
+  <script src="race-track.js?v=2026-12-10e"></script>
+  <script src="race-draw.js?v=2026-12-10e"></script>
+  <script src="three.min.js?v=2026-12-10e"></script>
+  <script src="race-3d.js?v=2026-12-10e"></script>
+  <script src="network.js?v=2026-12-10e"></script>
+  <script src="server.js?v=2026-12-10e"></script>
+  <script src="ctf-server.js?v=2026-12-10e"></script>
+  <script src="ctf-bots.js?v=2026-12-10e"></script>
+  <script src="race-server.js?v=2026-12-10e"></script>
+  <script src="game.js?v=2026-12-10e"></script>
+  <script src="ctf-game.js?v=2026-12-10e"></script>
+  <script src="race-game.js?v=2026-12-10e"></script>
 </body>
 </html>
