@@ -630,9 +630,8 @@ const CTF_BOTS = {
 };
 
 // ---------- Mastery points, looks and mounts (looks.js: the shop) ----------
-// MASTERY POINTS: every time one of your words climbs to a flashcard level it has never
-// reached before, you get 1 point (progress.js: masteryPoints). So points come from really
-// learning words, not from playing the same easy ones over and over.
+// MASTERY POINTS: 1 for every right answer (progress.js: masteryPoints; Daniel 2026-12-10).
+// (Before that: 1 for every flashcard level a word climbed. Points earned that way were kept.)
 // In the SHOP you SPEND points: on LOOKS (whole outfits for your player) and MOUNTS (what you
 // ride: a tractor or a horse). Each one is bought once and is yours for good; then you can
 // wear any look on any mount (Daniel 2026-12-09). Only for logged-in players.
@@ -797,7 +796,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-10g";
+const GAME_VERSION = "2026-12-10h";
 
 // ---------- Helpers ----------
 

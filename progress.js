@@ -20,13 +20,13 @@ const GUEST_PROGRESS_KEY = "golan-progress-v1"; // the phone's storage slot for 
 let progressKey = GUEST_PROGRESS_KEY;           // the slot we're using right now
 
 function emptyProgress() {
-  return { session: 0, lastSessionStart: 0, questionCount: 0, words: {} };
+  return { session: 0, lastSessionStart: 0, questionCount: 0, words: {}, pointsBy: {} };
 }
 
 function loadProgressFrom(key) {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
-    if (saved && saved.words) return saved;
+    if (saved && saved.words) return withPoints(saved);
   } catch {}
   return emptyProgress();
 }
@@ -55,7 +55,11 @@ startSessionIfNeeded();
 // Combine two sets of progress (for example, this phone's and your account's).
 // For each word, keep whichever one you answered most recently.
 function mergeProgress(a, b) {
+  withPoints(a);
+  withPoints(b);
   const merged = {
+    tag: a.tag, // (this phone's own counter name: never take the other copy's, see myPointsTag)
+    pointsBy: mergeCounts(a.pointsBy, b.pointsBy),
     session: Math.max(a.session || 0, b.session || 0),
     lastSessionStart: Math.max(a.lastSessionStart || 0, b.lastSessionStart || 0),
     questionCount: Math.max(a.questionCount || 0, b.questionCount || 0),
@@ -179,13 +183,37 @@ function bestLevel(record) {
   return Math.max(record.best || 0, record.level || 0);
 }
 
-// My mastery points: 1 for every level every word has ever climbed. A wrong answer sends
-// a word back to level 0, but its best level stays, so points never go down; and a word
-// only gives a new point when it gets further than it ever has before.
+// My mastery points: 1 for EVERY right answer (Daniel 2026-12-10). Wrong answers take nothing away.
+// They are counted in progress.pointsBy: one count per phone (or per guest/account slot on a phone),
+// like { "k3x9q": 120, "old": 37 }. When two copies are combined (this phone + the account), each
+// count keeps the bigger number, and my points are all the counts added up. That way the same right
+// answers are never counted twice, however often the copies are combined, and none get lost.
+// "old" = the points I had before this rule (back then: 1 for every flashcard level a word climbed).
 function masteryPoints() {
   let points = 0;
-  for (const record of Object.values(progress.words)) points += bestLevel(record);
+  for (const count of Object.values(withPoints(progress).pointsBy)) points += count || 0;
   return points;
+}
+
+// (Older saved progress has no pointsBy yet: its points the old way become its "old" count.)
+function withPoints(saved) {
+  if (!saved.pointsBy) {
+    let old = 0;
+    for (const record of Object.values(saved.words || {})) old += bestLevel(record);
+    saved.pointsBy = old > 0 ? { old } : {};
+  }
+  return saved;
+}
+function mergeCounts(a, b) {
+  const merged = Object.assign({}, a || {});
+  for (const [key, count] of Object.entries(b || {})) merged[key] = Math.max(merged[key] || 0, count || 0);
+  return merged;
+}
+// This copy's own count name (made up once, at random). Each phone's guest slot and each account
+// slot on it has its own, so two phones never add to the same count.
+function myPointsTag() {
+  if (!progress.tag) progress.tag = Math.random().toString(36).slice(2, 10);
+  return progress.tag;
 }
 
 // Update a word after you answer it.
@@ -207,7 +235,12 @@ function recordAnswer(entry, correct) {
                  : never;
   record.dueSession = step.sessions != null ? progress.session + step.sessions : never;
   record.seen = Date.now(); // when you last answered it (used when combining phones)
-  record.best = Math.max(bestBefore, record.level); // (for mastery points)
+  record.best = Math.max(bestBefore, record.level); // (the old way of counting points: see withPoints)
+  if (correct) {
+    // A right answer = 1 mastery point.
+    const tag = myPointsTag();
+    withPoints(progress).pointsBy[tag] = (progress.pointsBy[tag] || 0) + 1;
+  }
 
   progress.words[key] = record;
   saveProgress();

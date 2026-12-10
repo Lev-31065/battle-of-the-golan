@@ -739,7 +739,8 @@ function raceUpdate(dt) {
     me.x -= segment.curve * RACE.curvePush * fraction * fraction * dt;
     if (dragged && !flying) {
       // A penguin has me: it drags me sideways (off the path, into the deep snow) and slows me down.
-      me.x += dragDir * dragPull * dt;
+      // (Easy mode: it drags me BACK up the path instead (see below), so I stay on it: Daniel 2026-12-10.)
+      if (!easyMode) me.x += dragDir * dragPull * dt;
       mySlide = 0;
       mySpeed = Math.min(mySpeed, RACE.maxSpeed * dragKeep);
     }
@@ -875,7 +876,10 @@ function raceUpdate(dt) {
 
     // The mountains slide as the track turns.
     raceTurn += segment.curve * (mySpeed * dt / RACE.segmentLength) * 0.003;
-    me.y += mySpeed * lane * dt;
+    // (Easy mode, while a penguin drags me: it pulls me BACK up the path, about as far as a
+    // wrong answer at a gate, instead of off to the side. Gates I already went through stay done.)
+    if (easyMode && dragged && !flying) me.y = Math.max(TRACK.startZ, me.y - dragPull * RACE.roadWidth * dt);
+    else me.y += mySpeed * lane * dt;
 
     // Jumps: riding off the top of a ramp throws the sled into the air, and gravity brings
     // it back down (sledFlight in race-track.js). Landing on the path = a little boost.

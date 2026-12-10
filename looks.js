@@ -1,6 +1,6 @@
 // looks.js — mastery points, the SHOP (looks and mounts), and the "log in?" card after a game.
 //
-// MASTERY POINTS come from learning words (progress.js counts them: masteryPoints()).
+// MASTERY POINTS: 1 for every right answer (progress.js counts them: masteryPoints()).
 // In the shop you SPEND them on LOOKS (whole outfits) and MOUNTS (a tractor, a horse). The lists,
 // with prices, are LOOKS and MOUNTS in rules.js. Each thing is bought once and is yours for good.
 // What you bought is saved with your progress (progress.owned: like "look:wizard", "mount:horse"),

@@ -1,29 +1,29 @@
 # Next session
 
-## Where we stopped (2026-12-09, end of day)
-- Live version: **v 2026-12-09o** (https://lev-31065.github.io/battle-of-the-golan/). Today's versions g → o are summed up at the top of STATE.md.
-- Last two big things:
-  - **Reading levels (12-09m):** 1 = find the same letter, 2 = letter name ("Hey") → letter, 3 = vowels (hear/see "shalom" → pick the Hebrew). Nouns is now level 4. Auto never starts in levels 1–3.
-  - **Vehicle picker (12-09n/o):** a sideways strip in the race waiting room. Free: Sled, Snow tube, Horse. Bought: Bobsled 100, Tractor 150. Each has ⏩ start / ⚡ top speed / ❄️ deep snow. Late joiners ride the sled that race.
-- Daniel liked the splat questions, the vowel filter for questions, and the fixed penguin.
+## Where we stopped (2026-12-10, end of day)
+- Live version: **v 2026-12-10g** (https://lev-31065.github.io/battle-of-the-golan/). Today's versions a → g are summed up at the top of STATE.md.
+- Built today: skis, snowboard, snowmobile; softer rock stop; gate fixes (splat at a gate, gray wrong lanes, word card recap); arrows/skid buttons swapped; pets (Daniel: "Pets are good"); vehicle stat symbols; app icon; 7 new intermediate levels (24–30, 30 levels now) + checkpoint ✅6; tidier waiting room.
+- Nothing from today has been tried on a phone by Daniel yet, except that he approved the pets idea.
 
 ## Next steps
-1. Daniel tries on his phone: levels 1–3 (are the letters clear on the race signs? does the English voice read "shir", "katuv" OK?), the vehicle strip, and how different the vehicles feel. Adjust stats/prices in rules.js `MOUNTS` if needed.
-2. Next to build: **companion animals** (only for show, bought with points). Maybe more vehicles to buy (a snowmobile?).
-3. Later (Daniel asked): expand Auto with more levels, topics and vocabulary for intermediate learners. Tidy the waiting room. Maybe daily goals.
-4. Older open items: easy-mode shortcuts for little kids, an app icon, the log-in card after every game or once per visit.
+1. Daniel tries on his phone: the new vehicles (leaning, rock hits), gray gate answers + word card, the new button spots, the waiting room layout, the app icon (delete the old home-screen shortcut and add it again), and a level from 24–30.
+2. A Hebrew teacher should check levels 24–30 (end of words.js and levels-b.js): nikud and the tricky wrong answers.
+3. Still on the list: **daily goals** (e.g. "learn 10 words today" for bonus points), and the log-in card once per visit instead of after every game.
+4. Older open items: easy-mode shortcuts for little kids. Maybe more Auto content later (more topics/vocabulary).
 
 ## Notes
 - Mount powers are ON HOLD (the vehicle stats replaced that idea).
 - Banana/anona code still exists but is never handed out.
 - Headless screenshots don't show the flat 2D layer over the 3D race: check those drawings by pixel or on a plain canvas.
+- Headless Edge at a small window (e.g. 400 wide) cuts the right edge of panels in screenshots; that's the test window, not the game.
+- Headless Edge can't make windows under ~500 px: to make small images, screenshot at 512 and shrink with PowerShell System.Drawing.
 
 ## Reminders for Claude
 - End every reply with a short "Next steps". Upload every tested change without asking.
 - Never upload the `supabase` folder (Daniel's local `usage.sql` has his email in it). Never write his email into a project file.
-- Before copying, compare the project folder with the repo clone (`diff -rq --strip-trailing-cr -x .git -x supabase`). The folder isn't a git repo: clone Lev-31065/battle-of-the-golan into the scratchpad, copy files in by name, commit, push.
+- Before copying, compare the project folder with the repo clone (`diff -rq --strip-trailing-cr -x .git -x supabase`); also check "Only in ." for NEW files (copy and `git add` them by name). The folder isn't a git repo: clone Lev-31065/battle-of-the-golan into the scratchpad, copy files in by name, commit, push.
 - Version bump: `GAME_VERSION` in rules.js + every `?v=` in index.html (26).
-- No `node` and no `python` on this computer. Scripted edits: perl (use `s{…}{…}`, never `|` as delimiter with `||` in the pattern; braces in a replacement break `s{}{}`). Use the Edit tool for anything with Hebrew.
+- No `node` and no `python` on this computer. Scripted edits: perl (use `s{…}{…}`, never `|` as delimiter with `||` in the pattern; braces in a replacement break `s{}{}`). Use the Edit tool for anything with Hebrew, and for anything with `{` `}` in the replacement. After a big Hebrew edit, grep for the replacement character (U+FFFD) to catch typos.
 - Test rig (rebuild if the scratchpad is gone): `run.sh <src> <test.js>` copies the game, adds the test script, runs headless Edge through `edge.ps1` (PowerShell Start-Process) and prints `<pre id="out">`; `shot.sh` takes screenshots (SIZE=W,H, BUDGET ms). `t-common.js`: `startRace()`, `step(dt)`, `raceEasy = () => false`, `steerInput = () => window.STEER`. Number tests: `requestAnimationFrame = () => 0`. A race test must call `useDeck(...)` itself to pick the words.
 - GitHub sometimes refuses the connection for a few minutes ("SSL/TLS connection failed"). Retry later.
 - In PowerShell, don't name a helper `R` or `rd`. Popups over a screen need z-index 40.
