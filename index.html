@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
   <!-- ?v=… = the version: a new number makes phones download the new file instead of using an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=2026-12-10b">
+  <link rel="stylesheet" href="style.css?v=2026-12-10c">
 </head>
 <body>
   <!-- The canvas is a blank drawing area. All of the map and players are painted onto it by draw.js. -->
@@ -57,7 +57,7 @@
   <button id="drop-button" class="drop-button" type="button" aria-label="Drop the rimon behind you" data-game-button="race" hidden><span class="he" lang="he" dir="rtl">לְהַפִּיל</span><span class="en">⬇ Drop</span></button>
   <!-- Mt Hermon Racing only: the gift I'm holding (a banana peel, a mango or a rimon). Tap to use it. race-game.js. -->
   <button id="item-button" class="item-button" type="button" aria-label="Use your gift" data-game-button="race" hidden><span id="item-icon" class="item-icon">🍌</span><span id="item-label" class="item-label"></span></button>
-  <!-- Mt Hermon Racing only: the two skid buttons, in the bottom corners. Hold one to skid that way. race-game.js. -->
+  <!-- Mt Hermon Racing only: the two skid buttons, just inside the steering arrows (which are in the corners). Hold one to skid that way. race-game.js. -->
   <button id="skid-left" class="skid-button skid-left" type="button" aria-label="Skid left" data-game-button="race" hidden><span class="skid-arrow">↶</span><span class="he" lang="he" dir="rtl">הַחְלָקָה</span><span class="en">Skid</span></button>
   <button id="skid-right" class="skid-button skid-right" type="button" aria-label="Skid right" data-game-button="race" hidden><span class="skid-arrow">↷</span><span class="he" lang="he" dir="rtl">הַחְלָקָה</span><span class="en">Skid</span></button>
   <!-- Mt Hermon Racing only: the two steering arrows. They only SHOW where to press: the whole left half of the
@@ -340,7 +340,7 @@
         <summary><span class="he" lang="he" dir="rtl">אֵיךְ מְשַׂחֲקִים</span><span class="en">How to play</span></summary>
         <p><span class="he" lang="he" dir="rtl">הַמִּזְחֶלֶת נוֹסַעַת לְבַד. מַחֲזִיקִים אֶת <b>הַצַּד הַשְּׂמָאלִי</b> אוֹ <b>הַיְּמָנִי</b> שֶׁל הַמָּסָךְ כְּדֵי לִפְנוֹת.</span><span class="en">🛷 Your sled goes by itself. Hold the <b>left</b> or <b>right</b> side of the screen to steer.</span></p>
         <p><span class="he" lang="he" dir="rtl"><b>מַצָּב קַל:</b> הַמִּזְחֶלֶת עוֹקֶבֶת אַחֲרֵי הַשְּׁבִיל לְבַד. לוֹחֲצִים עַל הַחִצִּים כְּדֵי לְהַחְלִיף נָתִיב. חֵץ זוֹהֵר בְּזָהָב? סְעוּ לִקְצֵה הַשְּׁבִיל וְלַחֲצוּ עָלָיו שׁוּב: קִצּוּר דֶּרֶךְ סוֹדִי!</span><span class="en">🐣 <b>Easy mode:</b> the sled follows the path by itself. Tap the arrows to change lanes (that is how you pick an answer at a gate, pass another sled, and choose a way where the path splits). An arrow glowing gold? Go to that edge of the path and tap it once more: a secret shortcut!</span></p>
-        <p><span class="he" lang="he" dir="rtl">סִיבוּב חַד? מַחֲזִיקִים אֶת <b>כַּפְתּוֹר הַהַחְלָקָה</b> בַּפִּנָּה: הַמִּזְחֶלֶת מַחֲלִיקָה וּפוֹנָה חַד יוֹתֵר, אֲבָל מְאִטָּה.</span><span class="en">💨 A sharp bend? Hold the <b>skid button</b> in the bottom corner on that side: the sled skids and turns much sharper, but it slows down.</span></p>
+        <p><span class="he" lang="he" dir="rtl">סִיבוּב חַד? מַחֲזִיקִים אֶת <b>כַּפְתּוֹר הַהַחְלָקָה</b> שֶׁלְּיַד הַחֵץ: הַמִּזְחֶלֶת מַחֲלִיקָה וּפוֹנָה חַד יוֹתֵר, אֲבָל מְאִטָּה.</span><span class="en">💨 A sharp bend? Hold the <b>skid button</b> next to the arrow on that side: the sled skids and turns much sharper, but it slows down.</span></p>
         <p><span class="he" lang="he" dir="rtl">אֶפְשָׁר לָרֶדֶת מֵהַשְּׁבִיל וְלִנְסֹעַ לְכָל כִּוּוּן! בַּשֶּׁלֶג הֶעָמֹק נוֹסְעִים קְצָת יוֹתֵר לְאַט, וְיֵשׁ עֵצִים וּסְלָעִים. כַּפְתּוֹר <b>חֲזָרָה לַשְּׁבִיל</b> מַחְזִיר אֶתְכֶם.</span><span class="en">❄️ You can leave the path and go any way you like! The deep snow is a bit slower, and there are trees and rocks. The <b>Back to the path</b> button puts you back.</span></p>
         <p><span class="he" lang="he" dir="rtl">חַפְּשׂוּ <b>קִצּוּרֵי דֶּרֶךְ סוֹדִיִּים</b>: רֶוַח בֵּין הַסְּלָעִים בַּזִּיגְזָג, אוֹ שְׁבִיל צַר בֵּין הָעֵצִים.</span><span class="en">🤫 Look for <b>secret shortcuts</b>: a gap in the rocks on a zigzag, or a narrow trail between the trees.</span></p>
         <p><span class="he" lang="he" dir="rtl">בְּכָל <b>שַׁעַר</b> יֵשׁ מִלָּה בְּאַנְגְּלִית. נוֹסְעִים מִתַּחַת לַ<b>תִּרְגּוּם הַנָּכוֹן בְּעִבְרִית</b> וּמְקַבְּלִים טוּרְבּוֹ וּמַתָּנָה! תְּשׁוּבָה לֹא נְכוֹנָה? הַשַּׁעַר מַקְפִּיץ אֶתְכֶם אֲחוֹרָה, וּמְנַסִּים שׁוּב.</span><span class="en">🚧 Every <b>gate</b> has an English word. Drive under the <b>right Hebrew</b> for a speed boost and a gift! A wrong answer? The gate bounces you back to try again.</span></p>
@@ -500,30 +500,30 @@
   <!-- PeerJS: a free library that lets browsers connect directly to each other. -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- The game's code. Order matters: each file can use things from the files above it. -->
-  <script src="map.js?v=2026-12-10b"></script>
-  <script src="rules.js?v=2026-12-10b"></script>
-  <script src="sound.js?v=2026-12-10b"></script>
-  <script src="speech.js?v=2026-12-10b"></script>
-  <script src="levels-b.js?v=2026-12-10b"></script>
-  <script src="words.js?v=2026-12-10b"></script>
-  <script src="progress.js?v=2026-12-10b"></script>
-  <script src="account.js?v=2026-12-10b"></script>
-  <script src="stats.js?v=2026-12-10b"></script>
-  <script src="decks.js?v=2026-12-10b"></script>
-  <script src="looks.js?v=2026-12-10b"></script>
-  <script src="quiz.js?v=2026-12-10b"></script>
-  <script src="ctf-draw.js?v=2026-12-10b"></script>
-  <script src="race-track.js?v=2026-12-10b"></script>
-  <script src="race-draw.js?v=2026-12-10b"></script>
-  <script src="three.min.js?v=2026-12-10b"></script>
-  <script src="race-3d.js?v=2026-12-10b"></script>
-  <script src="network.js?v=2026-12-10b"></script>
-  <script src="server.js?v=2026-12-10b"></script>
-  <script src="ctf-server.js?v=2026-12-10b"></script>
-  <script src="ctf-bots.js?v=2026-12-10b"></script>
-  <script src="race-server.js?v=2026-12-10b"></script>
-  <script src="game.js?v=2026-12-10b"></script>
-  <script src="ctf-game.js?v=2026-12-10b"></script>
-  <script src="race-game.js?v=2026-12-10b"></script>
+  <script src="map.js?v=2026-12-10c"></script>
+  <script src="rules.js?v=2026-12-10c"></script>
+  <script src="sound.js?v=2026-12-10c"></script>
+  <script src="speech.js?v=2026-12-10c"></script>
+  <script src="levels-b.js?v=2026-12-10c"></script>
+  <script src="words.js?v=2026-12-10c"></script>
+  <script src="progress.js?v=2026-12-10c"></script>
+  <script src="account.js?v=2026-12-10c"></script>
+  <script src="stats.js?v=2026-12-10c"></script>
+  <script src="decks.js?v=2026-12-10c"></script>
+  <script src="looks.js?v=2026-12-10c"></script>
+  <script src="quiz.js?v=2026-12-10c"></script>
+  <script src="ctf-draw.js?v=2026-12-10c"></script>
+  <script src="race-track.js?v=2026-12-10c"></script>
+  <script src="race-draw.js?v=2026-12-10c"></script>
+  <script src="three.min.js?v=2026-12-10c"></script>
+  <script src="race-3d.js?v=2026-12-10c"></script>
+  <script src="network.js?v=2026-12-10c"></script>
+  <script src="server.js?v=2026-12-10c"></script>
+  <script src="ctf-server.js?v=2026-12-10c"></script>
+  <script src="ctf-bots.js?v=2026-12-10c"></script>
+  <script src="race-server.js?v=2026-12-10c"></script>
+  <script src="game.js?v=2026-12-10c"></script>
+  <script src="ctf-game.js?v=2026-12-10c"></script>
+  <script src="race-game.js?v=2026-12-10c"></script>
 </body>
 </html>

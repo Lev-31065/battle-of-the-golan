@@ -3,7 +3,7 @@
 //
 // The sled goes forward by itself. Hold the left half of the screen to steer left,
 // the right half to steer right (or use the arrow keys / A and D on a computer).
-// Hold a SKID button (bottom corners of the screen) = a skid to that side (sharper turns, but slower).
+// Hold a SKID button (just inside the steering arrows) = a skid to that side (sharper turns, but slower).
 // Also here: bumping into mountain goats, flying off the snow ramps, gifts from the gates (banana peel / mango / rimon), spinning out,
 // and the splash into the Kinneret at the end.
 // The drawing is in race-draw.js and the track in race-track.js.

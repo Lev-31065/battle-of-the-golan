@@ -577,10 +577,11 @@ button, select, input { touch-action: manipulation; }
 .drop-button[hidden] { display: none; }
 .drop-button .he { display: block; font-size: 14px; font-weight: 800; line-height: 16px; }
 .drop-button .en { display: block; font-size: 10px; line-height: 12px; opacity: 0.75; }
-/* The two skid buttons, in the bottom corners: hold one to skid to that side. */
+/* The two skid buttons, just inside the steering arrows: hold one to skid to that side.
+   Upright phone: above the arrows. Sideways phone: beside them. */
 .skid-button {
   position: fixed;
-  bottom: 16px;
+  bottom: 124px;
   width: 96px;
   height: 96px;
   padding: 0;
@@ -598,15 +599,20 @@ button, select, input { touch-action: manipulation; }
 .skid-button[hidden] { display: none; }
 .skid-left { left: 16px; }
 .skid-right { right: 16px; }
+@media (min-width: 640px) {
+  .skid-button { bottom: 16px; }
+  .skid-left { left: 124px; }
+  .skid-right { right: 124px; }
+}
 /* The skid buttons and the steering arrows are FADED (see-through) until you press them, so they don't hide the snow. */
 .skid-button, .steer-pad { opacity: 0.5; }
 .skid-button.held { background: rgba(56, 189, 248, 0.85); border-color: #ffffff; opacity: 1; }
 /* The two steering arrows: they only SHOW where to press (the whole half of the screen steers),
    so touches go right through them ("pointer-events: none"). They look like the skid buttons, but white.
-   Upright phone: above the skid buttons. Sideways phone: beside them. Easy mode (no skid buttons): in the corners. */
+   They sit in the bottom corners (the skid buttons are just inside them). */
 .steer-pad {
   position: fixed;
-  bottom: 124px;
+  bottom: 16px;
   width: 96px;
   height: 96px;
   box-sizing: border-box;
@@ -634,14 +640,7 @@ button, select, input { touch-action: manipulation; }
 .steer-arrow { display: block; font-size: 30px; font-weight: 800; line-height: 32px; }
 .steer-pad .he { display: block; font-size: 15px; font-weight: 800; line-height: 18px; }
 .steer-pad .en { display: block; font-size: 10px; line-height: 12px; opacity: 0.8; }
-.steer-pad.easy { bottom: 16px; width: 112px; height: 112px; }
-@media (min-width: 640px) {
-  .steer-pad { bottom: 16px; }
-  .steer-left { left: 124px; }
-  .steer-right { right: 124px; }
-  .steer-left.easy { left: 16px; }
-  .steer-right.easy { right: 16px; }
-}
+.steer-pad.easy { width: 112px; height: 112px; }
 /* The easy-mode switch in the race lobby. */
 .easy-button.on { border-color: #22c55e; background: #f0fdf4; }
 .skid-arrow { display: block; font-size: 30px; font-weight: 800; line-height: 30px; }
