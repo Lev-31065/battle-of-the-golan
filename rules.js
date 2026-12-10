@@ -665,7 +665,9 @@ const LOOKS = [
 // the others are race-only (in Capture the Flag you are on foot).
 // Drawn in race-3d.js (makeSled) and ctf-draw.js (drawRide).
 // Each one is good at different things (Daniel 2026-12-09), 1 to 5 (VEHICLE_EFFECT says how much):
-//   start = how fast it speeds up, top = its top speed, snow = how well it goes OFF the path, in the deep snow.
+//   start = how fast it speeds up from slow (and up a hill), top = its top speed (and how long it keeps momentum),
+//   snow  = OFF-ROAD power: how well it goes off the path in the deep snow, AND how easily it pushes through
+//           trees, rocks and bushes (it loses less speed hitting them, and spins out less easily).
 // The free ones add up to 9; the ones you buy are a bit better, but no vehicle is best at everything.
 // Someone who joins a race that is already going rides the plain sled (race-server.js).
 const MOUNTS = [
@@ -673,25 +675,37 @@ const MOUNTS = [
   { id: "tube",    cost: 0,   icon: "🛟", en: "Snow tube", he: "צָמִיג",      start: 5, top: 2, snow: 2 },
   { id: "bobsled", cost: 100, icon: "🚀", en: "Bobsled",   he: "בּוֹבְּסְלֵד", start: 2, top: 5, snow: 2 },
   { id: "tractor", cost: 150, icon: "🚜", en: "Tractor",   he: "טְרַקְטוֹר",  start: 2, top: 3, snow: 5, ctf: true },
-  { id: "horse",   cost: 0,   icon: "🐎", en: "Horse",     he: "סוּס",       start: 4, top: 3, snow: 4, ctf: true },
+  { id: "horse",   cost: 300, icon: "🐎", en: "Horse",     he: "סוּס",       start: 4, top: 3, snow: 4, ctf: true },
 ];
 // What each stat (1–5) does to the sled:
 //   start = × how fast it speeds up, top = × its top speed,
-//   snow  = × how much the deep snow slows it down (less = better: 0.35 = only a third as much).
+//   snow  = × how much the deep snow slows it down (less = better: 0.35 = only a third as much),
+//   bump  = × how much speed it LOSES hitting a tree, rock or bush (less = better: 0.5 = it loses only half as much)
+//           (from the same snow stat: Daniel 2026-12-10). A strong one also needs to hit harder before it spins out.
 const VEHICLE_EFFECT = {
   start: [0.7, 0.85, 1, 1.18, 1.35],
   top:   [0.94, 0.97, 1, 1.03, 1.06],
   snow:  [1.5, 1.25, 1, 0.65, 0.35],
+  bump:  [1.15, 1.07, 1, 0.75, 0.5],
 };
-// The effects of what a player rides, from their look (like "wizard+horse"): { start, top, snow, id }.
+// The effects of what a player rides, from their look (like "wizard+horse"): { start, top, snow, bump, id }.
 const RIDE_EFFECTS = new Map();
 function rideEffects(look) {
   const found = findLook(look), id = (found && found.ride) || "none";
   if (!RIDE_EFFECTS.has(id)) {
     const m = findMount(id) || MOUNTS[0];
-    RIDE_EFFECTS.set(id, { id, start: VEHICLE_EFFECT.start[m.start - 1], top: VEHICLE_EFFECT.top[m.top - 1], snow: VEHICLE_EFFECT.snow[m.snow - 1] });
+    RIDE_EFFECTS.set(id, { id, start: VEHICLE_EFFECT.start[m.start - 1], top: VEHICLE_EFFECT.top[m.top - 1], snow: VEHICLE_EFFECT.snow[m.snow - 1], bump: VEHICLE_EFFECT.bump[m.snow - 1] });
   }
   return RIDE_EFFECTS.get(id);
+}
+// How much speed a vehicle keeps when it hits something. keep = what a normal sled keeps (like
+// RACE.rockHitSpeed); bump = the vehicle's bump (above). A strong vehicle loses less.
+function keptSpeed(keep, bump) {
+  return Math.max(0, Math.min(1, 1 - (1 - keep) * bump));
+}
+// How fast (part of top speed) a vehicle must hit a tree or rock to spin out: stronger = harder to spin.
+function spinHitFor(bump) {
+  return RACE.spinHitFrom + (1 - bump) * 0.4;
 }
 function findMount(id) {
   return MOUNTS.find((mount) => mount.id === id) || null;
@@ -741,7 +755,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-09o";
+const GAME_VERSION = "2026-12-10a";
 
 // ---------- Helpers ----------
 

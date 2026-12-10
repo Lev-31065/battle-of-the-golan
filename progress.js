@@ -117,8 +117,10 @@ function isDue(record) {
 
 let lastAskedKey = null; // so you never get the same word twice in a row
 
-function pickNextWord() {
-  const notLast = WORDS.filter((w) => wordKey(w) !== lastAskedKey);
+// avoid = a word NOT to pick right now (optional).
+function pickNextWord(avoid) {
+  const avoidKey = avoid ? wordKey(avoid) : null;
+  const notLast = WORDS.filter((w) => wordKey(w) !== lastAskedKey && wordKey(w) !== avoidKey);
   const pool = notLast.length > 0 ? notLast : WORDS;
 
   // 1) Words you've seen that are due again. Weakest ones (lowest level) first.

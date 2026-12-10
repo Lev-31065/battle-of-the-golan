@@ -438,7 +438,7 @@ button, select, input { touch-action: manipulation; }
 .quiz-hint { margin: -10px 0 12px; color: #6b7280; font-size: 18px; font-weight: 600; text-align: left; }
 /* Long sentences need smaller answer text so they fit in the buttons */
 .quiz-choice { line-height: 1.25; }
-.quiz-choices.long .quiz-choice { font-size: 18px; }
+.quiz-choices.long .quiz-choice { font-size: 21px; }
 .quiz-choices {
   display: grid;
   grid-template-columns: 1fr 1fr;   /* 2 columns → a 2×2 grid of answers */
@@ -485,7 +485,7 @@ button, select, input { touch-action: manipulation; }
   .quiz-hint { margin: -4px 0 6px; font-size: 15px; }
   .quiz-choices { gap: 6px; }
   .quiz-choice { min-height: 44px; padding: 4px 8px; font-size: 21px; }
-  .quiz-choices.long .quiz-choice { font-size: 16px; }
+  .quiz-choices.long .quiz-choice { font-size: 19px; }
   .quiz-feedback { min-height: 18px; margin: 4px 0 0; font-size: 14px; }
   .quiz-panel .close-button { top: 6px; right: 6px; width: 30px; height: 30px; }
   /* The shop: small cards, 4 in a row (picture, name, price), so the whole shop fits
@@ -508,7 +508,7 @@ button, select, input { touch-action: manipulation; }
 @media (max-height: 340px) {
   .quiz-prompt { font-size: 19px; margin-bottom: 4px; }
   .quiz-choice { min-height: 38px; font-size: 18px; }
-  .quiz-choices.long .quiz-choice { font-size: 14px; }
+  .quiz-choices.long .quiz-choice { font-size: 16px; }
   .shop-text small { display: none; }                      /* (just the names and prices) */
 }
 

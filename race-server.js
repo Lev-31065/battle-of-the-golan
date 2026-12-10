@@ -198,7 +198,7 @@ function racePickGift(chances) {
 function raceGiveGift(p, number) {
   const gate = TRACK.gates[number];
   if (!gate || number <= p.lastGiftGate) return;  // no such gate, or it already gave this sled its gift
-  if (Math.abs(p.y - gate.z) > 6000) return;      // (nowhere near it)
+  if (p.y < gate.z - 6000) return;                // (nowhere near it yet. Past it is fine: a gate ridden through during a splat is answered later)
   p.lastGiftGate = number;
   // (Already holding a gift? The new one REPLACES it: Daniel 2026-12-09.)
   // Which gifts depends on my place (Daniel 2026-12-09): out in front, mostly banana peels and gas
@@ -889,12 +889,12 @@ function raceMoveBot(p, dt) {
         const size = SPRITE_SIZES[sprite.type];
         if (!size.solid || Math.abs(p.x - sprite.offset) >= (SLED_WIDTH / 2 + size.hit / 2) / RACE.roadWidth) continue;
         if (size.soft) {
-          if (sprite !== p.softHit && server.time - (p.softAt || LONG_AGO) > 0.35) { p.softHit = sprite; p.softAt = server.time; p.speed *= RACE.softHitSpeed; }
+          if (sprite !== p.softHit && server.time - (p.softAt || LONG_AGO) > 0.35) { p.softHit = sprite; p.softAt = server.time; p.speed *= keptSpeed(RACE.softHitSpeed, vehicle.bump); }
           continue;
         }
         if (server.time - p.crashAt <= 0.5) continue;
         p.crashDir = Math.abs(sprite.offset) > segment.width ? -Math.sign(sprite.offset) : p.x >= sprite.offset ? 1 : -1;
-        p.speed *= size.rock ? RACE.rockHitSpeed : RACE.hardHitSpeed; // (a rock nearly stops it)
+        p.speed *= keptSpeed(size.rock ? RACE.rockHitSpeed : RACE.hardHitSpeed, vehicle.bump); // (a rock nearly stops it; a strong vehicle pushes through)
         p.y = Math.max(p.y - 250, Math.min(p.y, i * RACE.segmentLength - RACE.sledLength)); // (its nose stops AT the tree)
         if (server.time - p.crashAt < 4) p.freeUntil = server.time + 2.5;
         p.crashAt = server.time;

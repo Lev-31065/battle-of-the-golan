@@ -78,8 +78,12 @@ function buildChoices(entry) {
 
 // closable: false hides the ✕ button, so you MUST answer (used for rocks).
 // titleHe is the Hebrew for the title (shown underneath it).
-function openQuiz({ title, titleHe, onCorrect, closable = true }) {
+// entry = ask THIS word (and again after a wrong answer), like a race gate's word.
+// avoid = never this word (like the word on the race gate just ahead).
+function openQuiz({ title, titleHe, onCorrect, closable = true, entry = null, avoid = null }) {
   quiz.open = true;
+  quiz.fixedEntry = entry;
+  quiz.avoid = avoid;
   quiz.onCorrect = onCorrect;
   quiz.closable = closable;
   quizCloseButton.hidden = !closable;
@@ -122,7 +126,7 @@ function askOrWait() {
 }
 
 function showNewQuestion() {
-  quiz.entry = pickNextWord();
+  quiz.entry = quiz.fixedEntry || pickNextWord(quiz.avoid);
   quiz.locked = false;
   quiz.shownAt = performance.now(); // to time how long you take (Auto level uses it)
   quizPrompt.textContent = quiz.entry.english;

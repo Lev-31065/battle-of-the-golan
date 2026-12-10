@@ -67,6 +67,9 @@ let boulderStop = null;   // the boulder I ran into: I am stuck there until I an
 // follows the path by itself (I can't steer while the question is up, so it mustn't crash).
 // { kind, blobs (where each splash is drawn) } or null.
 let splat = null;
+// Gates I rode through while a splat question was up (no bounce: Daniel 2026-12-10). Their questions
+// come right after the splat one, with the mess still on the screen; a right answer = that gate's boost and gift.
+const owedGates = [];
 const SPLAT_KINDS = new Set(["mango", "rimon", "pigeon"]);
 const bouldersDone = new Set(); // the boulders I already answered (their ids): they can not stop me again this race
 const hardHits = new Map(); // the trees and rocks I hit lately, and when (for a moment they can not stop me again)
@@ -565,7 +568,10 @@ function raceUpdate(dt) {
     mySpinCount = me.spinCount || 0;
   }
   const spinning = gameTime - spinAt < spinFor;
-  if (splat && !quiz.open) splat = null; // (answered right: the mess is gone)
+  if (splat && !quiz.open) {
+    if (owedGates.length) askOwedGate(); // (answered right, but I still owe a gate's question: that one now)
+    else splat = null; // (answered right: the mess is gone)
+  }
   const splatted = Boolean(splat);
 
   // Did a PENGUIN catch me? (The referee counts the catches, like the hits above, and says which
@@ -1006,9 +1012,10 @@ function forgetOld(memory) {
 // like being hit by a banana peel. (The referee is told, so the other phones see me spin.)
 function hardCrash(hit) {
   crashPower = Math.max(0, Math.min(1, mySpeed / RACE.maxSpeed));
-  mySpeed *= hit.rock ? RACE.rockHitSpeed : RACE.hardHitSpeed; // (a rock nearly stops me)
+  const me = myPlayer(), bump = me ? rideEffects(me.look).bump : 1; // (a vehicle with more off-road power pushes through: rules.js VEHICLE_EFFECT)
+  mySpeed *= keptSpeed(hit.rock ? RACE.rockHitSpeed : RACE.hardHitSpeed, bump); // (a rock nearly stops me)
   playSound("clack", 0.35 + 0.65 * crashPower);
-  if (crashPower >= RACE.spinHitFrom && gameTime - spinAt > spinFor + 1) {
+  if (crashPower >= spinHitFor(bump) && gameTime - spinAt > spinFor + 1) {
     spinAt = gameTime;
     spinFor = RACE.spinTime;
     mySpins += 1;
@@ -1080,7 +1087,7 @@ function eagleUpdate(me, dt) {
 // A bush or a snowman: I plough right through it in a spray of snow, only slower.
 function softBump(thing, me) {
   softAt = gameTime;
-  mySpeed *= RACE.softHitSpeed;
+  mySpeed *= keptSpeed(RACE.softHitSpeed, rideEffects(me.look).bump);
   playSound("poof");
   if (!race3dAvailable()) return;
   if (thing.seg >= 0) race3dCrash(thing.seg, thing.offset, 1, gameTime, true);
@@ -1322,7 +1329,8 @@ function startSplat(kind) {
     rimon:  ["💥 Rimon seeds everywhere! Answer to wipe them off", "💥 גַּרְעִינֵי רִמּוֹן בְּכָל מָקוֹם! עֲנוּ כְּדֵי לְנַגֵּב"],
     pigeon: ["🕊️ Feathers in your face! Answer to shake them off", "🕊️ נוֹצוֹת בַּפָּנִים! עֲנוּ כְּדֵי לְנַעֵר אוֹתָן"],
   }[kind];
-  openQuiz({ title: titles[0], titleHe: titles[1], closable: false, onCorrect: () => {} });
+  // (Never the same word as the gate just ahead: that one is asked at the gate.)
+  openQuiz({ title: titles[0], titleHe: titles[1], closable: false, avoid: gateQuestion ? gateQuestion.entry : null, onCorrect: () => {} });
 }
 
 // The mess on the screen: big splashes (mango: orange juice; rimon: red juice with seeds;
@@ -1463,6 +1471,22 @@ const GATE_SPOT = { x: 0, z: 0, heading: 0 };
 // Riding past a gate far out on the mountain: no question, no boost and no gift, but no bounce
 // either. (Daniel 2026-12-09: being sent back to the path out there was glitchy and confusing,
 // and riding off the path is slow enough already.)
+// A gate I rode through during a splat: its question, now, in the popup (the same word as on the gate).
+function askOwedGate() {
+  const owed = owedGates.shift();
+  openQuiz({
+    title: `🚩 Gate ${owed.gate.number + 1}: you rode through it. Now its question!`,
+    titleHe: `🚩 שַׁעַר ${owed.gate.number + 1}: עַכְשָׁו הַשְּׁאֵלָה שֶׁלּוֹ!`,
+    entry: owed.entry, closable: false,
+    onCorrect: () => {
+      boostUntil = gameTime + RACE.boostTime;
+      sendToServer({ type: "gift", gate: owed.gate.number });
+      playSound("boost");
+      playSound("item");
+    },
+  });
+}
+
 function bypassGate(gate) {
   lastGateZ = gate.z;
   if (gateQuestion && gateQuestion.gate === gate) gateQuestion = null;
@@ -1491,6 +1515,16 @@ function checkGates(me) {
     gateQuestion.settledAt = gameTime;
   }
   if (me.y < gateQuestion.z || gameTime - bounceAt < RACE.gateBounceTime) return;
+
+  // A splat question is up (a mango, rimon or pigeon hit me): no bounce. I ride on through the
+  // gate, and its question comes after the splat one (askOwedGate).
+  if (splat) {
+    owedGates.push({ entry: gateQuestion.entry, gate: gateQuestion.gate });
+    lastGateZ = gateQuestion.z;
+    gateQuestion = null;
+    gateFeedback = null;
+    return;
+  }
 
   // Past the gate, but far away from it, out on the mountain: I just ride on (no gift).
   // (Close beside it = going round it: that still bounces me back, below.)
@@ -1714,10 +1748,6 @@ function raceRender() {
   const started = gameTime >= raceInfo.startAt;
   const sinceStart = gameTime - raceInfo.startAt;
   drawRaceHud(ctx, w, h, {
-    progress: {
-      me: trackProgress(me.y),
-      others: Object.values(players).filter((p) => p.id !== client.myId).map((p) => ({ at: trackProgress(p.y), color: p.color })),
-    },
     place: order.indexOf(me) + 1,
     racers: order.length,
     kmh: Math.round(fraction * 90),
@@ -1842,6 +1872,7 @@ function raceClear() {
   myAir = 0;
   roaming = false;
   boulderStop = null;
+  owedGates.length = 0;
   splat = null;
   inWater = false;
   raceWinnerEl.hidden = true;

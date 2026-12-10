@@ -936,7 +936,8 @@ function wrapLines(ctx, text, maxWidth) {
   return lines;
 }
 
-// Write text centered in a box, as big as fits (up to `maxSize`), on up to 2 lines.
+// Write text centered in a box, as big as fits (up to `maxSize`), on up to 3 lines.
+// (Long sentences wrap onto more lines instead of shrinking so much: Daniel 2026-12-10.)
 function drawTextInBox(ctx, text, x, y, boxW, boxH, maxSize, color, hebrew, weight = 800) {
   let size = Math.min(maxSize, boxH * 0.62);
   let lines;
@@ -945,15 +946,15 @@ function drawTextInBox(ctx, text, x, y, boxW, boxH, maxSize, color, hebrew, weig
     ctx.font = `${weight} ${size}px Rubik, Arial, sans-serif`;
     lines = wrapLines(ctx, text, boxW * 0.92);
     const tooWide = lines.some((l) => ctx.measureText(l).width > boxW * 0.92);
-    if ((lines.length <= 2 && !tooWide && lines.length * size * 1.1 <= boxH * 0.92) || size <= 6) break;
+    if ((lines.length <= 3 && !tooWide && lines.length * size * 1.1 <= boxH * 0.92) || size <= 6) break;
     size *= 0.9;
   }
   if (size < 5) { ctx.direction = "ltr"; return; }
   ctx.fillStyle = color;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const shown = Math.min(lines.length, 2);
-  lines.slice(0, 2).forEach((l, i) => {
+  const shown = Math.min(lines.length, 3);
+  lines.slice(0, 3).forEach((l, i) => {
     ctx.fillText(l, x, y + (i - (shown - 1) / 2) * size * 1.1);
   });
   ctx.textBaseline = "alphabetic";
@@ -1045,7 +1046,9 @@ function drawGatePanel(ctx, w, size, gate) {
   const panelW = Math.min(w * RACE.panelWide, 620);
   const x = (w - panelW) / 2;
   const y = 4;
-  const answerH = size * 1.45;
+  // (A long question or answer gets a taller bar, so its words can go on 2 lines, still big.)
+  const long = [gate.english, ...gate.choices].some((text) => String(text).length > 14);
+  const answerH = size * (long ? 2.5 : 1.45);
   const panelH = answerH + 8;
   const wordW = panelW * 0.31; // (the English word gets this much of the row)
   if (RACE.panelSee > 0) roundedBox(ctx, x, y, panelW, panelH, 12, `rgba(15, 23, 42, ${RACE.panelSee})`);
@@ -1079,12 +1082,10 @@ function drawGateFeedback(ctx, w, size, feedback) {
   return 6 + panelH;
 }
 
-// info = { progress: { me, others: [{ at, color }] } (0 = start, 1 = the Kinneret), place, racers, kmh, countdown (a number, "go", or null), finishedPlace,
+// info = { place, racers, kmh, countdown (a number, "go", or null), finishedPlace,
 //          deepSnow, showArrows, gate (the question, or null), feedback (or null), boosting }
 function drawRaceHud(ctx, w, h, info) {
   const size = Math.max(16, Math.min(28, h * 0.06));
-  drawProgressBar(ctx, w, size, info.progress);
-
   let below = 6;
   if (info.finishedPlace) {
     drawBilingualText(ctx, `🏁 סִיַּמְתֶּם! מָקוֹם ${info.finishedPlace}`, `You finished! ${ordinal(info.finishedPlace)} place`, w / 2, h * 0.3, size * 1.6, "#fde047");
@@ -1135,34 +1136,6 @@ function drawSteerHint(ctx, w, h, size, easy) {
   drawTextInBox(ctx, "Hold ◀ or ▶ (or anywhere on that side) to turn", w / 2, top + boxH * 0.36, boxW - 16, boxH * 0.16, size * 0.55, "#e2e8f0", false, 600);
   drawTextInBox(ctx, "כַּפְתּוֹרֵי הַהַחְלָקָה: רַק לְסִיבוּב חַד", w / 2, top + boxH * 0.62, boxW - 16, boxH * 0.26, size * 0.95, "#fde047", true);
   drawTextInBox(ctx, "Skid buttons: only for a very sharp bend (sharper, but slower)", w / 2, top + boxH * 0.84, boxW - 16, boxH * 0.16, size * 0.55, "#e2e8f0", false, 600);
-}
-
-// Top left: how far down the mountain everyone is. ⛰️ = the start, 🌊 = the Kinneret.
-// My dot is big and yellow; the other sleds are small dots in their colors.
-function drawProgressBar(ctx, w, size, progress) {
-  const x = 14, y = 10;
-  const barW = Math.min(230, w * 0.24);
-  ctx.font = `${Math.round(size * 0.8)}px Rubik, Arial, sans-serif`;
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  const lineY = y + size * 0.55;
-  ctx.fillText("⛰️", x, lineY);
-  ctx.fillText("🌊", x + barW + size * 0.9, lineY);
-  const left = x + size * 1.05, right = x + barW + size * 0.75;
-  roundedBox(ctx, left, lineY - 4, right - left, 8, 4, "rgba(15, 23, 42, 0.55)");
-  roundedBox(ctx, left, lineY - 4, (right - left) * progress.me, 8, 4, "#fde047");
-  for (const other of progress.others) {
-    ctx.fillStyle = other.color;
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(left + (right - left) * other.at, lineY, size * 0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  }
-  ctx.fillStyle = "#fde047";
-  ctx.strokeStyle = "#1f2937";
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(left + (right - left) * progress.me, lineY, size * 0.32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.textBaseline = "alphabetic";
-  drawBilingualText(ctx, "לַכִּנֶּרֶת", "To the Kinneret", (left + right) / 2, lineY + size * 1.25, size * 0.6);
 }
 
 
