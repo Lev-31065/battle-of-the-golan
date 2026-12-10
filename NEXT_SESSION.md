@@ -5,7 +5,13 @@
 - Built today: skis, snowboard, snowmobile; softer rock stop; gate fixes (splat at a gate, gray wrong lanes, word card recap); arrows/skid buttons swapped; pets (Daniel: "Pets are good"); vehicle stat symbols; app icon; 7 new intermediate levels (24–30, 30 levels now) + checkpoint ✅6; tidier waiting room.
 - Nothing from today has been tried on a phone by Daniel yet, except that he approved the pets idea.
 
-## Next steps
+## Later the same evening (v 2026-12-10h, i)
+- h: easy-mode penguin drags the sled BACK up the path; 1 mastery point per right answer (`pointsBy` counts per phone in progress.js; old points kept as "old").
+- i: **the farm is the home screen** (`farm.js`): 3D barn, pen, owned pets walking (everyone has the dog), owned vehicles parked empty (`makeSled(..., {empty:true})`). ☰ menu holds the old home screen. Log in / ✅ chip top right, ⭐ points top middle. Guests tapping Buy get the log-in card.
+- Daniel decided: keep the log-in card after every game. Game will mostly be Mt Hermon Racing; CTF just needs to keep working.
+- **Farm plan, next steps:** (2) 🌾 food store in kg; animals eat it and make ⭐ points only while fed; tap an animal to collect its points. Vehicles don't eat. (3) Food comes from answering questions: a right answer on the FIRST try makes a grass/corn stalk appear just ahead in the race; drive over it to collect food. (4) Log-in nudges for guests on the farm.
+
+## Next steps (from the morning)
 1. Daniel tries on his phone: the new vehicles (leaning, rock hits), gray gate answers + word card, the new button spots, the waiting room layout, the app icon (delete the old home-screen shortcut and add it again), and a level from 24–30.
 2. A Hebrew teacher should check levels 24–30 (end of words.js and levels-b.js): nikud and the tricky wrong answers.
 3. Still on the list: **daily goals** (e.g. "learn 10 words today" for bonus points), and the log-in card once per visit instead of after every game.

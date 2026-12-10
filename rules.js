@@ -674,10 +674,10 @@ const LOOKS = [
 const MOUNTS = [
   { id: "none",       cost: 0,   icon: "🛷", en: "Sled",       he: "מִזְחֶלֶת",       start: 3, top: 4, snow: 2 },
   { id: "tube",       cost: 10,  icon: "🛟", en: "Snow tube",  he: "צָמִיג",          start: 5, top: 2, snow: 2 },
-  { id: "skis",       cost: 120, icon: "⛷️", en: "Skis",       he: "מִגְלָשַׁיִם",      start: 4, top: 3, snow: 1, hit: 0.55 },
-  { id: "snowboard",  cost: 150, icon: "🏂", en: "Snowboard",  he: "גַּלְשַׁן שֶׁלֶג",    start: 3, top: 4, snow: 1, hit: 0.6 },
-  { id: "tractor",    cost: 150, icon: "🚜", en: "Tractor",    he: "טְרַקְטוֹר",      start: 3, top: 3, snow: 4, ctf: true },
-  { id: "bobsled",    cost: 200, icon: "🚀", en: "Bobsled",    he: "בּוֹבְּסְלֵד",     start: 1, top: 5, snow: 1 },
+  { id: "skis",       cost: 100, icon: "⛷️", en: "Skis",       he: "מִגְלָשַׁיִם",      start: 4, top: 3, snow: 1, hit: 0.4 },
+  { id: "snowboard",  cost: 40, icon: "🏂", en: "Snowboard",  he: "גַּלְשַׁן שֶׁלֶג",    start: 3, top: 4, snow: 1, hit: 0.6 },
+  { id: "tractor",    cost: 100, icon: "🚜", en: "Tractor",    he: "טְרַקְטוֹר",      start: 3, top: 3, snow: 4, ctf: true },
+  { id: "bobsled",    cost: 150, icon: "🚀", en: "Bobsled",    he: "בּוֹבְּסְלֵד",     start: 1, top: 5, snow: 1 },
   { id: "horse",      cost: 300, icon: "🐎", en: "Horse",      he: "סוּס",           start: 4, top: 2, snow: 5, ctf: true },
   { id: "snowmobile", cost: 400, icon: "🏍️", en: "Snowmobile", he: "אוֹפַנּוֹעַ שֶׁלֶג",  start: 4, top: 4, snow: 3 },
 ];
@@ -724,15 +724,20 @@ function findMount(id) {
 // the Flag it follows you around. Bought in the shop like looks and vehicles (Daniel 2026-12-10).
 //   move = how it comes along in the race: "run" (on its legs), "slide" (the penguin, on its
 //          belly) or "fly". Drawn in race-3d.js (makePet) and ctf-draw.js (drawPet).
+// On the FARM (farm.js, the home screen) every animal I own lives in the pen:
+//   eat  = how much 🌾 food it eats, in kg per hour,
+//   make = how many ⭐ points it makes per hour, but ONLY while it has food (Daniel 2026-12-10).
+//   (The pricier the animal, the more points it makes from each kg.)
+// The DOG is free: everybody has one, guests too (Daniel 2026-12-10; it cost 30 before).
 const PETS = [
   { id: "none",    cost: 0,   icon: "🚫", en: "No pet",   he: "בְּלִי" },
-  { id: "dog",     cost: 30,  icon: "🐕", en: "Dog",      he: "כֶּלֶב",     move: "run" },
-  { id: "fox",     cost: 60,  icon: "🦊", en: "Fox",      he: "שׁוּעָל",    move: "run" },
-  { id: "penguin", cost: 90,  icon: "🐧", en: "Penguin",  he: "פִּינְגְּוִין", move: "slide" },
-  { id: "ibex",    cost: 120, icon: "🐐", en: "Ibex",     he: "יָעֵל",      move: "run" },
-  { id: "parrot",  cost: 160, icon: "🦜", en: "Parrot",   he: "תֻּכִּי",     move: "fly" },
-  { id: "unicorn", cost: 300, icon: "🦄", en: "Unicorn",  he: "חַד־קֶרֶן",  move: "run" },
-  { id: "dragon",  cost: 450, icon: "🐉", en: "Dragon",   he: "דְּרָקוֹן",   move: "fly" },
+  { id: "dog",     cost: 0,   icon: "🐕", en: "Dog",      he: "כֶּלֶב",     move: "run",   eat: 0.5, make: 1 },
+  { id: "fox",     cost: 60,  icon: "🦊", en: "Fox",      he: "שׁוּעָל",    move: "run",   eat: 0.5, make: 2 },
+  { id: "penguin", cost: 90,  icon: "🐧", en: "Penguin",  he: "פִּינְגְּוִין", move: "slide", eat: 0.6, make: 3 },
+  { id: "ibex",    cost: 120, icon: "🐐", en: "Ibex",     he: "יָעֵל",      move: "run",   eat: 0.8, make: 4 },
+  { id: "parrot",  cost: 160, icon: "🦜", en: "Parrot",   he: "תֻּכִּי",     move: "fly",   eat: 0.8, make: 5 },
+  { id: "unicorn", cost: 300, icon: "🦄", en: "Unicorn",  he: "חַד־קֶרֶן",  move: "run",   eat: 1.2, make: 9 },
+  { id: "dragon",  cost: 450, icon: "🐉", en: "Dragon",   he: "דְּרָקוֹן",   move: "fly",   eat: 1.5, make: 14 },
 ];
 function findPet(id) {
   return PETS.find((pet) => pet.id === id) || null;
@@ -796,7 +801,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-10i";
+const GAME_VERSION = "2026-12-10h";
 
 // ---------- Helpers ----------
 

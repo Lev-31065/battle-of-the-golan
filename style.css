@@ -1234,3 +1234,32 @@ body[data-game="race"] .drop-button { top: 142px; }
 @media (max-height: 500px) {
   .farm-play { min-height: 52px; font-size: 32px; }
 }
+
+/* The farm's two shop doors, on both sides of ▶ (Daniel 2026-12-10). */
+.farm-bottom { align-items: center; gap: 10px; padding: 0 10px; }
+.farm-shop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 84px; min-height: 64px; padding: 4px 6px; border-radius: 16px; line-height: 1.1;
+}
+.farm-shop-icon { font-size: 24px; line-height: 1.1; }
+.farm-shop .he { font-size: 13px; }
+.farm-shop .en { font-size: 11px; }
+@media (max-height: 500px) { .farm-shop { min-height: 52px; } .farm-shop-icon { font-size: 20px; } }
+@media (max-width: 400px) { .farm-play { width: 46vw; } .farm-shop { width: 72px; } }
+/* The pick-a-game screen: masculine/feminine on top, a "Private room" button under the games. */
+.modes-gender { margin: 4px 0 8px; }
+.mode-private { border-style: dashed; }
+/* The shop: what the thing does (looks.js: shopInfo). */
+.shop-info { display: flex; flex-direction: column; align-items: stretch; gap: 3px; max-width: 280px; }
+.shop-info:empty { display: none; }
+.vehicle-stats.big { gap: 4px; }
+.vehicle-stats.big .vehicle-stat { flex-wrap: wrap; line-height: 1.2; text-align: left; }
+.vehicle-stats.big .vehicle-stat-icon { width: 22px; height: 22px; font-size: 14px; }
+.vehicle-stats.big .vehicle-bars i { width: 12px; height: 9px; }
+.vehicle-stat-words { display: flex; flex-direction: column; flex-basis: 100%; margin: 0 0 2px 26px; }
+.vehicle-stat-words .he { font-size: 12px; font-weight: 700; direction: rtl; }
+.vehicle-stat-words .en { font-size: 11px; color: #4b5563; }
+.pet-line { margin: 0; font-size: 13px; text-align: center; }
+.pet-line .he { font-weight: 700; }
+.pet-line .en { color: #4b5563; font-size: 12px; }
+.pet-card-line { font-size: 10px; color: #4b5563; white-space: nowrap; }

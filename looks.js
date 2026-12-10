@@ -114,9 +114,10 @@ function updateMasteryLine() {
 
 const shop = { tab: "mount", pick: null }; // which tab is open, and which thing is in the big picture
 
-// The shop always opens on the Mounts tab (Daniel 2026-12-09).
-function openLooks() {
-  shop.tab = "mount";
+// The shop opens on the Vehicles tab (Daniel 2026-12-09), or on the tab I ask for: the farm has
+// a door for animals and one for vehicles, and the menu one for looks (Daniel 2026-12-10).
+function openLooks(tab) {
+  shop.tab = typeof tab === "string" ? tab : "mount";
   shop.pick = myCurrent(shop.tab);
   drawLooks();
   looksEl.hidden = false;
@@ -157,6 +158,7 @@ function drawLooks() {
   shopPreview.textContent = "";
   shopPreview.append(lookPicture(shopDress(kind, pick), 150, "shop-race"), ctfPicture(shopDress(kind, pick), 56, "shop-ctf"));
   setBilingual(shopName, `${pick.icon} ${pick.en}`, pick.he);
+  shopInfo(kind, pick);
   shopAction.className = "big-button shop-action";
   shopAction.disabled = false;
   if (wearing(kind, pick)) {
@@ -190,6 +192,13 @@ function drawLooks() {
     status.textContent = wearing(kind, item) ? "✓" : owned ? "" : (wallet >= item.cost ? "" : "🔒 ") + `⭐ ${item.cost}`;
     card.append(lookPicture(shopDress(kind, item), 72, "look-picture"), name);
     if (kind === "mount") card.appendChild(vehicleStats(item)); // (what it is good at)
+    if (kind === "pet" && item.make) {
+      // (On the farm: points an hour, and food an hour.)
+      const farmLine = document.createElement("span");
+      farmLine.className = "pet-card-line";
+      farmLine.textContent = `⭐${item.make}/h · 🌾${item.eat}kg/h`;
+      card.appendChild(farmLine);
+    }
     card.appendChild(status);
     card.addEventListener("click", () => pickInShop(kind, item));
     looksGrid.appendChild(card);
@@ -275,8 +284,10 @@ function ctfPicture(dress, size, className) {
   return canvas;
 }
 
-document.getElementById("look-button").addEventListener("click", openLooks);
-document.getElementById("lobby-look-button").addEventListener("click", openLooks);
+document.getElementById("look-button").addEventListener("click", () => openLooks("look"));
+document.getElementById("shop-animals").addEventListener("click", () => openLooks("pet"));
+document.getElementById("shop-vehicles").addEventListener("click", () => openLooks("mount"));
+document.getElementById("lobby-look-button").addEventListener("click", () => openLooks("mount"));
 document.getElementById("looks-close").addEventListener("click", () => { looksEl.hidden = true; });
 shopAction.addEventListener("click", shopActionTap);
 for (const tab of document.querySelectorAll(".shop-tab")) {
@@ -291,10 +302,40 @@ for (const tab of document.querySelectorAll(".shop-tab")) {
 // Three little rows of 5 bars, each with its own symbol and color (MOUNTS in rules.js):
 //   🚀 start (green), ⚡ top speed (orange), 🌲 off-road: deep snow, trees and rocks (teal).
 const VEHICLE_STAT_ROWS = [
-  { key: "start", icon: "🚀", en: "Start" },
-  { key: "top",   icon: "⚡", en: "Top speed" },
-  { key: "snow",  icon: "🌲", en: "Off-road" },
+  { key: "start", icon: "🚀", en: "Start", he: "זִנּוּק",        tellEn: "how fast it gets going",              tellHe: "כַּמָּה מַהֵר הוּא מַתְחִיל לִנְסֹעַ" },
+  { key: "top",   icon: "⚡", en: "Top speed", he: "מְהִירוּת",   tellEn: "how fast it can go",                  tellHe: "כַּמָּה מַהֵר הוּא יָכוֹל לִנְסֹעַ" },
+  { key: "snow",  icon: "🌲", en: "Off-road", he: "שֶׁטַח",       tellEn: "deep snow, trees and rocks slow it less", tellHe: "שֶׁלֶג עָמֹק, עֵצִים וְסְלָעִים מְאַטִּים אוֹתוֹ פָּחוֹת" },
 ];
+
+// The shop's big picture: what the thing I'm looking at does (Daniel 2026-12-10).
+//   A vehicle: its 3 stats, each with its name and what it means.
+//   An animal: how much food it eats and how many points it makes on the farm.
+function shopInfo(kind, item) {
+  const box = document.getElementById("shop-info");
+  box.textContent = "";
+  if (kind === "mount") {
+    const stats = vehicleStats(item);
+    stats.classList.add("big");
+    VEHICLE_STAT_ROWS.forEach((stat, k) => {
+      const words = document.createElement("span");
+      words.className = "vehicle-stat-words";
+      setBilingual(words, `${stat.en}: ${stat.tellEn}`, `${stat.he}: ${stat.tellHe}`);
+      stats.children[k].appendChild(words);
+    });
+    box.appendChild(stats);
+  } else if (kind === "pet" && item.make) {
+    for (const [en, he] of [
+      [`🌾 Eats ${item.eat} kg of food an hour`, `🌾 אוֹכֵל ${item.eat} ק״ג אֹכֶל בְּשָׁעָה`],
+      [`⭐ Makes ${item.make} points an hour, while it has food`, `⭐ עוֹשֶׂה ${item.make} נְקֻדּוֹת בְּשָׁעָה, כְּשֶׁיֵּשׁ לוֹ אֹכֶל`],
+    ]) {
+      const line = document.createElement("p");
+      line.className = "pet-line";
+      setBilingual(line, en, he);
+      box.appendChild(line);
+    }
+  }
+}
+
 function vehicleStats(mount) {
   const box = document.createElement("span");
   box.className = "vehicle-stats";

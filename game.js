@@ -381,15 +381,14 @@ document.getElementById("back-button").addEventListener("click", () => {
 });
 
 // Masculine / feminine buttons. The picked one is highlighted (words.js remembers the choice).
-const genderButtons = { m: document.getElementById("gender-m"), f: document.getElementById("gender-f") };
+// (There are two sets: in the farm's menu and on the pick-a-game screen. data-gender = "m" or "f".)
+const genderButtons = document.querySelectorAll(".gender-button[data-gender]");
 function showGenderChoice() {
-  for (const [gender, button] of Object.entries(genderButtons)) {
-    button.classList.toggle("picked", gender === myGender);
-  }
+  for (const button of genderButtons) button.classList.toggle("picked", button.dataset.gender === myGender);
 }
-for (const [gender, button] of Object.entries(genderButtons)) {
+for (const button of genderButtons) {
   button.addEventListener("click", () => {
-    setMyGender(gender);
+    setMyGender(button.dataset.gender);
     showGenderChoice();
   });
 }
@@ -486,6 +485,12 @@ createButton.addEventListener("click", () => {
 document.getElementById("modes-back").addEventListener("click", () => {
   if (client.pickingPublic) { publicSearch += 1; disconnect(); } // (stop looking for a public game)
   showScreen(client.pickingPublic ? "home" : "play");
+});
+// "Private room" (Daniel 2026-12-10): the screen with a nickname, "Create a room" and "Join".
+document.getElementById("modes-private").addEventListener("click", () => {
+  publicSearch += 1; disconnect(); // (stop looking for a public game, if it had started)
+  client.pickingPublic = false;
+  openPlayScreen(false);
 });
 for (const button of document.querySelectorAll(".mode-button[data-mode]")) {
   button.addEventListener("click", () => {
@@ -677,6 +682,8 @@ function showScreen(name) {
   if (name === "home" || name === "play") unlockSideways();
   if (name === "home") updateProgressSummary();
   if (typeof farmShow === "function") farmShow(name === "home"); // (the farm: drawn only while the home screen shows. farm.js)
+  // (The pick-a-game screen has a "Private room" button, but only on the way to a PUBLIC game.)
+  if (name === "modes") document.getElementById("modes-private").hidden = !client.pickingPublic;
 }
 
 // ---------- Lobby ----------
