@@ -5,7 +5,8 @@
 //   • my ANIMALS (the pets I own) walk around in the pen. Everybody has the dog, guests too;
 //   • every VEHICLE I own is parked in a row beside the pen (empty: nobody riding it).
 // On top of it (index.html): ☰ (the menu with everything else), my points, "Log in" or ✅, and ▶.
-// Coming later: food for the animals (by the kilogram), and points they make while they have food.
+// The animals eat 🌾 food from the barn and make ⭐ points while they have it: tap one to collect
+// (see "Food and points" below).
 //
 // It only draws while the home screen shows (farmShow, called from showScreen in game.js),
 // so it never slows down a game.
@@ -19,6 +20,7 @@ const FARM = {
   look: { x: -4, y: 2, z: -4 },               // the camera looks at this spot…
   width: 100,                                 // …and shows about this much of the farm from side to side
   widthUpright: 84,                           // (a phone held upright: less, so it isn't all tiny)
+  startFood: 3,                               // a new farm starts with this much food (kg), so the animals can get going
 };
 
 const farm = {
@@ -230,12 +232,150 @@ function farmPenSpot(seed) {
   };
 }
 
+// ---------- Food and points (Daniel 2026-12-10) ----------
+// The barn holds 🌾 FOOD, counted in kg. Every animal eats some of it all the time (PETS: eat, kg
+// an hour) and, ONLY while there is food, makes ⭐ points (PETS: make, points an hour). The points
+// pile up on the animal (a ⭐ bubble over its head); tap the animal to collect them. Vehicles don't eat.
+// It goes on while the game is closed too: when the farm opens, it works out what happened since.
+// Saved with my progress (progress.farm), so it follows my account:
+//   { food: kg, at: when it was last worked out, waiting: { dog: 2.4, … }, used: when food was
+//     last added or points collected (progress.js: pickFarm) }
+// Food comes from right answers in the race (coming next); a new farm starts with FARM.startFood.
+function farmState() {
+  if (!progress.farm || typeof progress.farm.food !== "number") {
+    progress.farm = { food: FARM.startFood, at: Date.now(), waiting: {}, used: 0 };
+  }
+  if (!progress.farm.waiting) progress.farm.waiting = {};
+  return progress.farm;
+}
+
+// Work out what happened on the farm from its last time (f.at) until now: the animals eat (all
+// together) until the food runs out, and make points for as long as there was food.
+function farmTick(now) {
+  const f = farmState();
+  const hours = (now - (f.at || now)) / 3600000;
+  f.at = now;
+  if (!(hours > 0)) return;
+  const animals = farmAnimalIds().map(findPet).filter((pet) => pet && pet.make);
+  const eating = animals.reduce((sum, pet) => sum + pet.eat, 0); // (kg an hour, all of them together)
+  if (eating <= 0 || f.food <= 0) return;
+  const fed = Math.min(hours, f.food / eating); // (how many of those hours they had food)
+  f.food = Math.max(0, f.food - eating * fed);
+  if (f.food < 1e-6) f.food = 0;
+  for (const pet of animals) f.waiting[pet.id] = (f.waiting[pet.id] || 0) + pet.make * fed;
+}
+
+// Add food to the barn (kg). (The race calls this: coming next.)
+function farmAddFood(kg) {
+  const f = farmState();
+  farmTick(Date.now());
+  f.food += kg;
+  f.used = Date.now();
+  saveProgress();
+  farmShowFood();
+}
+
+// The food chip at the top: "🌾 2.5 kg" (red when it's empty).
+function farmShowFood() {
+  const chip = document.getElementById("farm-food");
+  const food = farmState().food;
+  chip.textContent = `🌾 ${food >= 10 ? Math.round(food) : (Math.floor(food * 10) / 10).toFixed(1)} kg`;
+  chip.classList.toggle("empty", food <= 0);
+}
+
+// Tap an animal: collect its points (the whole ones; the bit of a point it is halfway through stays).
+function farmCollect(a) {
+  const f = farmState();
+  farmTick(Date.now());
+  const ready = Math.floor((f.waiting[a.id] || 0) + 1e-9);
+  const pet = findPet(a.id);
+  if (ready >= 1) {
+    f.waiting[a.id] -= ready;
+    const tag = myPointsTag(); // (progress.js: the same counter as right answers)
+    withPoints(progress).pointsBy[tag] = (progress.pointsBy[tag] || 0) + ready;
+    f.used = Date.now();
+    saveProgress();
+    updateMasteryLine();
+    playSound("item");
+    a.pop = 0.35;
+    showToast(`⭐ +${ready} from your ${pet.en.toLowerCase()}!`, `⭐ +${ready} מֵה${pet.he}!`);
+  } else if (f.food <= 0) {
+    playSound("nudge");
+    showToast(`🌾 Your ${pet.en.toLowerCase()} is hungry: no food in the barn`, `🌾 אֵין אֹכֶל בָּאַסָּם`);
+  } else {
+    playSound("nudge");
+    showToast(`⏳ Your ${pet.en.toLowerCase()} makes ${pet.make} points an hour. Come back soon!`, `⏳ עוֹד מְעַט יִהְיוּ נְקֻדּוֹת`);
+  }
+  farmBubbles(true);
+}
+
+// The bubble over each animal's head: "⭐ 3" when it has points to collect, "🌾❗" when it's
+// hungry, nothing otherwise. (A little picture, drawn only when what it says changes.)
+function farmBubbleTexture(text) {
+  const c = document.createElement("canvas");
+  c.width = 160; c.height = 80;
+  const g = c.getContext("2d");
+  g.fillStyle = "rgba(255,255,255,0.95)";
+  g.beginPath();
+  g.moveTo(20, 6); g.lineTo(140, 6); g.quadraticCurveTo(154, 6, 154, 20); g.lineTo(154, 52); g.quadraticCurveTo(154, 66, 140, 66);
+  g.lineTo(90, 66); g.lineTo(80, 78); g.lineTo(70, 66); g.lineTo(20, 66); g.quadraticCurveTo(6, 66, 6, 52); g.lineTo(6, 20); g.quadraticCurveTo(6, 6, 20, 6);
+  g.fill();
+  g.fillStyle = "#92400e";
+  g.font = "bold 40px Rubik, sans-serif";
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText(text, 80, 38);
+  const t = new THREE.CanvasTexture(c);
+  return t;
+}
+function farmBubbles(now) {
+  const f = farmState();
+  for (const a of farm.animals) {
+    const ready = Math.floor((f.waiting[a.id] || 0) + 1e-9);
+    const text = ready >= 1 ? `⭐ ${ready}` : f.food <= 0 ? "🌾❗" : "";
+    if (text === a.bubbleText && !now) continue;
+    a.bubbleText = text;
+    if (!a.bubble) {
+      a.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
+      a.bubble.renderOrder = 5;
+      a.bubble.scale.set(3, 1.5, 1);
+      a.bubble.position.set(0, a.pet.fly ? 10 : 4.2, 0);
+      a.holder.add(a.bubble);
+    }
+    if (a.bubble.material.map) a.bubble.material.map.dispose();
+    a.bubble.material.map = text ? farmBubbleTexture(text) : null;
+    a.bubble.material.needsUpdate = true;
+    a.bubble.visible = Boolean(text);
+  }
+}
+
+// Tapping the farm: the animal nearest to the tap (on the screen) gets collected, if it's close enough.
+const FARM_SPOT = { x: 0, y: 0, z: 0 };
+farmCanvas.addEventListener("pointerdown", (event) => {
+  if (!farm.ready || !farm.animals.length) return;
+  const box = farmCanvas.getBoundingClientRect();
+  let best = null, bestFar = 60; // (pixels: a tap this close to an animal or its bubble counts)
+  const v = new THREE.Vector3();
+  for (const a of farm.animals) {
+    for (const up of [a.pet.fly ? 7 : 1.5, a.pet.fly ? 10 : 4.2]) { // (the animal itself, and its bubble)
+      v.set(0, up, 0);
+      a.holder.localToWorld(v);
+      v.project(farm.camera);
+      const sx = (v.x + 1) / 2 * box.width, sy = (1 - v.y) / 2 * box.height;
+      const far = Math.hypot(sx - (event.clientX - box.left), sy - (event.clientY - box.top));
+      if (far < bestFar) { bestFar = far; best = a; }
+    }
+  }
+  if (best) farmCollect(best);
+});
+
 // ---------- Moving and drawing ----------
 // Each animal walks to a spot in the pen, stands there a moment, then picks another spot.
 // (The penguin waddles slowly; the parrot and the dragon fly round over the pen.)
 function farmMoveAnimals(time, dt) {
+  const hungry = farmState().food <= 0; // (no food: the animals stand still and wait)
   for (const a of farm.animals) {
     const slow = a.pet.slide ? 0.45 : a.pet.fly ? 1.4 : 1;
+    if (hungry) a.wait = Math.max(a.wait, 0.5);
     if (a.wait > 0) {
       a.wait -= dt;
       a.speed = 0;
@@ -257,6 +397,11 @@ function farmMoveAnimals(time, dt) {
     }
     a.holder.position.set(a.x, 0, a.z);
     animatePet(a.pet, time, a.speed, dt, 0);
+    if (a.bubble) {
+      // (Just collected: the bubble jumps up big for a moment.)
+      const pop = a.pop > 0 ? (a.pop -= dt, 1 + Math.sin(Math.max(0, a.pop) / 0.35 * Math.PI) * 0.6) : 1;
+      a.bubble.scale.set(3 * pop, 1.5 * pop, 1);
+    }
   }
 }
 
@@ -290,6 +435,13 @@ function farmFrame(now) {
   if (farm.failed || homeEl.hidden) { farm.running = false; return; }
   const time = now / 1000, dt = Math.min(0.1, Math.max(0, time - (farm.last || time)));
   farm.last = time;
+  if (time - (farm.tickAt || 0) > 1) {
+    // (Once a second: the animals eat and make points, and the bubbles and the food chip catch up.)
+    farm.tickAt = time;
+    farmTick(Date.now());
+    farmBubbles();
+    farmShowFood();
+  }
   farmMoveAnimals(time, dt);
   farmCamera(time);
   farm.renderer.render(farm.scene, farm.camera);
@@ -299,9 +451,12 @@ function farmFrame(now) {
 // The home screen opened (on = true) or closed. game.js: showScreen.
 function farmShow(on) {
   if (!on) { closeFarmMenu(); return; }
+  farmTick(Date.now()); // (what happened on the farm while I was away)
+  farmShowFood();
   if (!farmInit()) return;
   try {
     farmFill();
+    farmBubbles(true);
   } catch (error) {
     console.warn("The farm couldn't put everything out:", error);
   }

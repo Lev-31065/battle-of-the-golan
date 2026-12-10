@@ -80,9 +80,19 @@ function mergeProgress(a, b) {
   merged.look = a.look || b.look;    // the look I picked (looks.js)
   merged.mount = a.mount || b.mount; // the mount I picked
   merged.pet = a.pet || b.pet;       // the pet I picked
+  merged.farm = pickFarm(a.farm, b.farm); // my farm: its food and the points waiting (farm.js)
   // Everything I bought in the shop, on either phone (each one only once, so nothing is paid twice).
   merged.owned = [...new Set([...(a.owned || []), ...(b.owned || [])])];
   return merged;
+}
+
+// Two copies of my farm (farm.js): keep the one that was really USED most recently (food added or
+// points collected: `used`). A brand-new farm that was never used never wins over a used one, so a
+// fresh phone can't wipe out the food and points waiting on my account.
+function pickFarm(a, b) {
+  if (!a) return b;
+  if (!b) return a;
+  return (b.used || 0) > (a.used || 0) ? b : a;
 }
 
 // Called by account.js when someone logs in (userId + their saved progress

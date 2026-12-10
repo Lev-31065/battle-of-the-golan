@@ -1263,3 +1263,16 @@ body[data-game="race"] .drop-button { top: 142px; }
 .pet-line .he { font-weight: 700; }
 .pet-line .en { color: #4b5563; font-size: 12px; }
 .pet-card-line { font-size: 10px; color: #4b5563; white-space: nowrap; }
+
+/* ▶ with "Play" next to it (Daniel 2026-12-10). */
+.farm-play { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 12px; }
+.farm-play-icon { font-size: 38px; line-height: 1; }
+.farm-play-words { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+.farm-play-words .he { font-size: 22px; font-weight: 800; }
+.farm-play-words .en { font-size: 15px; opacity: 0.9; }
+@media (max-height: 500px) { .farm-play-icon { font-size: 30px; } .farm-play-words .he { font-size: 18px; } }
+/* The points and the food, side by side at the top. */
+.farm-middle { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.farm-food { cursor: default; padding: 10px 14px; font-size: 17px; }
+.farm-food:active { transform: none; }
+.farm-food.empty { background: rgba(254, 226, 226, 0.92); color: #991b1b; }
