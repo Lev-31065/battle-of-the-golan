@@ -75,6 +75,7 @@ function mergeProgress(a, b) {
   }
   merged.look = a.look || b.look;    // the look I picked (looks.js)
   merged.mount = a.mount || b.mount; // the mount I picked
+  merged.pet = a.pet || b.pet;       // the pet I picked
   // Everything I bought in the shop, on either phone (each one only once, so nothing is paid twice).
   merged.owned = [...new Set([...(a.owned || []), ...(b.owned || [])])];
   return merged;

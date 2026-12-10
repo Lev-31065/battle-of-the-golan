@@ -1679,6 +1679,8 @@ function makeSled(color, look, scene) {
       u.birds.push(bird);
     }
   }
+  // My pet (rules.js PETS), running, sliding or flying along beside me (animateSled moves it).
+  if (picked && picked.pet) u.pet = makePet(picked.pet, sled);
   // A soft shadow under it.
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(ride === "horse" ? 4.6 : ride === "skis" || ride === "snowboard" ? 3.6 : 6.6, 10), w3.shadowPaint);
   shadow.rotation.x = -Math.PI / 2;
@@ -1968,6 +1970,7 @@ function animateSled(sled, time, speed, dt, air) {
       leg.mesh.position.y = leg.y + bob;
     }
   }
+  if (u.pet) animatePet(u.pet, time, speed, dt, air);
   u.birds.forEach((bird, k) => {
     const a = time * 1.7 + k * Math.PI, R = 2.5, flap = Math.sin(time * 16 + k * 2);
     bird.position.set(Math.cos(a) * R, 6.8 + Math.sin(time * 2.3 + k) * 0.35 + flap * 0.06, -2.6 + Math.sin(a) * R);
@@ -1975,6 +1978,140 @@ function animateSled(sled, time, speed, dt, air) {
     bird.children[1].rotation.z = -flap * 0.7;
     bird.children[2].rotation.z = flap * 0.7;
   });
+}
+
+// ---------- Pets (rules.js PETS) ----------
+// A pet comes along on the right of its sled: a dog, a fox, an ibex or a unicorn runs (it
+// bounds along, faster when the sled is fast), the penguin slides on its belly, wobbling, and
+// the parrot and the dragon fly beside the rider's head, flapping. Only for show.
+// Each pet's shape is made once and shared by every sled that has one.
+const PET_LOOK = {
+  // Four-legged runners (quadShape): colors, ears ("flop" or "point"), tail, size.
+  dog:     { quad: true, scale: 0.36, body: "#a16207", belly: "#fde68a", snout: "#fde68a", ear: "#713f12", leg: "#a16207", ears: "flop", tail: "wag" },
+  fox:     { quad: true, scale: 0.34, body: "#ea580c", belly: "#fff7ed", snout: "#fff7ed", ear: "#7c2d12", leg: "#431407", ears: "point", tail: "bushy" },
+  unicorn: { quad: true, scale: 0.4, tall: 2.6, body: "#f8fafc", belly: "#f1f5f9", snout: "#fbcfe8", ear: "#f8fafc", leg: "#f8fafc", ears: "point", tail: "mane", horn: true },
+  ibex:    { goat: true, scale: 0.34 },
+  penguin: { penguin: true, scale: 0.55 },
+  parrot:  { bird: { size: 0.42, body: "#22c55e", belly: "#facc15", head: "#ef4444", beak: "#1f2937", wing: "#3b82f6", tip: "#1e3a8a", eye: "#111827", feet: "#64748b" } },
+  dragon:  { dragon: true },
+};
+function makePet(id, sled) {
+  const w3 = world3d, P = PET_LOOK[id];
+  if (!P) return null;
+  if (!w3.petShapes) w3.petShapes = {};
+  let mesh;
+  if (P.bird || P.dragon) {
+    if (!w3.petShapes[id]) w3.petShapes[id] = P.dragon ? dragonShapes() : birdShapes(P.bird);
+    mesh = makeBird(w3.petShapes[id]);
+  } else {
+    if (P.goat || P.penguin) { if (!w3.goatShape) makeItems(); } // (the ibex and the penguin are the race's own goat and penguin, small)
+    else if (!w3.petShapes[id]) w3.petShapes[id] = quadShape(P);
+    const shape = P.goat ? w3.goatShape : P.penguin ? w3.penguinShape : w3.petShapes[id];
+    const inner = new THREE.Mesh(shape, w3.smoothPaint);
+    inner.scale.setScalar(P.scale);
+    if (!P.penguin) inner.rotation.y = Math.PI / 2; // (the runners are made facing +x: turn them to face forward, -z)
+    mesh = new THREE.Group();
+    mesh.add(inner);
+  }
+  mesh.traverse((o) => { o.userData.shared = true; }); // (its shapes are shared: never thrown away with the sled)
+  const fly = Boolean(P.bird || P.dragon);
+  const pet = { id, mesh, fly, slide: Boolean(P.penguin), x: fly ? 4.4 : 5.0, y: fly ? 5.6 : 0, z: fly ? -3.2 : -4.6, hop: 0 };
+  mesh.position.set(pet.x, pet.y, pet.z);
+  sled.add(mesh);
+  return pet;
+}
+function animatePet(pet, time, speed, dt, air) {
+  const m = pet.mesh;
+  if (pet.fly) {
+    // Flying beside the rider's head: bobbing up and down, wings flapping (the dragon slowly and strongly).
+    const dragon = pet.id === "dragon", flap = Math.sin(time * (dragon ? 6 : 13));
+    m.position.set(pet.x + Math.sin(time * 0.9) * 0.4, pet.y + Math.sin(time * 2.1) * 0.45, pet.z + Math.cos(time * 0.7) * 0.6);
+    m.rotation.set(0, 0, Math.sin(time * 1.3) * 0.15);
+    m.children[1].rotation.z = -flap * (dragon ? 0.6 : 0.75);
+    m.children[2].rotation.z = flap * (dragon ? 0.6 : 0.75);
+  } else if (pet.slide) {
+    m.rotation.z = Math.sin(time * 9) * 0.18; // (the penguin wobbles from side to side)
+  } else {
+    // Bounding along: a hop with every stride, quicker the faster the sled goes. In a jump it jumps too.
+    const pace = Math.min(1, speed * 1.5);
+    pet.hop += dt * (pace > 0.02 ? 4 + 9 * pace : 0);
+    const up = Math.abs(Math.sin(pet.hop)) * 0.7 * Math.min(1, pace * 3);
+    m.position.y = up;
+    m.rotation.x = Math.cos(pet.hop) * 0.12 * Math.min(1, pace * 3); // (rocking nose up, nose down)
+  }
+}
+
+// A four-legged animal, nose toward +x (like the race's goat): a dog, a fox or a unicorn.
+// c = its colors (PET_LOOK); c.tall = longer legs (the unicorn).
+function quadShape(c) {
+  const G = new MeshBuilder();
+  G.smooth = true;
+  const t = c.tall || 0, body = rgb3(c.body), belly = rgb3(c.belly), leg = rgb3(c.leg), ear = rgb3(c.ear), dark = [0.05, 0.05, 0.05];
+  G.ball(0, 4.2 + t, 0, 3.3, 1.9, 1.7, body);                  // its body
+  G.ball(0.2, 3.6 + t, 0, 2.7, 1.2, 1.3, belly);               // a pale belly
+  G.pipe([2.3, 4.8 + t, 0], 1.2, [3.6, 6.6 + t, 0], 0.95, body); // its neck
+  G.ball(4.2, 7.1 + t, 0, 1.45, 1.3, 1.25, body);              // its head
+  G.ball(5.5, 6.7 + t, 0, 1.0, 0.7, 0.75, rgb3(c.snout));      // its snout
+  G.ball(6.45, 6.85 + t, 0, 0.3, 0.26, 0.3, dark);             // its nose
+  for (const z of [-1, 1]) {
+    G.ball(5.0, 7.6 + t, z * 0.75, 0.2, 0.22, 0.14, dark);     // an eye
+    if (c.ears === "flop") G.ball(3.8, 7.2 + t, z * 1.25, 0.55, 1.15, 0.3, ear); // a floppy ear
+    else G.pipe([3.9, 8.0 + t, z * 0.7], 0.55, [3.7, 9.7 + t, z * 0.85], 0.06, ear); // a pointed ear
+    // Legs and paws (or hooves).
+    for (const x of [2.1, -2.2]) {
+      G.pipe([x, 3.5 + t, z * 0.9], 0.6, [x + 0.15, 0.5, z * 0.95], 0.42, leg);
+      G.ball(x + 0.3, 0.35, z * 0.95, 0.55, 0.35, 0.45, c.horn ? rgb3("#e9d5ff") : leg);
+    }
+  }
+  if (c.tail === "wag") G.pipe([-3.1, 4.8 + t, 0], 0.45, [-4.6, 6.6 + t, 0], 0.22, body);
+  if (c.tail === "bushy") {
+    G.ball(-4.3, 4.4 + t, 0, 2.0, 0.95, 0.95, body);           // a big bushy tail…
+    G.ball(-6.0, 4.3 + t, 0, 0.8, 0.7, 0.7, belly);             // …with a white tip
+  }
+  if (c.tail === "mane") {
+    // A rainbow mane down its neck, and a rainbow tail.
+    const rainbow = ["#f472b6", "#fb923c", "#facc15", "#4ade80", "#60a5fa", "#a78bfa"].map(rgb3);
+    rainbow.forEach((color, k) => {
+      G.ball(3.9 - k * 0.45, 8.3 + t - k * 0.55, 0, 0.55, 0.5, 0.5, color);
+      G.ball(-3.4 - k * 0.3, 4.6 + t - k * 0.6, 0, 0.6, 0.55, 0.55, color);
+    });
+  }
+  if (c.horn) G.pipe([4.6, 8.3 + t, 0], 0.38, [5.7, 11 + t, 0], 0.03, rgb3("#facc15")); // the golden horn
+  return G.smoothGeometry();
+}
+
+// A little green DRAGON, flying head first (toward -z) like the race's birds: a body, and two
+// wings that flap (separate shapes: makeBird). Horns, a row of spikes, and a long tail.
+function dragonShapes() {
+  const k = 0.55;
+  const B = new MeshBuilder();
+  B.smooth = true;
+  const green = rgb3("#16a34a"), belly = rgb3("#fde68a"), spike = rgb3("#facc15"), dark = rgb3("#14532d");
+  B.ball(0, 0, 0, 1.3 * k, 1.1 * k, 2.2 * k, green);                          // its body
+  B.ball(0, -0.45 * k, -0.1 * k, 1.0 * k, 0.7 * k, 1.9 * k, belly);           // its belly
+  B.pipe([0, 0.4 * k, -1.7 * k], 0.7 * k, [0, 1.4 * k, -3.0 * k], 0.5 * k, green); // its neck
+  B.ball(0, 1.6 * k, -3.5 * k, 0.8 * k, 0.7 * k, 0.95 * k, green);           // its head
+  B.ball(0, 1.35 * k, -4.35 * k, 0.55 * k, 0.42 * k, 0.65 * k, green);       // its snout
+  for (const s of [-1, 1]) {
+    B.ball(s * 0.45 * k, 1.95 * k, -3.8 * k, 0.17 * k, 0.17 * k, 0.12 * k, rgb3("#facc15")); // an eye
+    B.ball(s * 0.18 * k, 1.5 * k, -4.95 * k, 0.08 * k, 0.08 * k, 0.06 * k, dark);            // a nostril
+    B.pipe([s * 0.35 * k, 2.1 * k, -3.2 * k], 0.18 * k, [s * 0.55 * k, 2.9 * k, -2.5 * k], 0.03 * k, belly); // a horn
+    B.pipe([s * 0.7 * k, -0.6 * k, -1.0 * k], 0.3 * k, [s * 0.8 * k, -1.3 * k, -1.4 * k], 0.15 * k, green); // front legs, tucked
+    B.pipe([s * 0.8 * k, -0.6 * k, 1.1 * k], 0.35 * k, [s * 0.9 * k, -1.2 * k, 1.8 * k], 0.15 * k, green);  // back legs
+  }
+  for (let n = 0; n < 4; n++) B.pipe([0, 1.0 * k, (-1.2 + n * 0.8) * k], 0.22 * k, [0, 1.55 * k, (-1.0 + n * 0.8) * k], 0.02 * k, spike); // spikes along its back
+  B.pipe([0, 0, 2.0 * k], 0.7 * k, [0, -0.2 * k, 4.0 * k], 0.35 * k, green); // its tail…
+  B.pipe([0, -0.2 * k, 4.0 * k], 0.35 * k, [0, 0.3 * k, 5.6 * k], 0.1 * k, green);
+  B.ball(0, 0.35 * k, 5.8 * k, 0.45 * k, 0.12 * k, 0.5 * k, spike);         // …with a pointed tip
+  const body = B.smoothGeometry();
+  const wing = (side) => {
+    const W = new MeshBuilder();
+    W.smooth = true;
+    W.ball(side * 2.0 * k, 0.2 * k, 0.4 * k, 2.1 * k, 0.12 * k, 1.4 * k, rgb3("#22c55e"));
+    W.ball(side * 3.9 * k, 0.3 * k, 0.9 * k, 1.1 * k, 0.1 * k, 1.0 * k, dark);
+    return W.smoothGeometry();
+  };
+  return { body, left: wing(-1), right: wing(1), size: k };
 }
 
 // A picture of a rider in this look, as it looks in the race (for the "My look" picker).
@@ -2001,7 +2138,7 @@ function race3dLookPicture(look, color, size) {
   // Seen from the front, a little to one side and from above, so you see the rider's face.
   const box = new THREE.Box3().setFromObject(model), mid = new THREE.Vector3(), dims = new THREE.Vector3();
   box.getCenter(mid); box.getSize(dims);
-  const far = Math.max(dims.x, dims.y, dims.z) * 1.75;
+  const far = Math.max(dims.x, dims.y, dims.z) * (model.userData.pet ? 2.05 : 1.75); // (a pet makes it wider: stand back a bit more)
   P.camera.position.set(mid.x + far * 0.55, mid.y + far * 0.42, mid.z - far * 0.72);
   P.camera.lookAt(mid);
   P.renderer.render(P.scene, P.camera);

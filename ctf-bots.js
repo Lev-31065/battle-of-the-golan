@@ -36,7 +36,7 @@ function ctfRemoveBots() {
 // (Only a look, like a player's mount: it goes exactly as fast.)
 function ctfBotLook() {
   const roll = Math.random();
-  return roll < 0.25 ? "none+tractor" : roll < 0.5 ? "none+horse" : "none";
+  return botPet(roll < 0.25 ? "none+tractor" : roll < 0.5 ? "none+horse" : "none");
 }
 
 function ctfAddBots() {

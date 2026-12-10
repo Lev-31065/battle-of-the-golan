@@ -41,7 +41,7 @@ function raceNewPlayer(p) {
   raceResetSled(p);
   // (Someone who joins after Start rides the plain sled this race: picking a vehicle is for the
   // waiting room. Their own pick comes back for the next race: raceStartGame.)
-  if (server.phase === "playing" && typeof p.look === "string" && p.look.includes("+")) { p.lateLook = p.look; p.look = p.look.split("+")[0]; }
+  if (server.phase === "playing" && typeof p.look === "string" && p.look.includes("+")) { p.lateLook = p.look; p.look = p.look.replace(/\+[^~]*/, ""); } // (no vehicle this race; a pet still comes along)
   // Joining a race that is already going (the "Join the game" button): start right next to the
   // sled in 4th place (or the last one, with fewer sleds still racing), at its speed. Daniel 2026-11-17.
   if (server.phase === "playing" && server.race.startAt < server.time) {
@@ -586,7 +586,7 @@ function raceRemoveBots() {
 // horse (Daniel 2026-12-09), and the rest ride a sled in a wool hat or a kippah.
 function raceBotLook() {
   const roll = Math.random();
-  return roll < 0.15 ? "tembel+tractor" : roll < 0.3 ? "bandit+horse" : roll < 0.45 ? "kippa+tube" : roll < 0.6 ? "none+bobsled" : roll < 0.8 ? "kippa" : "none";
+  return botPet(roll < 0.15 ? "tembel+tractor" : roll < 0.3 ? "bandit+horse" : roll < 0.45 ? "kippa+tube" : roll < 0.6 ? "none+bobsled" : roll < 0.8 ? "kippa" : "none");
 }
 
 function raceAddBots() {

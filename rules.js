@@ -706,7 +706,10 @@ function rideEffects(look) {
 }
 // How much speed a vehicle keeps when it hits something. keep = what a normal sled keeps (like
 // RACE.rockHitSpeed); bump = the vehicle's bump (above). A strong vehicle loses less.
+// A weak one (bump over 1) keeps a bit less than a sled, but never stops dead: it keeps
+// keep ÷ bump (a rock: 10% for a sled, about 9% for a bobsled) (Daniel 2026-12-10).
 function keptSpeed(keep, bump) {
+  if (bump > 1) return keep / bump;
   return Math.max(0, Math.min(1, 1 - (1 - keep) * bump));
 }
 // How fast (part of top speed) a vehicle must hit a tree or rock to spin out: stronger = harder to spin.
@@ -717,23 +720,56 @@ function findMount(id) {
   return MOUNTS.find((mount) => mount.id === id) || null;
 }
 
+// PETS = companions: an animal or a creature that comes along with you, only for show (it
+// doesn't make you faster). In the race it runs, slides or flies beside your sled; in Capture
+// the Flag it follows you around. Bought in the shop like looks and vehicles (Daniel 2026-12-10).
+//   move = how it comes along in the race: "run" (on its legs), "slide" (the penguin, on its
+//          belly) or "fly". Drawn in race-3d.js (makePet) and ctf-draw.js (drawPet).
+const PETS = [
+  { id: "none",    cost: 0,   icon: "🚫", en: "No pet",   he: "בְּלִי" },
+  { id: "dog",     cost: 30,  icon: "🐕", en: "Dog",      he: "כֶּלֶב",     move: "run" },
+  { id: "fox",     cost: 60,  icon: "🦊", en: "Fox",      he: "שׁוּעָל",    move: "run" },
+  { id: "penguin", cost: 90,  icon: "🐧", en: "Penguin",  he: "פִּינְגְּוִין", move: "slide" },
+  { id: "ibex",    cost: 120, icon: "🐐", en: "Ibex",     he: "יָעֵל",      move: "run" },
+  { id: "parrot",  cost: 160, icon: "🦜", en: "Parrot",   he: "תֻּכִּי",     move: "fly" },
+  { id: "unicorn", cost: 300, icon: "🦄", en: "Unicorn",  he: "חַד־קֶרֶן",  move: "run" },
+  { id: "dragon",  cost: 450, icon: "🐉", en: "Dragon",   he: "דְּרָקוֹן",   move: "fly" },
+];
+function findPet(id) {
+  return PETS.find((pet) => pet.id === id) || null;
+}
+// About 1 bot in 3 brings a pet along (any of them), so players see what they could buy.
+function botPet(look) {
+  if (Math.random() > 0.35) return look;
+  const pets = PETS.filter((pet) => pet.id !== "none");
+  return lookWithPet(look, pets[Math.floor(Math.random() * pets.length)].id);
+}
+
 // What a player wears is sent to everyone as one word: the look, then "+" and the mount if
 // they ride one, e.g. "wizard+horse" (or just "wizard", or "none").
-// findLook gives back that look, with `ride` = the mount ("tractor", "horse", or nothing).
+// A pet comes last, after a "~": "wizard+horse~dragon", "kippa~dog".
+// findLook gives back that look, with `ride` = the mount ("tractor", "horse", or nothing)
+// and `pet` = the pet ("dog", or nothing).
 const LOOK_CACHE = new Map();
 function findLook(id) {
   if (typeof id !== "string") return null;
   if (LOOK_CACHE.has(id)) return LOOK_CACHE.get(id);
-  const [lookId, mountId] = id.split("+");
+  const [dress, petId] = id.split("~");
+  const [lookId, mountId] = dress.split("+");
   const look = LOOKS.find((l) => l.id === lookId);
   const mount = mountId ? findMount(mountId) : null;
-  const found = !look || (mountId && (!mount || mount.id === "none")) ? null
+  const pet = petId ? findPet(petId) : null;
+  let found = !look || (mountId && (!mount || mount.id === "none")) ? null
     : mount ? Object.assign({}, look, { ride: mount.id }) : look;
+  if (found && petId !== undefined) found = pet && pet.id !== "none" ? Object.assign({}, found, { pet: pet.id }) : null;
   LOOK_CACHE.set(id, found);
   return found;
 }
 function lookWithMount(lookId, mountId) {
   return mountId && mountId !== "none" ? lookId + "+" + mountId : lookId;
+}
+function lookWithPet(look, petId) {
+  return petId && petId !== "none" ? look + "~" + petId : look;
 }
 
 
@@ -761,7 +797,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-10c";
+const GAME_VERSION = "2026-12-10d";
 
 // ---------- Helpers ----------
 

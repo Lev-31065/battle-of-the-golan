@@ -524,14 +524,15 @@ button, select, input { touch-action: manipulation; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 8px 22px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.95);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  padding: 5px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.4);    /* see-through, so the game shows behind it */
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+  opacity: 0.85;
   text-align: center;
 }
-.word-card-english { font-size: 18px; font-weight: 600; color: #374151; }
-.word-card-hebrew { font-size: 28px; font-weight: 800; color: #1e3a8a; }
+.word-card-english { font-size: 15px; font-weight: 600; color: #1f2937; }
+.word-card-hebrew { font-size: 23px; font-weight: 800; color: #1e3a8a; }
 
 /* The row, from right to left: sound, voice, leave, full screen.
    Full screen is last, so phones without it (iPhones) don't get a gap. */

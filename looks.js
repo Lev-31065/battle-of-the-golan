@@ -37,7 +37,7 @@ function spentPoints() {
   let spent = 0;
   for (const key of ownedList()) {
     const [kind, id] = key.split(":");
-    const item = kind === "look" ? findLook(id) : findMount(id);
+    const item = shopFind(kind, id);
     if (item) spent += item.cost;
   }
   return spent;
@@ -60,17 +60,26 @@ function myMount() {
   const mount = findMount(progress.mount);
   return mount && canWear("mount", mount) ? mount.id : "none";
 }
+// The pet I picked, if I own it (and I'm logged in). Otherwise "none".
+function myPet() {
+  const pet = findPet(progress.pet);
+  return pet && canWear("pet", pet) ? pet.id : "none";
+}
+// What I have on now, on one shop tab ("look", "mount" or "pet").
+function myCurrent(kind) {
+  return kind === "look" ? myPickedLook() : kind === "mount" ? myMount() : myPet();
+}
 // Can I put this on right now? (Bought things need me logged in; free things don't.)
 function canWear(kind, item) {
   return ownsIt(kind, item) && (isLoggedIn() || item.cost === 0);
 }
 
-// What the others see: my look and my mount, as one word like "wizard+horse" (rules.js: findLook).
+// What the others see: my look, my mount and my pet, as one word like "wizard+horse~dog" (rules.js: findLook).
 // The NORMAL player wears a kippah if I picked masculine, and nothing special if I picked
 // feminine (in the race: a wool hat) (Daniel 2026-12-09).
 function myLook() {
   const picked = myPickedLook();
-  return lookWithMount(picked === "none" ? normalLook() : picked, myMount());
+  return lookWithPet(lookWithMount(picked === "none" ? normalLook() : picked, myMount()), myPet());
 }
 function normalLook() {
   return typeof myGender !== "undefined" && myGender === "f" ? "none" : "kippa";
@@ -104,27 +113,29 @@ const shop = { tab: "mount", pick: null }; // which tab is open, and which thing
 // The shop always opens on the Mounts tab (Daniel 2026-12-09).
 function openLooks() {
   shop.tab = "mount";
-  shop.pick = shop.tab === "look" ? myPickedLook() : myMount();
+  shop.pick = myCurrent(shop.tab);
   drawLooks();
   looksEl.hidden = false;
 }
 
 // The things on one tab (the hidden kippah is not for sale: it is the normal masculine player).
 function shopItems(kind) {
-  return kind === "look" ? LOOKS.filter((look) => !look.hidden) : MOUNTS;
+  return kind === "look" ? LOOKS.filter((look) => !look.hidden) : kind === "mount" ? MOUNTS : PETS;
 }
 function shopFind(kind, id) {
-  return kind === "look" ? findLook(id) : findMount(id);
+  return kind === "look" ? findLook(id) : kind === "mount" ? findMount(id) : findPet(id);
 }
-// How a thing looks on ME: a look on the mount I ride now, a mount with my look on it now.
-// ("Just me" = with a kippah or without, like in the game.)
+// How a thing looks on ME: a look on the mount I ride now, a mount with my look on it now,
+// a pet next to me as I am now. ("Just me" = with a kippah or without, like in the game.)
+// (The pet only shows on the Pets tab, so the other pictures stay big and clear.)
 function shopDress(kind, item) {
   const look = myPickedLook() === "none" ? normalLook() : myPickedLook();
   if (kind === "look") return lookWithMount(item.id === "none" ? normalLook() : item.id, myMount());
+  if (kind === "pet") return lookWithPet(lookWithMount(look, myMount()), item.id);
   return lookWithMount(look, item.id);
 }
 function wearing(kind, item) {
-  return item.id === (kind === "look" ? myPickedLook() : myMount());
+  return item.id === myCurrent(kind);
 }
 
 function drawLooks() {
@@ -149,7 +160,8 @@ function drawLooks() {
     shopAction.classList.add("worn");
     shopAction.disabled = true;
   } else if (ownsIt(kind, pick)) {
-    setBilingual(shopAction, kind === "look" ? "👕 Wear it" : "🏇 Ride it", kind === "look" ? "לִלְבֹּשׁ" : "לִרְכֹּב");
+    if (kind === "pet") setBilingual(shopAction, pick.id === "none" ? "🚫 Go without a pet" : "🐾 Take it along", pick.id === "none" ? "בְּלִי חַיָּה" : "לָקַחַת אִתִּי");
+    else setBilingual(shopAction, kind === "look" ? "👕 Wear it" : "🏇 Ride it", kind === "look" ? "לִלְבֹּשׁ" : "לִרְכֹּב");
   } else if (wallet >= pick.cost) {
     setBilingual(shopAction, `🛍️ Buy · ⭐ ${pick.cost}`, `לִקְנוֹת · ⭐ ${pick.cost}`);
     shopAction.classList.add("buy");
@@ -189,7 +201,8 @@ function pickInShop(kind, item) {
 
 function wearIt(kind, item) {
   if (kind === "look") progress.look = item.id;
-  else progress.mount = item.id;
+  else if (kind === "mount") progress.mount = item.id;
+  else progress.pet = item.id;
   saveProgress(); // (saved with my progress, so it follows my account)
   tellRoomMyLook();
   updateMasteryLine();
@@ -242,11 +255,12 @@ function ctfPicture(dress, size, className) {
   try {
     const c = canvas.getContext("2d");
     const found = findLook(dress), ride = found && found.ride && (findMount(found.ride) || {}).ctf;
-    const zoom = size / (ride ? 135 : 72); // (a mount is longer than a player: show more round it, and side-on)
+    const pet = Boolean(found && found.pet); // (a pet stands next to the player: show more, and move the player left)
+    const zoom = size / ((ride ? 135 : 72) + (pet ? 40 : 0)); // (a mount is longer than a player: show more round it, and side-on)
     c.scale(scale * zoom, scale * zoom);
     const middle = size / zoom / 2;
     drawPlayer(c, {
-      x: middle - (ride ? 14 : 0), y: middle - 3, radius: PLAYER_RADIUS, facing: ride ? 0 : Math.PI / 2, team: "blue", look: dress, moving: false, inWater: false,
+      x: middle - (ride ? 14 : 0) - (pet ? 18 : 0), y: middle - 3, radius: PLAYER_RADIUS, facing: ride ? 0 : Math.PI / 2, team: "blue", look: dress, moving: false, inWater: false,
       items: [], held: null, lastSwing: -Infinity, boostUntil: -Infinity, berryBoosts: [], carrying: null, frozen: false,
     }, 0, false, true);
   } catch (error) { /* (nothing drawn) */ }
@@ -260,7 +274,7 @@ shopAction.addEventListener("click", shopActionTap);
 for (const tab of document.querySelectorAll(".shop-tab")) {
   tab.addEventListener("click", () => {
     shop.tab = tab.dataset.tab;
-    shop.pick = shop.tab === "look" ? myPickedLook() : myMount();
+    shop.pick = myCurrent(shop.tab);
     drawLooks();
   });
 }
@@ -343,7 +357,7 @@ function afterGame(before) {
   }
   const wallet = walletPoints(), walletBefore = wallet - gained;
   if (gained > 0) showToast(`⭐ +${gained} mastery points! You have ${wallet} to spend`, `⭐ +${gained} נְקֻדּוֹת שְׁלִיטָה! יֵשׁ לָכֶם ${wallet}`);
-  for (const [kind, list] of [["look", shopItems("look")], ["mount", MOUNTS]]) {
+  for (const [kind, list] of [["look", shopItems("look")], ["mount", MOUNTS], ["pet", PETS]]) {
     for (const item of list) {
       if (!ownsIt(kind, item) && item.cost > walletBefore && item.cost <= wallet) showToast(`🛍️ You can buy: ${item.icon} ${item.en}. Open the shop 🎭`, `🛍️ אֶפְשָׁר לִקְנוֹת: ${item.he}`);
     }

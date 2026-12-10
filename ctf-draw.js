@@ -973,6 +973,43 @@ function drawArcher(ctx, p, k, R, time) {
 
 // isMe = true for the player holding this phone (they get a yellow ring so they can find themselves).
 // plain = true: just the player, with no name tag or health bar (the pictures in the "My look" picker).
+// A player's PET (rules.js PETS) follows them around, a little behind them: it catches up
+// smoothly when they turn or run. A flying one (the parrot, the dragon) flies a bit higher.
+// Drawn as its picture (emoji), facing the way it goes. plain = a still picture (the shop).
+const petSpots = new Map(); // player id → where their pet is now
+function drawPet(ctx, p, time, plain) {
+  const look = findLook(p.look), pet = look && look.pet && findPet(look.pet);
+  if (!pet) return;
+  const back = p.radius * 1.9;
+  const want = plain ? { x: p.x + p.radius * 1.6, y: p.y + p.radius * 0.4 } // (in the shop: right next to the player)
+    : { x: p.x - Math.cos(p.facing) * back + Math.sin(p.facing) * p.radius * 0.6, y: p.y - Math.sin(p.facing) * back - Math.cos(p.facing) * p.radius * 0.6 };
+  let spot = plain ? null : petSpots.get(p.id);
+  if (!spot || Math.hypot(spot.x - want.x, spot.y - want.y) > p.radius * 12) spot = { x: want.x, y: want.y, left: Math.cos(p.facing) < 0 }; // (just arrived, or the player jumped far: start next to them)
+  else {
+    spot.x += (want.x - spot.x) * 0.12;
+    spot.y += (want.y - spot.y) * 0.12;
+    if (Math.abs(Math.cos(p.facing)) > 0.3) spot.left = Math.cos(p.facing) < 0;
+  }
+  if (!plain) petSpots.set(p.id, spot);
+  const fly = pet.move === "fly", size = p.radius * (fly ? 1.15 : 1.25);
+  const hop = fly ? Math.sin(time * 4 + p.x * 0.01) * 4 - p.radius * 0.9 : p.moving ? -Math.abs(Math.sin(time * 12 + 1)) * 4 : 0;
+  ctx.save();
+  if (!fly) { // (a shadow under it; a flying one is too high for one)
+    ctx.fillStyle = "rgba(0,0,0,0.18)";
+    ctx.beginPath();
+    ctx.ellipse(spot.x, spot.y + size * 0.45, size * 0.5, size * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.translate(spot.x, spot.y + hop);
+  if (!spot.left) ctx.scale(-1, 1); // (the pictures face left: flip it when it goes right)
+  ctx.font = `${size}px sans-serif`;
+  ctx.fillStyle = "#000000"; // (solid: a see-through color would make the picture faint too)
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(pet.icon, 0, 0);
+  ctx.restore();
+}
+
 function drawPlayer(ctx, p, time, isMe, plain) {
   const color = COLORS[p.team];
   const light = COLORS[p.team + "Light"];
@@ -1000,6 +1037,8 @@ function drawPlayer(ctx, p, time, isMe, plain) {
     ctx.ellipse(p.x + 3, p.y + p.radius * 0.7, p.radius, p.radius * 0.45, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  drawPet(ctx, p, time, plain);
 
   // A little bounce while walking
   const bounce = p.moving ? Math.abs(Math.sin(time * 12)) * 3 : 0;
