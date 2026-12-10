@@ -102,8 +102,12 @@ function updateMasteryLine() {
   } else if (points > 0) {
     setBilingual(masteryLine, `⭐ ${points} mastery points are waiting: log in to keep them`, `⭐ ${points} נְקֻדּוֹת שְׁלִיטָה מְחַכּוֹת לָכֶם: הִתְחַבְּרוּ כְּדֵי לִשְׁמֹר אוֹתָן`);
   } else {
-    setBilingual(masteryLine, "⭐ Log in to earn mastery points and buy looks", "⭐ הִתְחַבְּרוּ כְּדֵי לִצְבֹּר נְקֻדּוֹת שְׁלִיטָה");
+    setBilingual(masteryLine, "⭐ Every right answer = 1 mastery point", "⭐ כָּל תְּשׁוּבָה נְכוֹנָה = נְקֻדַּת שְׁלִיטָה");
   }
+  // The farm (home screen): just "⭐ 37", the points I can spend.
+  const chip = document.getElementById("farm-points");
+  if (chip) chip.textContent = `⭐ ${walletPoints()}`;
+  if (typeof farmRefresh === "function") farmRefresh(); // (bought something, or logged in or out: the farm shows what I own now)
 }
 
 // ---------- The shop ----------
@@ -142,7 +146,7 @@ function drawLooks() {
   const loggedIn = isLoggedIn(), wallet = walletPoints(), kind = shop.tab;
   setBilingual(looksPoints, `⭐ ${wallet} points to spend`, `⭐ ${wallet} נְקֻדּוֹת לִקְנִיּוֹת`);
   if (loggedIn) {
-    setBilingual(looksNote, "You get a point each time a word reaches a new level. What you buy is yours for good.", "כָּל מִלָּה שֶׁעוֹלָה רָמָה נוֹתֶנֶת נְקֻדָּה. מָה שֶׁקּוֹנִים נִשְׁאָר שֶׁלָּכֶם.");
+    setBilingual(looksNote, "You get a point for every right answer. What you buy is yours for good.", "כָּל תְּשׁוּבָה נְכוֹנָה נוֹתֶנֶת נְקֻדָּה. מָה שֶׁקּוֹנִים נִשְׁאָר שֶׁלָּכֶם.");
   } else {
     setBilingual(looksNote, "🔑 Log in to buy looks and mounts. The points you earn on this phone come with you.", "🔑 הִתְחַבְּרוּ כְּדֵי לִקְנוֹת. הַנְּקֻדּוֹת מֵהַטֶּלֶפוֹן הַזֶּה בָּאוֹת אִתְּכֶם.");
   }
@@ -213,7 +217,11 @@ function wearIt(kind, item) {
 function shopActionTap() {
   const kind = shop.tab, item = shopFind(kind, shop.pick) || shopItems(kind)[0];
   if (!isLoggedIn() && item.cost > 0) {
-    showToast("🔑 Log in first to buy and wear things", "🔑 קֹדֶם מִתְחַבְּרִים");
+    // A guest: the "log in?" card, over the shop (Daniel 2026-12-10).
+    if (typeof supa === "undefined" || !supa) { showToast("🔑 Log in first to buy and wear things", "🔑 קֹדֶם מִתְחַבְּרִים"); return; }
+    setBilingual(nudgeNote, `Log in to buy ${item.icon} ${item.en}. Your ${masteryPoints()} points and your farm come with you.`,
+      `הִתְחַבְּרוּ כְּדֵי לִקְנוֹת: ${item.he}. הַ־${masteryPoints()} נְקֻדּוֹת וְהַחַוָּה שֶׁלָּכֶם בָּאוֹת אִתְּכֶם.`);
+    nudgeEl.hidden = false;
     return;
   }
   if (!ownsIt(kind, item)) {
@@ -377,6 +385,7 @@ function afterGame(before) {
 
 document.getElementById("nudge-login").addEventListener("click", () => {
   nudgeEl.hidden = true;
+  looksEl.hidden = true; // (it may have opened over the shop: close that too, or it would cover the log-in screen)
   openAccountScreen("login");
 });
 document.getElementById("nudge-later").addEventListener("click", () => { nudgeEl.hidden = true; });

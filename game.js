@@ -676,6 +676,7 @@ function showScreen(name) {
   // sideways between games, so the phone doesn't flip back and forth.)
   if (name === "home" || name === "play") unlockSideways();
   if (name === "home") updateProgressSummary();
+  if (typeof farmShow === "function") farmShow(name === "home"); // (the farm: drawn only while the home screen shows. farm.js)
 }
 
 // ---------- Lobby ----------

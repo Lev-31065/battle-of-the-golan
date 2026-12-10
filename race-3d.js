@@ -1556,7 +1556,9 @@ const RIDE_LEAN = { skis: 0.42, snowboard: 0.38 };
 // A sled, or (with the tractor mount) a little TRACTOR, or (with the horse mount) a little HORSE.
 // Each one comes with its rider in the clothes of their look. look = like "wizard" or "wizard+horse"
 // (rules.js: findLook). scene = where to put it (the race's world, or a picture in the shop).
-function makeSled(color, look, scene) {
+// opts.empty = no rider on it (a vehicle parked on the farm: farm.js).
+function makeSled(color, look, scene, opts) {
+  const empty = Boolean(opts && opts.empty);
   const w3 = world3d;
   sledPaints();
   const B = new MeshBuilder();
@@ -1597,6 +1599,7 @@ function makeSled(color, look, scene) {
   else if (ride === "snowmobile") flagAt = buildSnowmobile(B, main);
   else flagAt = buildSledBody(B, main);
   u.lean = RIDE_LEAN[ride] || 0;
+  if (!empty) { // (the rider: not on an empty, parked vehicle)
   // The rider, sitting `lift` higher than on a sled (or standing, turned sideways on a snowboard).
   B.place(pose.x || 0, pose.lift * 0.06, pose.z || 0, pose.turn || 0, 0.06);
   for (const s of [-1, 1]) {
@@ -1641,11 +1644,12 @@ function makeSled(color, look, scene) {
   B.ball(0, 67.5, 57.5, 2.2, 2.4, 2.4, skin, 5, 8);
   // On the head and shoulders: a wool hat, or what goes with the outfit this player picked (a kippah, a hood, a hat, a beard…).
   riderLook(B, look, main, white);
+  } // (end of the rider)
   // The horse's reins, from the rider's hands to its mouth.
   B.place(0, 0, 0, 0, 0.06);
-  if (hands) for (const s of [-1, 1]) B.pipe([s * pose.hand[0], pose.hand[1] + pose.lift, pose.hand[2] + 2], 0.9, [s * 7, hands[1], hands[2]], 0.9, rgb3("#3b2414"), false, 5);
+  if (hands && !empty) for (const s of [-1, 1]) B.pipe([s * pose.hand[0], pose.hand[1] + pose.lift, pose.hand[2] + 2], 0.9, [s * 7, hands[1], hands[2]], 0.9, rgb3("#3b2414"), false, 5);
   // The skier's two poles, from the mittens down to the snow behind, with a little ring near the tip.
-  if (ride === "skis") {
+  if (ride === "skis" && !empty) {
     for (const s of [-1, 1]) {
       const top = [s * pose.hand[0], pose.hand[1] + pose.lift + 6, pose.hand[2] + 1], tip = [s * 31, 1, 22];
       B.pipe(top, 1, tip, 0.7, rgb3("#94a3b8"), true, 6);

@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
   <!-- ?v=… = the version: a new number makes phones download the new file instead of using an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=2026-12-10h">
+  <link rel="stylesheet" href="style.css?v=2026-12-10i">
 </head>
 <body>
   <!-- The canvas is a blank drawing area. All of the map and players are painted onto it by draw.js. -->
@@ -113,23 +113,34 @@
     (lang="he" tells the phone it's Hebrew; dir="rtl" means it reads right-to-left.)
   -->
 
-  <!-- ===== HOME SCREEN: the first thing you see ===== -->
-  <div id="home" class="screen">
-    <div class="panel home-panel welcome-panel">
-      <h1><span class="he" lang="he" dir="rtl">הַקְּרָב עַל הַגּוֹלָן</span><span class="en">⚔️ Battle of the Golan</span></h1>
-      <p class="panel-sub home-sub"><span class="he" lang="he" dir="rtl">מְשַׂחֲקִים וְלוֹמְדִים עִבְרִית בַּדֶּרֶךְ!</span><span class="en">Play, and learn Hebrew while you do it!</span></p>
-      <!-- Two parts: the Play button with the masculine/feminine choice, and the small square buttons.
-           On a phone held sideways they sit side by side; upright, one above the other. -->
-      <div class="home-main">
-        <div class="home-play">
-          <!-- Play needs no words: just ▶ (Daniel 2026-12-09). -->
-          <button id="play-game-button" class="big-button play-game-button" type="button" aria-label="Play · לְשַׂחֵק">▶</button>
-          <!-- Masculine or feminine: which version of "I" and "we" sentences you get (words.js). -->
-          <div class="gender-picker">
-            <div class="gender-row">
-              <button id="gender-m" class="gender-button" type="button"><span class="he" lang="he" dir="rtl">אֲנִי רוֹצֶה</span><span class="en">Masculine</span></button>
-              <button id="gender-f" class="gender-button" type="button"><span class="he" lang="he" dir="rtl">אֲנִי רוֹצָה</span><span class="en">Feminine</span></button>
-            </div>
+  <!-- ===== HOME SCREEN = THE FARM (Daniel 2026-12-10) =====
+       The whole screen is my farm (farm.js draws it in 3D): my animals walk around in the pen,
+       and every vehicle I own is parked beside it. On top, only a few things: ☰ (the menu with
+       everything else), my points, "Log in" (or ✅ when I am logged in), and ▶ to play. -->
+  <div id="home" class="screen farm-screen">
+    <canvas id="farm3d"></canvas>
+    <div class="farm-top">
+      <button id="menu-button" class="farm-chip farm-round" type="button" aria-label="Menu · תַּפְרִיט">☰</button>
+      <p id="farm-points" class="farm-chip farm-points"></p>
+      <!-- Logging in is optional (account.js). It saves your progress to your account. -->
+      <button id="login-button" class="farm-chip farm-login" type="button"><span class="he" lang="he" dir="rtl">הִתְחַבְּרוּת</span><span class="en">🔑 Log in</span></button>
+      <button id="account-chip" class="farm-chip farm-login logged-in" type="button" hidden><span class="he" lang="he" dir="rtl">מְחֻבָּרִים</span><span class="en">✅ Logged in</span></button>
+    </div>
+    <div class="farm-bottom">
+      <!-- Play needs no words: just ▶ (Daniel 2026-12-09). -->
+      <button id="play-game-button" class="big-button play-game-button farm-play" type="button" aria-label="Play · לְשַׂחֵק">▶</button>
+    </div>
+
+    <!-- The MENU (☰): everything that used to be on the home screen. -->
+    <div id="farm-menu" class="farm-menu" hidden>
+      <div class="panel home-panel welcome-panel farm-menu-panel">
+        <button id="menu-close" class="farm-menu-close" type="button" aria-label="Close · סְגִירָה">✕</button>
+        <h1><span class="he" lang="he" dir="rtl">הַקְּרָב עַל הַגּוֹלָן</span><span class="en">⚔️ Battle of the Golan</span></h1>
+        <!-- Masculine or feminine: which version of "I" and "we" sentences you get (words.js). -->
+        <div class="gender-picker">
+          <div class="gender-row">
+            <button id="gender-m" class="gender-button" type="button"><span class="he" lang="he" dir="rtl">אֲנִי רוֹצֶה</span><span class="en">Masculine</span></button>
+            <button id="gender-f" class="gender-button" type="button"><span class="he" lang="he" dir="rtl">אֲנִי רוֹצָה</span><span class="en">Feminine</span></button>
           </div>
         </div>
         <!-- The small square buttons: a picture, the Hebrew, and the English under it. -->
@@ -138,32 +149,28 @@
           <button id="private-button" class="tile" type="button"><span class="tile-icon">🔒</span><span class="he" lang="he" dir="rtl">חֶדֶר פְּרָטִי</span><span class="en">Private room</span></button>
           <!-- The shop: looks and mounts, bought with mastery points (looks.js). -->
           <button id="look-button" class="tile" type="button"><span class="tile-icon">🎭</span><span class="he" lang="he" dir="rtl">מַרְאֶה וּרְכִיבָה</span><span class="en">Looks &amp; rides</span></button>
-          <!-- Logging in is optional (account.js). It saves your progress to your account. -->
-          <button id="login-button" class="tile" type="button"><span class="tile-icon">🔑</span><span class="he" lang="he" dir="rtl">הִתְחַבְּרוּת</span><span class="en">Log in</span></button>
           <!-- Only for logged-in players (account.js shows it): -->
           <div id="account-box" class="account-box" hidden>
-            <!-- The deck dashboard: make your own decks and host class games (decks.js).
-                 For teachers AND anyone who wants more decks. Free for now; later this is the
-                 door that needs a paid account. -->
+            <!-- The deck dashboard: make your own decks and host class games (decks.js). -->
             <button id="teacher-button" class="tile" type="button"><span class="tile-icon">🗂️</span><span class="he" lang="he" dir="rtl">חֲפִיסוֹת</span><span class="en">Decks</span></button>
             <!-- Only the game's owner ever sees this one (stats.js). -->
             <button id="stats-button" class="tile" type="button" hidden><span class="tile-icon">📊</span><span class="he" lang="he" dir="rtl">כַּמָּה מְשַׂחֲקִים</span><span class="en">Usage</span></button>
           </div>
         </div>
-      </div>
-      <!-- How I'm doing: words, and mastery points (game.js and looks.js fill these in). -->
-      <p id="progress-summary" class="progress-summary"></p>
-      <p id="mastery-points" class="mastery-points"></p>
-      <!-- Small things at the bottom: the account, privacy, and which copy of the game this is. -->
-      <div class="home-footer">
-        <div id="account-links" class="account-links" hidden>
-          <p id="account-email" class="account-email"></p>
-          <button id="logout-button" class="link-button" type="button"><span class="he" lang="he" dir="rtl">הִתְנַתְּקוּת</span><span class="en">Log out</span></button>
-          <button id="delete-account-button" class="link-button danger-link" type="button"><span class="he" lang="he" dir="rtl">מְחִיקַת הַחֶשְׁבּוֹן שֶׁלִּי</span><span class="en">Delete my account</span></button>
+        <!-- How I'm doing: words, and mastery points (game.js and looks.js fill these in). -->
+        <p id="progress-summary" class="progress-summary"></p>
+        <p id="mastery-points" class="mastery-points"></p>
+        <!-- Small things at the bottom: the account, privacy, and which copy of the game this is. -->
+        <div class="home-footer">
+          <div id="account-links" class="account-links" hidden>
+            <p id="account-email" class="account-email"></p>
+            <button id="logout-button" class="link-button" type="button"><span class="he" lang="he" dir="rtl">הִתְנַתְּקוּת</span><span class="en">Log out</span></button>
+            <button id="delete-account-button" class="link-button danger-link" type="button"><span class="he" lang="he" dir="rtl">מְחִיקַת הַחֶשְׁבּוֹן שֶׁלִּי</span><span class="en">Delete my account</span></button>
+          </div>
+          <a class="privacy-link" href="privacy.html"><span class="he" lang="he" dir="rtl">פְּרָטִיּוּת</span><span class="en">Privacy</span></a>
+          <!-- (GAME_VERSION in rules.js fills it in.) -->
+          <p id="version-tag" class="version-tag"></p>
         </div>
-        <a class="privacy-link" href="privacy.html"><span class="he" lang="he" dir="rtl">פְּרָטִיּוּת</span><span class="en">Privacy</span></a>
-        <!-- (GAME_VERSION in rules.js fills it in.) -->
-        <p id="version-tag" class="version-tag"></p>
       </div>
     </div>
   </div>
@@ -517,30 +524,31 @@
   <!-- PeerJS: a free library that lets browsers connect directly to each other. -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- The game's code. Order matters: each file can use things from the files above it. -->
-  <script src="map.js?v=2026-12-10h"></script>
-  <script src="rules.js?v=2026-12-10h"></script>
-  <script src="sound.js?v=2026-12-10h"></script>
-  <script src="speech.js?v=2026-12-10h"></script>
-  <script src="levels-b.js?v=2026-12-10h"></script>
-  <script src="words.js?v=2026-12-10h"></script>
-  <script src="progress.js?v=2026-12-10h"></script>
-  <script src="account.js?v=2026-12-10h"></script>
-  <script src="stats.js?v=2026-12-10h"></script>
-  <script src="decks.js?v=2026-12-10h"></script>
-  <script src="looks.js?v=2026-12-10h"></script>
-  <script src="quiz.js?v=2026-12-10h"></script>
-  <script src="ctf-draw.js?v=2026-12-10h"></script>
-  <script src="race-track.js?v=2026-12-10h"></script>
-  <script src="race-draw.js?v=2026-12-10h"></script>
-  <script src="three.min.js?v=2026-12-10h"></script>
-  <script src="race-3d.js?v=2026-12-10h"></script>
-  <script src="network.js?v=2026-12-10h"></script>
-  <script src="server.js?v=2026-12-10h"></script>
-  <script src="ctf-server.js?v=2026-12-10h"></script>
-  <script src="ctf-bots.js?v=2026-12-10h"></script>
-  <script src="race-server.js?v=2026-12-10h"></script>
-  <script src="game.js?v=2026-12-10h"></script>
-  <script src="ctf-game.js?v=2026-12-10h"></script>
-  <script src="race-game.js?v=2026-12-10h"></script>
+  <script src="map.js?v=2026-12-10i"></script>
+  <script src="rules.js?v=2026-12-10i"></script>
+  <script src="sound.js?v=2026-12-10i"></script>
+  <script src="speech.js?v=2026-12-10i"></script>
+  <script src="levels-b.js?v=2026-12-10i"></script>
+  <script src="words.js?v=2026-12-10i"></script>
+  <script src="progress.js?v=2026-12-10i"></script>
+  <script src="account.js?v=2026-12-10i"></script>
+  <script src="stats.js?v=2026-12-10i"></script>
+  <script src="decks.js?v=2026-12-10i"></script>
+  <script src="looks.js?v=2026-12-10i"></script>
+  <script src="quiz.js?v=2026-12-10i"></script>
+  <script src="ctf-draw.js?v=2026-12-10i"></script>
+  <script src="race-track.js?v=2026-12-10i"></script>
+  <script src="race-draw.js?v=2026-12-10i"></script>
+  <script src="three.min.js?v=2026-12-10i"></script>
+  <script src="race-3d.js?v=2026-12-10i"></script>
+  <script src="network.js?v=2026-12-10i"></script>
+  <script src="server.js?v=2026-12-10i"></script>
+  <script src="ctf-server.js?v=2026-12-10i"></script>
+  <script src="ctf-bots.js?v=2026-12-10i"></script>
+  <script src="race-server.js?v=2026-12-10i"></script>
+  <script src="game.js?v=2026-12-10i"></script>
+  <script src="ctf-game.js?v=2026-12-10i"></script>
+  <script src="race-game.js?v=2026-12-10i"></script>
+  <script src="farm.js?v=2026-12-10i"></script>
 </body>
 </html>

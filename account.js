@@ -119,6 +119,7 @@ function updateAccountUI() {
   loginButton.hidden = loggedIn;
   accountBox.hidden = !loggedIn;
   accountLinks.hidden = !loggedIn;
+  document.getElementById("account-chip").hidden = !loggedIn; // (the ✅ in the farm's corner: it opens the menu, farm.js)
   if (loggedIn) {
     setBilingual(accountEmail, account.user.email, "✅ מְחֻבָּרִים");
   }
