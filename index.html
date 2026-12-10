@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
   <!-- ?v=… = the version: a new number makes phones download the new file instead of using an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=2026-12-10f">
+  <link rel="stylesheet" href="style.css?v=2026-12-10g">
 </head>
 <body>
   <!-- The canvas is a blank drawing area. All of the map and players are painted onto it by draw.js. -->
@@ -294,14 +294,30 @@
   <!-- ===== LOBBY: see the teams, wait for the host to start ===== -->
   <div id="lobby" class="screen" hidden>
     <div class="panel lobby-panel">
-      <!-- Leave the room and go back to the first screen. (If the host leaves, the room closes for everyone.) -->
-      <button id="lobby-home" class="back-button" type="button"><span class="he" lang="he" dir="rtl">לַמָּסָךְ הָרִאשִׁי</span><span class="en">🏠 Home</span></button>
+      <!-- The top row (Daniel 2026-12-10: a tidier waiting room): Home on one side, the room code in
+           the middle, and Share on the other side. -->
+      <div class="lobby-top">
+        <!-- Leave the room and go back to the first screen. (If the host leaves, the room closes for everyone.) -->
+        <button id="lobby-home" class="back-button" type="button"><span class="he" lang="he" dir="rtl">בַּיִת</span><span class="en">🏠 Home</span></button>
+        <div class="lobby-room">
+          <p id="lobby-code-label" class="lobby-code-label"><span class="he" lang="he" dir="rtl">קוֹד הַחֶדֶר</span><span class="en">Room code: friends type it in</span></p>
+          <p id="public-label" class="lobby-code-label" hidden><span class="he" lang="he" dir="rtl">מִשְׂחָק צִבּוּרִי</span><span class="en">Public game: anyone can join</span></p>
+          <p id="lobby-code" class="room-code">----</p>
+        </div>
+        <button id="invite-button" class="back-button share-button" type="button"><span class="he" lang="he" dir="rtl">שִׁתּוּף</span><span class="en">📋 Share</span></button>
+      </div>
       <!-- A game is already going on: join it when you're ready (game.js: joinNowButton). At the top, so it's seen first. -->
       <p id="join-now-note" class="panel-sub lobby-wait" hidden><span class="he" lang="he" dir="rtl">יֵשׁ מִשְׂחָק עַכְשָׁו. מִצְטָרְפִים כְּשֶׁמּוּכָנִים!</span><span class="en">A game is going on right now. Join whenever you're ready!</span></p>
       <button id="join-now-button" class="big-button" type="button" hidden><span class="he" lang="he" dir="rtl">מִצְטָרְפִים לַמִּשְׂחָק!</span><span class="en">🎮 Join the game!</span></button>
-      <p id="public-label" class="panel-sub" hidden><span class="he" lang="he" dir="rtl">מִשְׂחָק צִבּוּרִי — כָּל אֶחָד יָכוֹל לְהִצְטָרֵף</span><span class="en">Public game: anyone can land here</span></p>
-      <p id="lobby-code-label" class="panel-sub"><span class="he" lang="he" dir="rtl">קוֹד הַחֶדֶר — הַחֲבֵרִים מַקְלִידִים אוֹתוֹ בַּטֶּלֶפוֹן</span><span class="en">Room code — friends type this on their phones</span></p>
-      <p id="lobby-code" class="room-code">----</p>
+      <!-- Who is here. data-modes = which games show this part (game.js hides it for the others). -->
+      <div class="teams" data-modes="ctf">
+        <div class="team team-blue"><h3><span class="he" lang="he" dir="rtl">כָּחֹל</span><span class="en">🔵 Blue</span></h3><ul id="blue-list"></ul></div>
+        <div class="team team-red"><h3><span class="he" lang="he" dir="rtl">אָדֹם</span><span class="en">🔴 Red</span></h3><ul id="red-list"></ul></div>
+      </div>
+      <!-- The race has no teams: one list of everyone racing, as little name tags side by side. -->
+      <div class="teams racers" data-modes="race" hidden>
+        <div class="team team-racers"><h3><span class="he" lang="he" dir="rtl">הַמִּתְחָרִים</span><span class="en">🛷 Racers</span></h3><ul id="racer-list"></ul></div>
+      </div>
       <!-- Which words to play with. In a class game only the host (teacher) picks, for everyone.
            In a normal game everyone picks their own level. (game.js swaps the label.)
            The real <select> is hidden: it holds the choice, and game.js draws our own
@@ -326,21 +342,13 @@
         <div id="vehicle-strip" class="vehicle-strip"></div>
         <p id="vehicle-late" class="vehicle-late" hidden><span class="he" lang="he" dir="rtl">מִי שֶׁמִּצְטָרֵף בָּאֶמְצַע רוֹכֵב עַל מִזְחֶלֶת. הַבְּחִירָה שֶׁלָּכֶם תַּחֲזֹר בַּמֵּרוֹץ הַבָּא.</span><span class="en">Joining in the middle? You ride a sled this race. Your pick is back for the next one.</span></p>
       </div>
-      <!-- The shop, while waiting for the game (looks.js). -->
-      <button id="lobby-look-button" class="secondary-button" type="button"><span class="he" lang="he" dir="rtl">מַרְאֶה וּרְכִיבָה</span><span class="en">🎭 Looks &amp; rides</span></button>
-      <button id="invite-button" class="secondary-button" type="button"><span class="he" lang="he" dir="rtl">שִׁתּוּף קִשּׁוּר הַזְמָנָה</span><span class="en">📋 Share invite link</span></button>
-      <!-- data-modes = which games show this part (game.js hides it for the others). -->
-      <div class="teams" data-modes="ctf">
-        <div class="team team-blue"><h3><span class="he" lang="he" dir="rtl">כָּחֹל</span><span class="en">🔵 Blue</span></h3><ul id="blue-list"></ul></div>
-        <div class="team team-red"><h3><span class="he" lang="he" dir="rtl">אָדֹם</span><span class="en">🔴 Red</span></h3><ul id="red-list"></ul></div>
+      <!-- One row of smaller buttons: the shop (looks.js), and easy mode (the race) or switch team (Capture the Flag). -->
+      <div class="lobby-row">
+        <button id="lobby-look-button" class="secondary-button" type="button"><span class="he" lang="he" dir="rtl">מַרְאֶה, רְכִיבָה וְחַיּוֹת</span><span class="en">🎭 Looks, rides &amp; pets</span></button>
+        <!-- The race only: easy mode on/off (the sled follows the path by itself; the arrows change lanes). race-game.js fills in the words. -->
+        <button id="easy-button" class="secondary-button easy-button" type="button" data-modes="race" hidden></button>
+        <button id="switch-team" class="secondary-button" type="button" data-modes="ctf"><span class="he" lang="he" dir="rtl">הַחְלָפַת קְבוּצָה</span><span class="en">⇄ Switch team</span></button>
       </div>
-      <!-- The race has no teams: one list of everyone racing. -->
-      <div class="teams racers" data-modes="race" hidden>
-        <div class="team team-racers"><h3><span class="he" lang="he" dir="rtl">הַמִּתְחָרִים</span><span class="en">🛷 Racers</span></h3><ul id="racer-list"></ul></div>
-      </div>
-      <!-- The race only: easy mode on/off (the sled follows the path by itself; the arrows change lanes). race-game.js fills in the words. -->
-      <button id="easy-button" class="secondary-button easy-button" type="button" data-modes="race" hidden></button>
-      <button id="switch-team" class="secondary-button" type="button" data-modes="ctf"><span class="he" lang="he" dir="rtl">הַחְלָפַת קְבוּצָה</span><span class="en">⇄ Switch team</span></button>
       <button id="start-button" class="big-button" type="button" hidden><span class="he" lang="he" dir="rtl">מַתְחִילִים אֶת הַקְּרָב!</span><span class="en">Start the battle!</span></button>
       <p id="public-wait" class="panel-sub lobby-wait public-wait" hidden></p>
       <p id="lobby-wait" class="panel-sub lobby-wait" hidden><span class="he" lang="he" dir="rtl">מְחַכִּים שֶׁהַמְּאָרֵחַ יַתְחִיל…</span><span class="en">Waiting for the host to start…</span></p>
@@ -509,30 +517,30 @@
   <!-- PeerJS: a free library that lets browsers connect directly to each other. -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- The game's code. Order matters: each file can use things from the files above it. -->
-  <script src="map.js?v=2026-12-10f"></script>
-  <script src="rules.js?v=2026-12-10f"></script>
-  <script src="sound.js?v=2026-12-10f"></script>
-  <script src="speech.js?v=2026-12-10f"></script>
-  <script src="levels-b.js?v=2026-12-10f"></script>
-  <script src="words.js?v=2026-12-10f"></script>
-  <script src="progress.js?v=2026-12-10f"></script>
-  <script src="account.js?v=2026-12-10f"></script>
-  <script src="stats.js?v=2026-12-10f"></script>
-  <script src="decks.js?v=2026-12-10f"></script>
-  <script src="looks.js?v=2026-12-10f"></script>
-  <script src="quiz.js?v=2026-12-10f"></script>
-  <script src="ctf-draw.js?v=2026-12-10f"></script>
-  <script src="race-track.js?v=2026-12-10f"></script>
-  <script src="race-draw.js?v=2026-12-10f"></script>
-  <script src="three.min.js?v=2026-12-10f"></script>
-  <script src="race-3d.js?v=2026-12-10f"></script>
-  <script src="network.js?v=2026-12-10f"></script>
-  <script src="server.js?v=2026-12-10f"></script>
-  <script src="ctf-server.js?v=2026-12-10f"></script>
-  <script src="ctf-bots.js?v=2026-12-10f"></script>
-  <script src="race-server.js?v=2026-12-10f"></script>
-  <script src="game.js?v=2026-12-10f"></script>
-  <script src="ctf-game.js?v=2026-12-10f"></script>
-  <script src="race-game.js?v=2026-12-10f"></script>
+  <script src="map.js?v=2026-12-10g"></script>
+  <script src="rules.js?v=2026-12-10g"></script>
+  <script src="sound.js?v=2026-12-10g"></script>
+  <script src="speech.js?v=2026-12-10g"></script>
+  <script src="levels-b.js?v=2026-12-10g"></script>
+  <script src="words.js?v=2026-12-10g"></script>
+  <script src="progress.js?v=2026-12-10g"></script>
+  <script src="account.js?v=2026-12-10g"></script>
+  <script src="stats.js?v=2026-12-10g"></script>
+  <script src="decks.js?v=2026-12-10g"></script>
+  <script src="looks.js?v=2026-12-10g"></script>
+  <script src="quiz.js?v=2026-12-10g"></script>
+  <script src="ctf-draw.js?v=2026-12-10g"></script>
+  <script src="race-track.js?v=2026-12-10g"></script>
+  <script src="race-draw.js?v=2026-12-10g"></script>
+  <script src="three.min.js?v=2026-12-10g"></script>
+  <script src="race-3d.js?v=2026-12-10g"></script>
+  <script src="network.js?v=2026-12-10g"></script>
+  <script src="server.js?v=2026-12-10g"></script>
+  <script src="ctf-server.js?v=2026-12-10g"></script>
+  <script src="ctf-bots.js?v=2026-12-10g"></script>
+  <script src="race-server.js?v=2026-12-10g"></script>
+  <script src="game.js?v=2026-12-10g"></script>
+  <script src="ctf-game.js?v=2026-12-10g"></script>
+  <script src="race-game.js?v=2026-12-10g"></script>
 </body>
 </html>
