@@ -67,6 +67,7 @@ let boulderStop = null;   // the boulder I ran into: I am stuck there until I an
 // follows the path by itself (I can't steer while the question is up, so it mustn't crash).
 // { kind, blobs (where each splash is drawn) } or null.
 let splat = null;
+let owedEntry = null; // the word of the owed gate question now up (askOwedGate)
 // Gates I rode through while a splat question was up (no bounce: Daniel 2026-12-10). Their questions
 // come right after the splat one, with the mess still on the screen; a right answer = that gate's boost and gift.
 const owedGates = [];
@@ -1480,6 +1481,7 @@ const GATE_SPOT = { x: 0, z: 0, heading: 0 };
 // A gate I rode through during a splat: its question, now, in the popup (the same word as on the gate).
 function askOwedGate() {
   const owed = owedGates.shift();
+  owedEntry = owed.entry; // (a gate question, though the splat is still up: right first time still gives corn)
   openQuiz({
     title: `🚩 Gate ${owed.gate.number + 1}: you rode through it. Now its question!`,
     titleHe: `🚩 שַׁעַר ${owed.gate.number + 1}: עַכְשָׁו הַשְּׁאֵלָה שֶׁלּוֹ!`,
@@ -1504,7 +1506,7 @@ function bypassGate(gate) {
 // ahead of my sled, on the path. Drive over it: CORN.food kg of food goes into my farm's barn
 // (farm.js: farmAddFood). Only on my phone: the others don't see my corn.
 const CORN = {
-  ahead: 4500,  // it pops up this far ahead of me (track units: about a second at full speed)
+  ahead: 9000,  // it pops up this far ahead of me (track units: about two seconds at full speed; Daniel 2026-12-13: further)
   reach: 0.45,  // I collect it when my sled is this close sideways (road widths)…
   near: 350,    // …and this close along the path
   food: 0.5,    // kg of food in one stalk
@@ -1522,6 +1524,7 @@ function cornAhead() {
 }
 // A popup question (quiz.js) got right the first time: corn, if I'm in a race.
 function raceFirstTry() {
+  if (splat && quiz.entry !== owedEntry) return; // (a mango, rimon or pigeon hit me: no corn for that question; Daniel 2026-12-13)
   if (client.mode === "race" && client.phase === "playing") cornAhead();
 }
 function cornCheck(me) {
