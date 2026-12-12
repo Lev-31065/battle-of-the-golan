@@ -1684,7 +1684,7 @@ function makeSled(color, look, scene, opts) {
     }
   }
   // My pet (rules.js PETS), running, sliding or flying along beside me (animateSled moves it).
-  if (picked && picked.pet) u.pet = makePet(picked.pet, sled);
+  u.pets = picked && picked.pets ? picked.pets.map((id, slot) => makePet(id, sled, slot)).filter(Boolean) : [];
   // A soft shadow under it.
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(ride === "horse" ? 4.6 : ride === "skis" || ride === "snowboard" ? 3.6 : 6.6, 10), w3.shadowPaint);
   shadow.rotation.x = -Math.PI / 2;
@@ -1974,7 +1974,7 @@ function animateSled(sled, time, speed, dt, air) {
       leg.mesh.position.y = leg.y + bob;
     }
   }
-  if (u.pet) animatePet(u.pet, time, speed, dt, air);
+  for (const pet of u.pets) animatePet(pet, time, speed, dt, air);
   u.birds.forEach((bird, k) => {
     const a = time * 1.7 + k * Math.PI, R = 2.5, flap = Math.sin(time * 16 + k * 2);
     bird.position.set(Math.cos(a) * R, 6.8 + Math.sin(time * 2.3 + k) * 0.35 + flap * 0.06, -2.6 + Math.sin(a) * R);
@@ -1999,7 +1999,14 @@ const PET_LOOK = {
   parrot:  { bird: { size: 0.42, body: "#22c55e", belly: "#facc15", head: "#ef4444", beak: "#1f2937", wing: "#3b82f6", tip: "#1e3a8a", eye: "#111827", feet: "#64748b" } },
   dragon:  { dragon: true },
 };
-function makePet(id, sled) {
+// slot = which of my animals this is (0, 1, 2): the first runs on the right of the sled, the
+// second on the left, the third behind it (a flying one: over it). (Daniel 2026-12-12: up to 3.)
+const PET_SLOTS = [
+  { run: [5.0, -4.6], fly: [4.4, 5.6, -3.2] },
+  { run: [-5.0, -4.6], fly: [-4.4, 5.6, -3.2] },
+  { run: [1.6, 6.2], fly: [0, 7.4, 2.4] },
+];
+function makePet(id, sled, slot) {
   const w3 = world3d, P = PET_LOOK[id];
   if (!P) return null;
   if (!w3.petShapes) w3.petShapes = {};
@@ -2019,7 +2026,8 @@ function makePet(id, sled) {
   }
   mesh.traverse((o) => { o.userData.shared = true; }); // (its shapes are shared: never thrown away with the sled)
   const fly = Boolean(P.bird || P.dragon);
-  const pet = { id, mesh, fly, slide: Boolean(P.penguin), x: fly ? 4.4 : 5.0, y: fly ? 5.6 : 0, z: fly ? -3.2 : -4.6, hop: 0 };
+  const S = PET_SLOTS[slot || 0] || PET_SLOTS[0];
+  const pet = { id, mesh, fly, slide: Boolean(P.penguin), x: fly ? S.fly[0] : S.run[0], y: fly ? S.fly[1] : 0, z: fly ? S.fly[2] : S.run[1], hop: (slot || 0) * 1.3 };
   mesh.position.set(pet.x, pet.y, pet.z);
   sled.add(mesh);
   return pet;
@@ -2142,7 +2150,7 @@ function race3dLookPicture(look, color, size) {
   // Seen from the front, a little to one side and from above, so you see the rider's face.
   const box = new THREE.Box3().setFromObject(model), mid = new THREE.Vector3(), dims = new THREE.Vector3();
   box.getCenter(mid); box.getSize(dims);
-  const far = Math.max(dims.x, dims.y, dims.z) * (model.userData.pet ? 2.05 : 1.75); // (a pet makes it wider: stand back a bit more)
+  const far = Math.max(dims.x, dims.y, dims.z) * (model.userData.pets.length ? 2.05 : 1.75); // (a pet makes it wider: stand back a bit more)
   P.camera.position.set(mid.x + far * 0.55, mid.y + far * 0.42, mid.z - far * 0.72);
   P.camera.lookAt(mid);
   P.renderer.render(P.scene, P.camera);
@@ -2151,6 +2159,33 @@ function race3dLookPicture(look, color, size) {
   out.getContext("2d").drawImage(P.canvas, 0, 0);
   P.scene.remove(model);
   model.traverse((o) => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); });
+  return out;
+}
+
+// A picture of just one ANIMAL (rules.js PETS), for the shop's Animals tab: no rider, no sled
+// (Daniel 2026-12-12). Drawn like race3dLookPicture, seen a little from the front and the side.
+function race3dPetPicture(id, size) {
+  if (typeof THREE === "undefined") return null;
+  race3dLookPicture("none", "#2563eb", 8); // (sets up the little picture-drawing stage, the first time)
+  const P = world3d.lookPreview, px = size * 2;
+  P.renderer.setSize(px, px, false);
+  const holder = new THREE.Group();
+  const pet = makePet(id, holder);
+  if (!pet) return null;
+  pet.x = 0; pet.z = 0; pet.y = 0;
+  pet.mesh.position.set(0, 0, 0);
+  animatePet(pet, 0.6, 0.4, 0.05, 0); // (mid-stride, or wings half open)
+  P.scene.add(holder);
+  const box = new THREE.Box3().setFromObject(holder), mid = new THREE.Vector3(), dims = new THREE.Vector3();
+  box.getCenter(mid); box.getSize(dims);
+  const far = Math.max(dims.x, dims.y, dims.z) * 2.2;
+  P.camera.position.set(mid.x + far * 0.62, mid.y + far * 0.32, mid.z - far * 0.72);
+  P.camera.lookAt(mid);
+  P.renderer.render(P.scene, P.camera);
+  const out = document.createElement("canvas");
+  out.width = out.height = px;
+  out.getContext("2d").drawImage(P.canvas, 0, 0);
+  P.scene.remove(holder);
   return out;
 }
 
@@ -2385,8 +2420,9 @@ function updateItems(view) {
         : thing.kind === "goat" ? new THREE.Mesh(w3.goatShape, w3.smoothPaint)
         : thing.kind === "rimon" ? new THREE.Mesh(w3.rimonShape, w3.smoothPaint)
         : thing.kind === "penguin" ? new THREE.Mesh(w3.penguinShape, w3.smoothPaint)
+        : thing.kind === "corn" ? new THREE.Mesh(cornShape(), w3.smoothPaint)
         : new THREE.Mesh(thing.kind === "banana" ? w3.bananaShape : w3.mangoShape, w3.paint);
-      mesh.scale.setScalar(thing.kind === "goat" ? 1.15 : 1.4); // (a bit bigger than life, so you can see it coming)
+      mesh.scale.setScalar(thing.kind === "goat" ? 1.15 : thing.kind === "corn" ? 1.9 : 1.4); // (a bit bigger than life, so you can see it coming)
       w3.scene.add(mesh);
       w3.things.set(thing.id, mesh);
     }
@@ -2418,6 +2454,10 @@ function updateItems(view) {
       const wobble = Math.sin(view.time * (thing.dragging ? 22 : 9) + thing.id);
       mesh.position.set(SPOT.x, SPOT.y + 0.05, SPOT.z);
       mesh.rotation.set(0, -SPOT.heading - (thing.dragging ? thing.dir * Math.PI / 2 : 0), wobble * (thing.dragging ? 0.12 : 0.2));
+    } else if (thing.kind === "corn") {
+      // A corn stalk standing in the snow, swaying a little. Drive over it: food for my farm (race-game.js).
+      mesh.position.set(SPOT.x, SPOT.y, SPOT.z);
+      mesh.rotation.set(Math.sin(view.time * 2.2 + (thing.phase || 0)) * 0.06, -SPOT.heading, Math.sin(view.time * 1.7 + (thing.phase || 0)) * 0.08); // (phase: a number, so stalks sway out of step. The id is a word like "corn3")
     } else if (thing.kind === "rimon") {
       // Flying: up in its arc, tumbling. Lying in wait: on the snow, rocking a little.
       const up = (thing.air || 0) * U3;
@@ -2435,6 +2475,29 @@ function updateItems(view) {
     w3.scene.remove(mesh); // (its shape is shared with the others, so that stays)
     w3.things.delete(id);
   }
+}
+
+// A CORN STALK (Daniel 2026-12-12): food for my farm. It pops up just ahead of my sled when I
+// get a question right the first time; I drive over it to collect it (race-game.js: corn).
+// A tall green stalk with long leaves, a big yellow cob in its green husk, and a tassel on top.
+function cornShape() {
+  const w3 = world3d;
+  if (w3.cornShape) return w3.cornShape;
+  const B = new MeshBuilder();
+  B.smooth = true;
+  const stalk = rgb3("#4d9a2f"), leaf = rgb3("#63b33d"), cob = rgb3("#facc15"), husk = rgb3("#86c35a"), tassel = rgb3("#d6a84a");
+  B.pipe([0, 0, 0], 0.22, [0, 4.6, 0], 0.1, stalk, true, 8);
+  for (const [y, a, len] of [[1.0, 0.4, 1.9], [1.7, 2.6, 2.1], [2.6, 4.4, 1.7], [3.4, 1.4, 1.4]]) {
+    const dx = Math.cos(a), dz = Math.sin(a);
+    B.pipe([0, y, 0], 0.16, [dx * len * 0.6, y + 0.7, dz * len * 0.6], 0.12, leaf, false, 6);
+    B.pipe([dx * len * 0.6, y + 0.7, dz * len * 0.6], 0.12, [dx * len, y + 0.2, dz * len], 0.02, leaf, false, 6);
+  }
+  B.ball(0.42, 2.5, 0, 0.42, 0.95, 0.42, cob, 8, 12);
+  B.pipe([0.1, 1.5, 0], 0.3, [0.5, 2.3, 0.12], 0.36, husk, false, 8);
+  B.pipe([0.1, 1.5, 0], 0.3, [0.38, 2.4, -0.2], 0.3, husk, false, 8);
+  for (let k = 0; k < 5; k++) B.pipe([0, 4.5, 0], 0.05, [Math.cos(k * 1.3) * 0.6, 5.3, Math.sin(k * 1.3) * 0.6], 0.02, tassel, false, 4);
+  w3.cornShape = B.smoothGeometry();
+  return w3.cornShape;
 }
 
 // A sled just came down: a puff of snow where it landed, or (water = true) a big splash in the lake.
@@ -2797,7 +2860,10 @@ function drawRace3d(view, w, h) {
     gate.group.visible = gate.index > index - 30 && gate.index < index + reach / SEG3 + 20;
     const mine = view.gate && view.gate.number === gate.number ? view.gate : null;
     const shown = mine ? mine.english + "|" + mine.choices.join("|") + "|" + (mine.wrong || []).join("") : "";
-    if (shown !== gate.shown) {
+    // (A gate my sled has just gone through keeps its words: the camera is behind the sled, so it
+    // still sees that gate for a moment. Before, it turned to "?" right in front of me. Bug report 2026-12-12.)
+    const passed = !mine && gate.shown && gate.index <= index + 1;
+    if (shown !== gate.shown && !passed) {
       gate.shown = shown;
       const u = gate.board.userData;
       paintGate(u.g, u.pxWide, u.pxTall, mine);

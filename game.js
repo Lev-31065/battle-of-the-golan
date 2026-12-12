@@ -1340,3 +1340,26 @@ function keepScreenAwake() {
 }
 setInterval(keepScreenAwake, 2000);
 document.addEventListener("visibilitychange", keepScreenAwake);
+
+// ---------- An ✕ in the corner of every popup (Daniel 2026-12-12) ----------
+// Each popup already has a button at the bottom that closes it ("Close", "Not now", "No, stay"…).
+// The ✕ in the top corner just presses that same button, so it does exactly the same thing.
+const CORNER_X = {
+  "looks": "looks-close",
+  "stats": "stats-close",
+  "home-tip": "home-tip-ok",
+  "login-nudge": "nudge-later",
+  "leave-confirm": "leave-no",
+  "delete-confirm": "delete-no",
+};
+for (const [popupId, buttonId] of Object.entries(CORNER_X)) {
+  const panel = document.querySelector(`#${popupId} .panel`), closer = document.getElementById(buttonId);
+  if (!panel || !closer) continue;
+  const x = document.createElement("button");
+  x.type = "button";
+  x.className = "close-button corner-x";
+  x.setAttribute("aria-label", "Close · סְגִירָה");
+  x.textContent = "✕";
+  x.addEventListener("click", () => closer.click());
+  panel.prepend(x);
+}

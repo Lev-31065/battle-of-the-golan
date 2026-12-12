@@ -1276,3 +1276,23 @@ body[data-game="race"] .drop-button { top: 142px; }
 .farm-food { cursor: default; padding: 10px 14px; font-size: 17px; }
 .farm-food:active { transform: none; }
 .farm-food.empty { background: rgba(254, 226, 226, 0.92); color: #991b1b; }
+/* The ✕ in every popup's top corner (game.js: CORNER_X). Sticky, so it stays in view when the popup scrolls. */
+.corner-x { position: sticky; float: right; top: 0; margin: -8px -8px 0 6px; z-index: 2; }
+/* An animal's two bars (looks.js: petStats): ⭐ points an hour (gold), 🌾 food an hour (green), the number on the bar. */
+.pet-stats { display: flex; flex-direction: column; gap: 3px; width: 100%; margin: 2px 0; direction: ltr; }
+.pet-stat { display: flex; align-items: center; gap: 3px; }
+.pet-stat-icon { font-size: 11px; width: 14px; text-align: center; font-weight: normal; }
+.pet-bar { position: relative; flex: 1; height: 13px; border-radius: 7px; background: #e5e7eb; overflow: hidden; }
+.pet-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; }
+.pet-make .pet-bar i { background: #fbbf24; }
+.pet-eat .pet-bar i { background: #86c35a; }
+.pet-bar-number { position: relative; display: block; padding-left: 5px; font-size: 10px; font-weight: 800; line-height: 13px; color: #1f2937; }
+.pet-stats.big { gap: 6px; min-width: 220px; }
+.pet-stats.big .pet-stat { flex-wrap: wrap; }
+.pet-stats.big .pet-stat-icon { font-size: 15px; width: 20px; }
+.pet-stats.big .pet-bar { height: 18px; border-radius: 9px; }
+.pet-stats.big .pet-bar i { border-radius: 9px; }
+.pet-stats.big .pet-bar-number { font-size: 13px; line-height: 18px; padding-left: 7px; }
+.pet-stat-words { display: flex; gap: 6px; align-items: baseline; flex-basis: 100%; margin: 1px 0 0 23px; }
+.pet-stat-words .he { font-size: 12px; font-weight: 700; direction: rtl; }
+.pet-stat-words .en { font-size: 11px; color: #4b5563; }

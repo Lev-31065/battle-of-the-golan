@@ -278,6 +278,7 @@ function farmAddFood(kg) {
 // The food chip at the top: "🌾 2.5 kg" (red when it's empty).
 function farmShowFood() {
   const chip = document.getElementById("farm-food");
+  if (!account.checked) { chip.textContent = "🌾 ⏳"; chip.classList.remove("empty"); return; } // (still loading: account.js)
   const food = farmState().food;
   chip.textContent = `🌾 ${food >= 10 ? Math.round(food) : (Math.floor(food * 10) / 10).toFixed(1)} kg`;
   chip.classList.toggle("empty", food <= 0);
@@ -331,7 +332,7 @@ function farmBubbles(now) {
   const f = farmState();
   for (const a of farm.animals) {
     const ready = Math.floor((f.waiting[a.id] || 0) + 1e-9);
-    const text = ready >= 1 ? `⭐ ${ready}` : f.food <= 0 ? "🌾❗" : "";
+    const text = !account.checked ? "" : ready >= 1 ? `⭐ ${ready}` : f.food <= 0 ? "🌾❗" : "";
     if (text === a.bubbleText && !now) continue;
     a.bubbleText = text;
     if (!a.bubble) {
@@ -351,7 +352,7 @@ function farmBubbles(now) {
 // Tapping the farm: the animal nearest to the tap (on the screen) gets collected, if it's close enough.
 const FARM_SPOT = { x: 0, y: 0, z: 0 };
 farmCanvas.addEventListener("pointerdown", (event) => {
-  if (!farm.ready || !farm.animals.length) return;
+  if (!farm.ready || !farm.animals.length || !account.checked) return;
   const box = farmCanvas.getBoundingClientRect();
   let best = null, bestFar = 60; // (pixels: a tap this close to an animal or its bubble counts)
   const v = new THREE.Vector3();

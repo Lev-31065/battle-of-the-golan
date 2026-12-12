@@ -60,10 +60,15 @@ function myMount() {
   const mount = findMount(progress.mount);
   return mount && canWear("mount", mount) ? mount.id : "none";
 }
-// The pet I picked, if I own it (and I'm logged in). Otherwise "none".
+// The animals I take along: up to 3 (Daniel 2026-12-12), the ones I own and can use now.
+// (Saved as progress.pets. Older saves had just one, progress.pet.)
+function myPets() {
+  const saved = Array.isArray(progress.pets) ? progress.pets : progress.pet && progress.pet !== "none" ? [progress.pet] : [];
+  return saved.map(findPet).filter((pet) => pet && pet.id !== "none" && canWear("pet", pet)).map((pet) => pet.id).slice(0, MAX_PETS);
+}
+// The first of them (or "none"): what the Animals tab shows first.
 function myPet() {
-  const pet = findPet(progress.pet);
-  return pet && canWear("pet", pet) ? pet.id : "none";
+  return myPets()[0] || "none";
 }
 // What I have on now, on one shop tab ("look", "mount" or "pet").
 function myCurrent(kind) {
@@ -79,7 +84,7 @@ function canWear(kind, item) {
 // feminine (in the race: a wool hat) (Daniel 2026-12-09).
 function myLook() {
   const picked = myPickedLook();
-  return lookWithPet(lookWithMount(picked === "none" ? normalLook() : picked, myMount()), myPet());
+  return lookWithPet(lookWithMount(picked === "none" ? normalLook() : picked, myMount()), myPets());
 }
 function normalLook() {
   return typeof myGender !== "undefined" && myGender === "f" ? "none" : "kippa";
@@ -106,7 +111,7 @@ function updateMasteryLine() {
   }
   // The farm (home screen): just "⭐ 37", the points I can spend.
   const chip = document.getElementById("farm-points");
-  if (chip) chip.textContent = `⭐ ${walletPoints()}`;
+  if (chip) chip.textContent = typeof account !== "undefined" && !account.checked ? "⭐ ⏳" : `⭐ ${walletPoints()}`; // (⏳ = still loading: account.js)
   if (typeof farmRefresh === "function") farmRefresh(); // (bought something, or logged in or out: the farm shows what I own now)
 }
 
@@ -125,7 +130,7 @@ function openLooks(tab) {
 
 // The things on one tab (the hidden kippah is not for sale: it is the normal masculine player).
 function shopItems(kind) {
-  return kind === "look" ? LOOKS.filter((look) => !look.hidden) : kind === "mount" ? MOUNTS : PETS;
+  return kind === "look" ? LOOKS.filter((look) => !look.hidden) : kind === "mount" ? MOUNTS : PETS.filter((pet) => pet.id !== "none");
 }
 function shopFind(kind, id) {
   return kind === "look" ? findLook(id) : kind === "mount" ? findMount(id) : findPet(id);
@@ -140,7 +145,12 @@ function shopDress(kind, item) {
   return lookWithMount(look, item.id);
 }
 function wearing(kind, item) {
-  return item.id === myCurrent(kind);
+  return kind === "pet" ? myPets().includes(item.id) : item.id === myCurrent(kind);
+}
+// The picture on a card or in the big picture: the rider as they look in the race, or (on the
+// Animals tab) just the animal (Daniel 2026-12-12).
+function shopPicture(kind, item, size, className) {
+  return kind === "pet" ? petPicture(item.id, size, className) : lookPicture(shopDress(kind, item), size, className);
 }
 
 function drawLooks() {
@@ -153,21 +163,26 @@ function drawLooks() {
   }
   for (const tab of document.querySelectorAll(".shop-tab")) tab.classList.toggle("chosen", tab.dataset.tab === kind);
 
-  // The big picture at the top: how it looks in the race, with the Capture the Flag player in the corner.
+  // The big picture at the top: how it looks in the race (an animal: just the animal).
   const pick = shopFind(kind, shop.pick) || shopItems(kind)[0];
   shopPreview.textContent = "";
-  shopPreview.append(lookPicture(shopDress(kind, pick), 150, "shop-race"), ctfPicture(shopDress(kind, pick), 56, "shop-ctf"));
+  shopPreview.append(shopPicture(kind, pick, 150, "shop-race"));
   setBilingual(shopName, `${pick.icon} ${pick.en}`, pick.he);
   shopInfo(kind, pick);
   shopAction.className = "big-button shop-action";
   shopAction.disabled = false;
-  if (wearing(kind, pick)) {
+  if (kind === "pet" && ownsIt(kind, pick)) {
+    // Animals: take up to 3 along. Tap again to leave one at home.
+    const taking = myPets().length;
+    if (wearing(kind, pick)) setBilingual(shopAction, `🏠 Leave it at home (${taking}/${MAX_PETS} with me)`, `לְהַשְׁאִיר בַּבַּיִת (${taking}/${MAX_PETS})`);
+    else setBilingual(shopAction, `🐾 Take it along (${taking}/${MAX_PETS} with me)`, `לָקַחַת אִתִּי (${taking}/${MAX_PETS})`);
+    if (wearing(kind, pick)) shopAction.classList.add("worn");
+  } else if (wearing(kind, pick)) {
     setBilingual(shopAction, "✓ Wearing it", "✓ עָלַי עַכְשָׁו");
     shopAction.classList.add("worn");
     shopAction.disabled = true;
   } else if (ownsIt(kind, pick)) {
-    if (kind === "pet") setBilingual(shopAction, pick.id === "none" ? "🚫 Go without a pet" : "🐾 Take it along", pick.id === "none" ? "בְּלִי חַיָּה" : "לָקַחַת אִתִּי");
-    else setBilingual(shopAction, kind === "look" ? "👕 Wear it" : "🏇 Ride it", kind === "look" ? "לִלְבֹּשׁ" : "לִרְכֹּב");
+    setBilingual(shopAction, kind === "look" ? "👕 Wear it" : "🏇 Ride it", kind === "look" ? "לִלְבֹּשׁ" : "לִרְכֹּב");
   } else if (wallet >= pick.cost) {
     setBilingual(shopAction, `🛍️ Buy · ⭐ ${pick.cost}`, `לִקְנוֹת · ⭐ ${pick.cost}`);
     shopAction.classList.add("buy");
@@ -190,15 +205,9 @@ function drawLooks() {
     const status = document.createElement("span");
     status.className = "look-status";
     status.textContent = wearing(kind, item) ? "✓" : owned ? "" : (wallet >= item.cost ? "" : "🔒 ") + `⭐ ${item.cost}`;
-    card.append(lookPicture(shopDress(kind, item), 72, "look-picture"), name);
+    card.append(shopPicture(kind, item, 72, "look-picture"), name);
     if (kind === "mount") card.appendChild(vehicleStats(item)); // (what it is good at)
-    if (kind === "pet" && item.make) {
-      // (On the farm: points an hour, and food an hour.)
-      const farmLine = document.createElement("span");
-      farmLine.className = "pet-card-line";
-      farmLine.textContent = `⭐${item.make}/h · 🌾${item.eat}kg/h`;
-      card.appendChild(farmLine);
-    }
+    if (kind === "pet" && item.make) card.appendChild(petStats(item, false)); // (on the farm: points an hour, and food an hour)
     card.appendChild(status);
     card.addEventListener("click", () => pickInShop(kind, item));
     looksGrid.appendChild(card);
@@ -208,14 +217,24 @@ function drawLooks() {
 // Tap a card: it goes in the big picture. If it is already mine, I put it on right away.
 function pickInShop(kind, item) {
   shop.pick = item.id;
-  if (canWear(kind, item) && !wearing(kind, item)) wearIt(kind, item);
+  // (An animal only goes in the big picture: the big button takes it along or leaves it at home.)
+  if (kind !== "pet" && canWear(kind, item) && !wearing(kind, item)) wearIt(kind, item);
   drawLooks();
 }
 
 function wearIt(kind, item) {
   if (kind === "look") progress.look = item.id;
   else if (kind === "mount") progress.mount = item.id;
-  else progress.pet = item.id;
+  else {
+    // An animal: take it along (up to 3), or leave it at home if it is already with me.
+    const pets = myPets();
+    if (pets.includes(item.id)) progress.pets = pets.filter((id) => id !== item.id);
+    else if (pets.length >= MAX_PETS) {
+      showToast(`🐾 You can take ${MAX_PETS} animals along. Leave one at home first.`, `🐾 אֶפְשָׁר לָקַחַת ${MAX_PETS} חַיּוֹת. קֹדֶם מַשְׁאִירִים אַחַת בַּבַּיִת.`);
+      return;
+    } else progress.pets = [...pets, item.id];
+    progress.pet = progress.pets[0] || "none"; // (for older copies of the game)
+  }
   saveProgress(); // (saved with my progress, so it follows my account)
   tellRoomMyLook();
   updateMasteryLine();
@@ -300,10 +319,10 @@ for (const tab of document.querySelectorAll(".shop-tab")) {
 
 // ---------- What a vehicle is good at ----------
 // Three little rows of 5 bars, each with its own symbol and color (MOUNTS in rules.js):
-//   🚀 start (green), ⚡ top speed (orange), 🌲 off-road: deep snow, trees and rocks (teal).
+//   🚀 start (green), 🛞 top speed (orange), 🌲 off-road: deep snow, trees and rocks (teal).
 const VEHICLE_STAT_ROWS = [
   { key: "start", icon: "🚀", en: "Start", he: "זִנּוּק",        tellEn: "how fast it gets going",              tellHe: "כַּמָּה מַהֵר הוּא מַתְחִיל לִנְסֹעַ" },
-  { key: "top",   icon: "⚡", en: "Top speed", he: "מְהִירוּת",   tellEn: "how fast it can go",                  tellHe: "כַּמָּה מַהֵר הוּא יָכוֹל לִנְסֹעַ" },
+  { key: "top",   icon: "🛞", en: "Top speed", he: "מְהִירוּת",   tellEn: "how fast it can go",                  tellHe: "כַּמָּה מַהֵר הוּא יָכוֹל לִנְסֹעַ" },
   { key: "snow",  icon: "🌲", en: "Off-road", he: "שֶׁטַח",       tellEn: "deep snow, trees and rocks slow it less", tellHe: "שֶׁלֶג עָמֹק, עֵצִים וְסְלָעִים מְאַטִּים אוֹתוֹ פָּחוֹת" },
 ];
 
@@ -324,16 +343,73 @@ function shopInfo(kind, item) {
     });
     box.appendChild(stats);
   } else if (kind === "pet" && item.make) {
-    for (const [en, he] of [
-      [`🌾 Eats ${item.eat} kg of food an hour`, `🌾 אוֹכֵל ${item.eat} ק״ג אֹכֶל בְּשָׁעָה`],
-      [`⭐ Makes ${item.make} points an hour, while it has food`, `⭐ עוֹשֶׂה ${item.make} נְקֻדּוֹת בְּשָׁעָה, כְּשֶׁיֵּשׁ לוֹ אֹכֶל`],
-    ]) {
-      const line = document.createElement("p");
-      line.className = "pet-line";
-      setBilingual(line, en, he);
-      box.appendChild(line);
-    }
+    box.appendChild(petStats(item, true));
+    const note = document.createElement("p");
+    note.className = "pet-line";
+    setBilingual(note, "It makes points only while there is food in the barn.", "הִיא עוֹשָׂה נְקֻדּוֹת רַק כְּשֶׁיֵּשׁ אֹכֶל בָּאַסָּם.");
+    box.appendChild(note);
   }
+}
+
+// An animal's two bars (Daniel 2026-12-12): ⭐ the points it makes an hour, and 🌾 the food it
+// eats an hour. Each bar is filled as far as this animal goes compared with the most any animal
+// has, and the number sits on the bar, so you can see it and read it. big = in the big picture,
+// with the words next to each bar ("points an hour", "kg of food an hour").
+function petStats(pet, big) {
+  const most = { make: Math.max(...PETS.map((p) => p.make || 0)), eat: Math.max(...PETS.map((p) => p.eat || 0)) };
+  const box = document.createElement("span");
+  box.className = "pet-stats" + (big ? " big" : "");
+  for (const row of [
+    { key: "make", icon: "⭐", number: `${pet.make}`, en: "points an hour", he: "נְקֻדּוֹת בְּשָׁעָה" },
+    { key: "eat",  icon: "🌾", number: `${pet.eat} kg`, en: "food an hour", he: "אֹכֶל בְּשָׁעָה" },
+  ]) {
+    const line = document.createElement("span");
+    line.className = "pet-stat pet-" + row.key;
+    const icon = document.createElement("b");
+    icon.className = "pet-stat-icon";
+    icon.textContent = row.icon;
+    const bar = document.createElement("span");
+    bar.className = "pet-bar";
+    const fill = document.createElement("i");
+    fill.style.width = Math.max(8, Math.round(pet[row.key] / most[row.key] * 100)) + "%";
+    const number = document.createElement("span");
+    number.className = "pet-bar-number";
+    number.textContent = big ? row.number : row.number.replace(" kg", "");
+    bar.append(fill, number);
+    line.append(icon, bar);
+    if (big) {
+      const words = document.createElement("span");
+      words.className = "pet-stat-words";
+      setBilingual(words, row.en, row.he);
+      line.appendChild(words);
+    }
+    box.appendChild(line);
+  }
+  return box;
+}
+
+// A picture of one animal on its own (race-3d.js: race3dPetPicture), drawn once and then copied.
+// (If 3D drawing doesn't work on this phone: its emoji, big.)
+function petPicture(id, size, className) {
+  const key = "pet:" + id + "@" + size;
+  let picture = pictureCache.get(key);
+  if (!picture) {
+    try { picture = race3dPetPicture(id, size); } catch (error) { picture = null; }
+    if (!picture) {
+      picture = document.createElement("canvas");
+      picture.width = picture.height = size * 2;
+      const g = picture.getContext("2d");
+      g.font = `${size * 1.2}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText((findPet(id) || {}).icon || "🐾", size, size * 1.05);
+    }
+    pictureCache.set(key, picture);
+  }
+  const copy = document.createElement("canvas");
+  copy.width = picture.width;
+  copy.height = picture.height;
+  copy.getContext("2d").drawImage(picture, 0, 0);
+  copy.className = className;
+  return copy;
 }
 
 function vehicleStats(mount) {

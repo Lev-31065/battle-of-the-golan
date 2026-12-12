@@ -751,29 +751,37 @@ function botPet(look) {
 
 // What a player wears is sent to everyone as one word: the look, then "+" and the mount if
 // they ride one, e.g. "wizard+horse" (or just "wizard", or "none").
-// A pet comes last, after a "~": "wizard+horse~dragon", "kippa~dog".
-// findLook gives back that look, with `ride` = the mount ("tractor", "horse", or nothing)
-// and `pet` = the pet ("dog", or nothing).
+// Their animals come last, after a "~", up to 3 of them with commas between (Daniel 2026-12-12):
+// "wizard+horse~dragon", "kippa~dog,fox,parrot".
+// findLook gives back that look, with `ride` = the mount ("tractor", "horse", or nothing),
+// `pets` = the animals (["dog", "fox"], or nothing) and `pet` = the first of them.
+const MAX_PETS = 3;
 const LOOK_CACHE = new Map();
 function findLook(id) {
   if (typeof id !== "string") return null;
   if (LOOK_CACHE.has(id)) return LOOK_CACHE.get(id);
-  const [dress, petId] = id.split("~");
+  const [dress, petPart] = id.split("~");
   const [lookId, mountId] = dress.split("+");
   const look = LOOKS.find((l) => l.id === lookId);
   const mount = mountId ? findMount(mountId) : null;
-  const pet = petId ? findPet(petId) : null;
   let found = !look || (mountId && (!mount || mount.id === "none")) ? null
     : mount ? Object.assign({}, look, { ride: mount.id }) : look;
-  if (found && petId !== undefined) found = pet && pet.id !== "none" ? Object.assign({}, found, { pet: pet.id }) : null;
+  if (found && petPart !== undefined) {
+    const ids = petPart.split(",");
+    const pets = ids.map(findPet).filter((pet) => pet && pet.id !== "none").map((pet) => pet.id);
+    const ok = pets.length === ids.length && pets.length <= MAX_PETS && new Set(pets).size === pets.length;
+    found = ok ? Object.assign({}, found, { pets, pet: pets[0] }) : null;
+  }
   LOOK_CACHE.set(id, found);
   return found;
 }
 function lookWithMount(lookId, mountId) {
   return mountId && mountId !== "none" ? lookId + "+" + mountId : lookId;
 }
-function lookWithPet(look, petId) {
-  return petId && petId !== "none" ? look + "~" + petId : look;
+// petIds = one animal ("dog") or a list of them (["dog", "fox"]).
+function lookWithPet(look, petIds) {
+  const ids = (Array.isArray(petIds) ? petIds : [petIds]).filter((id) => id && id !== "none").slice(0, MAX_PETS);
+  return ids.length ? look + "~" + ids.join(",") : look;
 }
 
 
@@ -801,7 +809,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-10k";
+const GAME_VERSION = "2026-12-12a";
 
 // ---------- Helpers ----------
 

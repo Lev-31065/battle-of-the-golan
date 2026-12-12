@@ -23,6 +23,7 @@ const account = {
   user: null,        // the logged-in user (null = not logged in)
   mode: "login",     // which form is showing: "login" or "signup"
   synced: false,     // true once we've loaded the account's saved progress (safe to upload)
+  checked: false,    // true once we know whether someone is logged in (and their progress has loaded): the farm shows ⏳ until then
 };
 let supa = null;     // our connection to Supabase (null if it couldn't load)
 
@@ -52,9 +53,11 @@ window.addEventListener("DOMContentLoaded", () => {
     // No internet, or the Supabase library didn't load. The game still works without logins.
     setBilingual(loginButton, "🔑 Not available now", "הַהִתְחַבְּרוּת לֹא זְמִינָה");
     loginButton.disabled = true;
+    accountChecked();
     return;
   }
   // Supabase tells us whenever someone logs in or out (including "already logged in" at startup).
+  setTimeout(accountChecked, 8000); // (no answer from Supabase for a long time: stop waiting, show what this phone has)
   supa.auth.onAuthStateChange((event, session) => {
     // setTimeout: Supabase asks us not to talk to it from inside this callback directly.
     setTimeout(() => handleUser(session ? session.user : null), 0);
@@ -81,6 +84,7 @@ async function handleUser(user) {
     loadMyDecks(); // this account's word decks (decks.js), or none after logging out
   }
   updateAccountUI();
+  accountChecked();
 }
 
 // ---------- Saving progress to the account ----------
@@ -325,4 +329,14 @@ function showAccountError(error) {
   } else {
     setAccountMessage("Something went wrong: " + error.message, "מַשֶּׁהוּ הִשְׁתַּבֵּשׁ.");
   }
+}
+
+// We know now who is playing (logged in or not), and their progress has loaded. The farm's food
+// and points chips stop showing ⏳ (before, they showed this phone's numbers for a moment, then
+// jumped to the account's: Daniel 2026-12-12).
+function accountChecked() {
+  if (account.checked) return;
+  account.checked = true;
+  if (typeof updateMasteryLine === "function") updateMasteryLine();
+  if (typeof farmShowFood === "function") farmShowFood();
 }

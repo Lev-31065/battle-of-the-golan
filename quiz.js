@@ -191,6 +191,8 @@ function choose(button) {
     const onCorrect = quiz.onCorrect; // (the reward: kept safe here before anything else runs)
     quizSafely("sound", () => playSound("correct"));
     quizSafely("saving", () => recordAnswer(quiz.entry, true));
+    // Right the FIRST time (nothing missed on this question)? In the race: a corn stalk for my farm (race-game.js).
+    if (quiz.missed.length === 0 && typeof raceFirstTry === "function") quizSafely("corn", raceFirstTry);
     // Read it back: Hebrew, then English + Hebrew, then every word you missed.
     const entry = quiz.entry;
     const steps = [{ card: entry, lines: [hebrewLine(entry), englishLine(entry), hebrewLine(entry)] }];

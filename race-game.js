@@ -1499,7 +1499,45 @@ function bypassGate(gate) {
   gateFeedback = null;
 }
 
+// ---------- Corn: food for my farm (Daniel 2026-12-12) ----------
+// Get a question right the FIRST time (a gate, or a popup question) and a corn stalk pops up just
+// ahead of my sled, on the path. Drive over it: CORN.food kg of food goes into my farm's barn
+// (farm.js: farmAddFood). Only on my phone: the others don't see my corn.
+const CORN = {
+  ahead: 4500,  // it pops up this far ahead of me (track units: about a second at full speed)
+  reach: 0.45,  // I collect it when my sled is this close sideways (road widths)…
+  near: 350,    // …and this close along the path
+  food: 0.5,    // kg of food in one stalk
+};
+const cornStalks = []; // { id, y, x }: the stalks waiting on the path ahead of me
+let cornCount = 0;
+function cornAhead() {
+  const me = myPlayer();
+  if (!me || gameTime < raceInfo.startAt || myFinishedPlace) return;
+  const y = me.y + CORN.ahead;
+  if (y > TRACK.finishZ - 1500) return; // (not out on the beach)
+  const room = Math.max(0.2, findSegment(y).width - 0.4);
+  const x = Math.max(-room, Math.min(room, me.x + (Math.random() - 0.5) * 0.6)); // (about where I am now, on the path)
+  cornStalks.push({ id: ++cornCount, y, x });
+}
+// A popup question (quiz.js) got right the first time: corn, if I'm in a race.
+function raceFirstTry() {
+  if (client.mode === "race" && client.phase === "playing") cornAhead();
+}
+function cornCheck(me) {
+  for (let k = cornStalks.length - 1; k >= 0; k--) {
+    const s = cornStalks[k];
+    if (Math.abs(me.y - s.y) < CORN.near && Math.abs(me.x - s.x) < CORN.reach) {
+      cornStalks.splice(k, 1);
+      if (typeof farmAddFood === "function") farmAddFood(CORN.food);
+      playSound("munch");
+      showToast("🌽 +½ kg of food for your farm", "🌽 +½ ק״ג אֹכֶל לַחַוָּה");
+    } else if (me.y > s.y + 2500) cornStalks.splice(k, 1); // (missed it: gone)
+  }
+}
+
 function checkGates(me) {
+  cornCheck(me);
   // A gate is coming: put a question on it.
   if (!gateQuestion) {
     let next = nextGate();
@@ -1552,6 +1590,7 @@ function checkGates(me) {
     // Through! A boost, and a gift (the referee picks which one; if my hands are full I keep what I have).
     lastGateZ = gateQuestion.z;
     const missedIt = gateQuestion.tries > 0;
+    if (!missedIt) cornAhead(); // (right the first time: a corn stalk just ahead)
     gateQuestion = null;
     gateFeedback = { kind: "right", entry, until: gameTime + RACE.feedbackTime };
     boostUntil = gameTime + RACE.boostTime;
@@ -1636,6 +1675,8 @@ function raceRender() {
       y: thing.y + (thing.speed || 0) * Math.max(0, Math.min(0.2, gameTime - raceInfo.thingsAt)),
     };
   });
+  // My corn stalks on the path ahead (only I see them).
+  for (const s of cornStalks) things.push({ id: "corn" + s.id, kind: "corn", x: s.x, y: s.y, air: 0, phase: s.id * 1.7 });
   // The mountain goats near me: walking about, or (just bumped) flying off through the air.
   for (const goat of racing ? TRACK.goats : []) {
     if (Math.abs(goat.z - myY) > 30000) continue;
@@ -1861,6 +1902,7 @@ function raceResetTimers() {
 // Forget the gate question, "Correct!" and any boost or bounce (a new race, or the clock jumped).
 function forgetGates() {
   gateQuestion = null;
+  cornStalks.length = 0;
   gateFeedback = null;
   lastGateZ = -Infinity;
   boostUntil = -Infinity;
