@@ -24,6 +24,7 @@ const account = {
   mode: "login",     // which form is showing: "login" or "signup"
   synced: false,     // true once we've loaded the account's saved progress (safe to upload)
   checked: false,    // true once we know whether someone is logged in (and their progress has loaded): the farm shows ⏳ until then
+  loading: false,    // true while the account's saved progress is being fetched
 };
 let supa = null;     // our connection to Supabase (null if it couldn't load)
 
@@ -57,7 +58,7 @@ window.addEventListener("DOMContentLoaded", () => {
     return;
   }
   // Supabase tells us whenever someone logs in or out (including "already logged in" at startup).
-  setTimeout(accountChecked, 8000); // (no answer from Supabase for a long time: stop waiting, show what this phone has)
+  setTimeout(() => accountChecked(true), 15000); // (no answer from Supabase for a long time: stop waiting, show what this phone has)
   supa.auth.onAuthStateChange((event, session) => {
     // setTimeout: Supabase asks us not to talk to it from inside this callback directly.
     setTimeout(() => handleUser(session ? session.user : null), 0);
@@ -71,11 +72,13 @@ async function handleUser(user) {
   if (!sameUser) {
     if (user) {
       // Fetch this account's saved progress, then combine it with this phone's.
+      account.loading = true; // (Supabase often says "logged in" twice at startup: the second time must not say "ready" before this has loaded)
       const { data, error } = await supa.from("progress").select("data").eq("user_id", user.id).maybeSingle();
       // If fetching failed (bad internet), DON'T upload: that could overwrite the account's
       // saved progress with only this phone's. We'll try again next time the game opens.
       account.synced = !error;
       switchProgressOwner(user.id, data ? data.data : null);
+      account.loading = false;
       if (account.synced) uploadProgress();
     } else {
       account.synced = false;
@@ -334,8 +337,9 @@ function showAccountError(error) {
 // We know now who is playing (logged in or not), and their progress has loaded. The farm's food
 // and points chips stop showing ⏳ (before, they showed this phone's numbers for a moment, then
 // jumped to the account's: Daniel 2026-12-12).
-function accountChecked() {
+function accountChecked(force) {
   if (account.checked) return;
+  if (account.loading && !force) return; // (still loading the account's progress: wait for it)
   account.checked = true;
   if (typeof updateMasteryLine === "function") updateMasteryLine();
   if (typeof farmShowFood === "function") farmShowFood();
