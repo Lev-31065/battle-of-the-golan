@@ -1,25 +1,28 @@
 # Next session
 
 ## Where we stopped (2026-12-13)
-- Live version: **v 2026-12-13s** (13s: compact shop, Start → Acceleration; 13r: only a first try counts, stricter Auto placement + Spanish placement restarts once, Easy mode switch; 13q: hit question no longer comes back next race, "known well" needs a score of 4, slower Auto once placed, 8 more Spanish word levels, first-race self-steering question, penguin drags you clear of every path, 20% speed while hit; 13p: thrown rimon flies straight, faster, 1 s fuse; corner buttons work during questions; slower while hit; 13o: skis turn more than the rider, each sled flies the flag of its player's course; 13n: Spanish number + word-only levels first, Hebrew numbers level; 13m: the Spanish course: 30 levels, 1,895 A + 410 B, its own Auto level, Spanish voice; 13l: hayloft window removed, bigger and brighter ⭐ sign, bigger feed bin and board; 13k: private room screen has a "🔒 Private room" title, Join a friend's room first, a quieter Create a room under it; 13j: ⭐ points and 🌾 kg PAINTED on old wooden boards: over the barn door and on a bigger feed bin (`FARM_SIGNS`, `farmSigns`); 13i: picture shortcuts, picture-only shortcuts 🌐 🔒 🗂️ beside ☰ (🗂️ = logged in + Hebrew course); 13h: language picker open to everyone (`COURSES_OPEN = true`), "Pick language to learn", 🇪🇸 flag, Looks tile removed from the ☰ menu (Looks are in the shop); 13g: language courses step 1, testers only with `?courses`; 13f: nicer farm graphics; 13e: no cracks between ground chunks, mountain built further out, small rocks ask a question, farm animals free; 13d: penguin button back after 15 s, auto-return at 300; 13c: fewer edge trees, corn 200 g + one toast, no boulder corn, vehicle weight + jumps, feather icon, /h labels) (https://lev-31065.github.io/battle-of-the-golan/). Everything built since 2026-12-10h is summed up at the top of STATE.md ("Latest").
-- Daniel on 13c/d: "it's better for now" (fewer trees, boundaries). Corn: "great". Boulders: no corn (done).
+- Live version: **v 2026-12-13s** (https://lev-31065.github.io/battle-of-the-golan/). Everything since 2026-12-10h is in STATE.md "Latest" (13c → 13s).
+- This session (13m → 13s): the Spanish course (47 levels: 2 number levels, 15 word-only levels, then 30 grammar levels; 2,523 A + 410 B), Hebrew numbers level, skis that turn more than the rider, course flags on sleds, straight-flying rimon with a 1 s fuse, corner buttons during questions, 20% speed while hit, hit question no longer carried into the next race, "known well" = score of 4, only a first try counts, stricter Auto (placement + settled), Spanish Auto restarted once, first-race self-steering question, Easy mode switch, penguin drags you clear of every path, compact shop (two columns sideways), Start → Acceleration.
+- Daniel: "looks good" (13r), "good" (13s). Spanish felt too hard; 13q/13r should fix the placement. Not yet confirmed by him.
 - The game will mostly be Mt Hermon Racing. CTF just has to keep working.
 
-. Daniel tests 13q: a Spanish game on Auto (does it start easy, does it move back down?), the self-steering question (clear the site data or use a new guest to see it), penguin catches near zigzags.
-1. Daniel tests 13e on his phone: cracks/seams, the wider mountain, rock questions, the free farm animals. If a crack is still there, ask for a screenshot of where.
-2. **NEW BIG PROJECT: two more courses** (Daniel 2026-12-13; he has testers for both; "we have time"):
+## Next steps
+1. **Daniel tests 13q–13s:** Spanish on Auto (starts easy? moves back down?), the self-steering question (new guest or cleared site data), the Easy mode switch, penguin catches near zigzags, the compact shop sideways. If Spanish is still hard: ask WHICH level / kind of question (long sentences? tricky wrong answers?) and fix the content.
+2. Open small items: the shop held upright is a bit wider than the screen in Spanish (left alone: the game is played sideways). Bots are still dragged the old way by penguins.
+3. **NEW BIG PROJECT: two more courses** (Daniel 2026-12-13; he has testers for both; "we have time"):
    - **Spanish, learned from English** and **German, learned from Hebrew**. Claude writes ALL the levels (Daniel knows neither language).
    - Each needs the full range before testers see it: very easy → advanced, about like the Hebrew course (30 levels: ~2,100 A entries + ~330 hand-written B lines, B reviews, checkpoints, Auto).
    - Own curriculum per language (not a copy of the Hebrew order). Spanish: articles + gender, ser/estar, present, gustar, preterite vs imperfect, future, reflexives, commands, subjunctive… German: articles + cases, word order (verb second, verb at the end), separable verbs, Perfekt, modal verbs, dative/accusative prepositions, adjective endings, Präteritum, Konjunktiv II…
    - Daniel's answers (2026-12-13): **Latin American** Spanish. Guests and new log-ins pick the language on the farm; later the ☰ menu changes it. German course = German + Hebrew only (no English): Hebrew replaces the English line, German replaces the Hebrew line. Spanish course: Spanish replaces the Hebrew line. Not word-for-word translations.
    - ✅ **Step 1 done (13g):** course setting, picker, the whole interface in Spanish and German (course.js, ui-text.js; see STATE.md). Test link: https://lev-31065.github.io/battle-of-the-golan/?courses
    - ✅ **Step 2 + Spanish content done (13m):** levels-es.js (5 writers, then checked: 0 format problems, repeats removed). See STATE.md "Latest".
-   - **Next:** Daniel + Spanish testers try it (☰ → 🌐 → Español). A Spanish teacher should skim it, especially the lines the writers flagged: level 7 ser/estar edge cases (está aburrida, ¿Dónde es el baño?), "Estamos esperando por el autobús" as wrong, le/la as wrong objects (accepted in Spain), level 26 "I had to study (and I did)", made-up wrong forms (hacido, venirán), accent-only pairs (tú/tu, sé/se, hable/hablé, llegue/llegué).
+   - ✅ 13n–13r: number + word-only levels first, 8 more word levels, stricter Auto.
+   - **Next:** Daniel + Spanish testers try it (☰ → 🌐 → Español). A Spanish teacher should skim it, especially the lines the writers flagged: level 7 ser/estar edge cases (está aburrida, ¿Dónde es el baño?), "Estamos esperando por el autobús" as wrong, le/la as wrong objects (accepted in Spain), level 26 "I had to study (and I did)", made-up wrong forms (hacido, venirán), accent-only pairs (tú/tu, sé/se, hable/hablé, llegue/llegué); word levels: regional words (cobija, ducha, clóset, elevador, pasto, llanta, camión = truck).
    - **Then German** (from Hebrew): same way (a `levels-de.js` like levels-es.js, `ANSWER_LANG` "de", an `autoDe` slot, the quiz prompt is Hebrew for a German learner, RTL prompt / LTR answers).
-3. **Farm step 4:** log-in nudges for guests on the farm.
-4. **Daily goals** (e.g. "learn 10 words today" for bonus points or food).
-5. A Hebrew teacher should check levels 24–30 (end of words.js and levels-b.js): nikud and the tricky wrong answers.
-6. Older open items: easy-mode shortcuts for little kids. Maybe more Auto content later.
+4. **Farm step 4:** log-in nudges for guests on the farm.
+5. **Daily goals** (e.g. "learn 10 words today" for bonus points or food).
+6. A Hebrew teacher should check levels 24–30 (end of words.js and levels-b.js): nikud and the tricky wrong answers.
+7. Older open items: easy-mode shortcuts for little kids. Maybe more Auto content later.
 
 ## Notes
 - Mount powers are ON HOLD (the vehicle stats replaced that idea).
