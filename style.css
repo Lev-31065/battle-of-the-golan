@@ -1344,6 +1344,7 @@ body.course-de .gender-picker { display: none !important; }
   pointer-events: none; white-space: nowrap;
 }
 /* (until the 3D farm has placed them, or if it can't draw: under the top buttons) */
+.farm-pin.placed { display: none; }
 .farm-pin:not(.placed) { top: 64px; transform: translateX(-50%); }
 #farm-points:not(.placed) { left: 38%; }
 #farm-food:not(.placed) { left: 62%; }

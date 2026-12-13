@@ -47,23 +47,102 @@ document.getElementById("quick-course").addEventListener("click", () => openCour
 document.getElementById("quick-private").addEventListener("click", () => document.getElementById("private-button").click());
 document.getElementById("quick-decks").addEventListener("click", () => document.getElementById("teacher-button").click());
 
-// My points sit on the barn and the food on the feed bin: each frame, move the two chips to where
-// those spots are on the screen.
-const FARM_PINS = [
-  { id: "farm-points", x: FARM.barn.x, y: 15.5, z: FARM.barn.z + 10.5 }, // (the barn's front gable)
-  { id: "farm-food", x: -6, y: 3.4, z: -10 },                            // (just above the feed bin)
+// My points and my food are PAINTED on the farm (Daniel 2026-12-13: "embedded, old style, like it is
+// built in"): an old wooden sign over the barn door with ⭐ and the points, and the front board of the
+// feed bin with the kg. looks.js and farmShowFood still write the numbers into the two chips
+// (#farm-points, #farm-food); farmSigns copies them onto the boards when they change, and hides the
+// chips. (If the 3D farm can't draw, the chips show at the top instead.)
+const FARM_SIGNS = [
+  { id: "farm-points", kind: "star", x: FARM.barn.x, y: 12.0, z: FARM.barn.z + 10.42, w: 10.6, h: 3.4 }, // (between the door and the hayloft)
+  { id: "farm-food", kind: "grain", x: -6, y: 1.95, z: -7.66, w: 11.2, h: 3.0 },                        // (the bin's front board)
 ];
-function farmPins() {
-  const box = farmCanvas.getBoundingClientRect();
-  const v = new THREE.Vector3();
-  for (const pin of FARM_PINS) {
-    const chip = document.getElementById(pin.id);
-    v.set(pin.x, pin.y, pin.z).project(farm.camera);
-    // (Kept on the screen, below the buttons at the top and above the ones at the bottom.)
-    const sx = Math.min(box.width - 50, Math.max(50, (v.x + 1) / 2 * box.width));
-    const sy = Math.min(box.height - 120, Math.max(110, (1 - v.y) / 2 * box.height));
-    chip.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy)}px) translate(-50%, -100%)`;
-    chip.classList.add("placed");
+
+function farmMakeSigns() {
+  const group = new THREE.Group();
+  for (const sign of FARM_SIGNS) {
+    sign.canvas = document.createElement("canvas");
+    sign.canvas.width = 1024;
+    sign.canvas.height = Math.round(1024 * sign.h / sign.w);
+    sign.texture = new THREE.CanvasTexture(sign.canvas);
+    sign.texture.anisotropy = 4;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sign.w, sign.h), new THREE.MeshLambertMaterial({ map: sign.texture }));
+    mesh.position.set(sign.x, sign.y, sign.z);
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    sign.text = null;
+  }
+  return group;
+}
+
+// Paint one board: old weathered planks, nails in the corners, and the words in cream paint.
+function farmPaintSign(sign, words, empty) {
+  const c = sign.canvas, g = c.getContext("2d"), W = c.width, H = c.height;
+  const star = sign.kind === "star";
+  g.fillStyle = star ? "#5a3a1e" : "#7a4e27";
+  g.fillRect(0, 0, W, H);
+  // (planks, with darker grain lines)
+  const planks = star ? 2 : 3;
+  for (let p = 0; p < planks; p++) {
+    const y0 = p * H / planks;
+    g.fillStyle = `rgba(0,0,0,${0.06 + (p % 2) * 0.08})`;
+    g.fillRect(0, y0, W, H / planks);
+    g.strokeStyle = "rgba(30,15,5,0.55)"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(0, y0); g.lineTo(W, y0); g.stroke();
+    g.strokeStyle = "rgba(30,15,5,0.18)"; g.lineWidth = 2;
+    for (let k = 0; k < 4; k++) {
+      const y = y0 + (k + 0.5) * H / planks / 4;
+      g.beginPath(); g.moveTo(0, y);
+      for (let x = 0; x <= W; x += 32) g.lineTo(x, y + Math.sin(x * 0.02 + k * 2 + p) * 3);
+      g.stroke();
+    }
+  }
+  g.strokeStyle = "rgba(20,10,0,0.7)"; g.lineWidth = 18; g.strokeRect(9, 9, W - 18, H - 18); // (a dark frame)
+  g.fillStyle = "#2b2b2b";
+  for (const [x, y] of [[32, 32], [W - 32, 32], [32, H - 32], [W - 32, H - 32]]) { g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fill(); }
+  // The picture: a painted gold star, or a sheaf of wheat.
+  const cy = H / 2, size = H * 0.34, ix = W * 0.17;
+  g.fillStyle = "#e8b931"; g.strokeStyle = "#3a2410"; g.lineWidth = 8;
+  if (star) {
+    g.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const r = k % 2 ? size * 0.45 : size, a = -Math.PI / 2 + k * Math.PI / 5;
+      g.lineTo(ix + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    g.closePath(); g.stroke(); g.fill();
+  } else {
+    g.strokeStyle = "#e8b931"; g.lineWidth = 8;
+    for (const lean of [-0.35, 0, 0.35]) {
+      const tx = ix + lean * size * 1.2, ty = cy - size;
+      g.beginPath(); g.moveTo(ix, cy + size); g.lineTo(tx, ty); g.stroke();
+      for (let k = 0; k < 4; k++) { // (the grains: little ovals up the stalk)
+        const t = 0.15 + k * 0.17, x = tx + (ix - tx) * t, y = ty + (cy + size - ty) * t;
+        for (const s of [-1, 1]) { g.beginPath(); g.ellipse(x + s * 12, y, 10, 18, s * 0.5, 0, Math.PI * 2); g.fillStyle = "#e8b931"; g.fill(); }
+      }
+    }
+  }
+  // The words, in cream paint (a little worn), red when the bin is empty.
+  g.font = `bold ${Math.round(H * 0.68)}px "Times New Roman", Times, serif`; // (not Georgia: its 0 looks like an o)
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.lineWidth = H * 0.06; g.strokeStyle = "rgba(25,12,0,0.85)"; g.lineJoin = "round";
+  g.strokeText(words, W * 0.6, cy + H * 0.03);
+  g.fillStyle = "rgba(0,0,0,0.45)";
+  g.fillText(words, W * 0.6 + H * 0.02, cy + H * 0.05);
+  g.fillStyle = empty ? "#f87171" : "#f3e6c4";
+  g.fillText(words, W * 0.6, cy + H * 0.03);
+  sign.texture.needsUpdate = true;
+}
+
+// Copy the numbers from the chips onto the boards (only when they change).
+function farmSigns() {
+  for (const sign of FARM_SIGNS) {
+    if (!sign.canvas) continue;
+    const chip = document.getElementById(sign.id);
+    const words = chip.textContent.replace(/^[^\d⏳]*/, "").trim(); // ("⭐ 12" → "12", "🌾 2.9 kg" → "2.9 kg")
+    const empty = chip.classList.contains("empty");
+    if (words === sign.text && empty === sign.empty) continue;
+    sign.text = words; sign.empty = empty;
+    farmPaintSign(sign, words, empty);
+    chip.classList.add("placed"); // (painted on the farm now: the chip hides)
   }
 }
 
@@ -122,6 +201,7 @@ function farmInit() {
   scene.add(shady(farmGround()));
   scene.add(farmMountains());
   scene.add(shady(farmBuildings(), true));
+  scene.add(farmMakeSigns()); // (the painted ⭐ and 🌾 boards)
   scene.add(shady(farmPlants(), true));
   scene.add(shady(farmGrassBits()));
   farm.ready = true;
@@ -317,13 +397,18 @@ function farmBuildings() {
   bale(bx + W / 2 + 5, bz + 4);
   bale(bx + W / 2 + 5, bz - 2);
   bale(bx + W / 2 + 5, bz + 1, 4.4);
-  // A wooden feed bin, heaped with grain (the 🌾 kg shows on it: farmPins). (It was a water trough.)
-  B.box(-6, 1.1, -10, 8, 2.2, 2.6, woodDark);
-  B.box(-6, 2.05, -10, 7.2, 0.3, 1.9, rgb3("#c8922f"));
-  B.blob(-6, 2.25, -10, 3.3, 0.75, 0.85, rgb3("#e0b04a"), 7, 0.25, rgb3("#f0c862"));
-  for (let k = 0; k < 7; k++) B.blob(-8.6 + k * 0.85, 2.4 + (k % 2) * 0.2, -10 + ((k * 37) % 5 - 2) * 0.18, 0.5, 0.35, 0.5, rgb3(k % 2 ? "#d39b38" : "#ecc15a"), 11 + k, 0.3);
-  // (a little grain spilled on the grass)
-  for (let k = 0; k < 5; k++) B.blob(-10.5 + k * 2.2, 0.08, -8.4 + (k % 2) * 0.5, 0.45, 0.1, 0.35, rgb3("#ddb04e"), 21 + k, 0.2);
+  // A big wooden feed bin on corner posts, heaped with grain. Its front board has the 🌾 kg painted
+  // on it (farmSigns). (It was a small water trough, Daniel 2026-12-13.)
+  const plank = rgb3("#8a5a2e"), grain = rgb3("#e0b04a");
+  B.box(-6, 1.9, -10, 13, 3.4, 4.4, woodDark);                                   // the box
+  for (const [x, z] of [[-12.6, -7.7], [0.6, -7.7], [-12.6, -12.3], [0.6, -12.3]]) B.box(x, 2.0, z, 0.8, 4.0, 0.8, plank); // corner posts
+  for (const z of [-7.75, -12.25]) B.box(-6, 3.7, z, 13.4, 0.35, 0.45, plank);  // top rails, front and back
+  for (const x of [-12.55, 0.55]) B.box(x, 3.7, -10, 0.45, 0.35, 4.8, plank);   // and the sides
+  B.box(-6, 3.5, -10, 12.2, 0.3, 3.8, rgb3("#c8922f"));                          // the grain inside
+  B.blob(-6, 3.8, -10, 5.6, 1.1, 1.6, grain, 7, 0.25, rgb3("#f0c862"));          // heaped up
+  for (let k = 0; k < 9; k++) B.blob(-10.6 + k * 1.15, 3.9 + (k % 2) * 0.25, -10 + ((k * 37) % 5 - 2) * 0.35, 0.7, 0.45, 0.7, rgb3(k % 2 ? "#d39b38" : "#ecc15a"), 11 + k, 0.3);
+  // (a little grain spilled on the grass in front)
+  for (let k = 0; k < 6; k++) B.blob(-11.5 + k * 2.2, 0.08, -6.6 + (k % 2) * 0.6, 0.5, 0.1, 0.4, rgb3("#ddb04e"), 21 + k, 0.2);
   // Stepping stones from the front of the farm up to the barn door, winding a little.
   for (let k = 0; k < 9; k++) {
     const z = f + 3 + k * 3.6, x = bx + Math.sin(k * 0.7) * 2.2;
@@ -379,7 +464,7 @@ function farmGrassBits() {
     if (x > FARM.barn.x - 18 && x < FARM.barn.x + 26 && z > FARM.barn.z - 14 && z < FARM.barn.z + 13) return false; // the barn and its bales
     if (x > FARM.park.x - 6 && x < FARM.park.x + 40 && z > FARM.park.z - 7 && z < FARM.park.z + 40) return false;   // the parked vehicles
     if (Math.abs(x - FARM.barn.x) < 4 && z > FARM.barn.z + 10 && z < FARM.barn.z + 45) return false;               // the stepping stones
-    return Math.abs(x + 6) > 6 || Math.abs(z + 10) > 3;                                                           // the trough
+    return Math.abs(x + 6) > 8 || Math.abs(z + 10) > 3.6;                                                         // the trough
   };
   let placed = 0;
   for (let k = 0; placed < FARM_LOOK.tufts && k < FARM_LOOK.tufts * 3; k++) {
@@ -459,7 +544,7 @@ function farmPenSpot(seed) {
   for (let tries = 0; ; tries++) {
     const x = P.x0 + edge + Math.random() * (P.x1 - P.x0 - edge * 2);
     const z = P.z0 + edge + Math.random() * (P.z1 - P.z0 - edge * 2);
-    if (Math.abs(x + 6) > 7 || Math.abs(z + 10) > 4 || tries > 10) return { x, z }; // (the trough stands at -6, -10)
+    if (Math.abs(x + 6) > 9.5 || Math.abs(z + 10) > 5 || tries > 10) return { x, z }; // (the feed bin stands at -6, -10)
   }
 }
 
@@ -681,7 +766,7 @@ function farmFrame(now) {
   }
   farmCamera(time);
   farm.renderer.render(farm.scene, farm.camera);
-  farmPins();
+  farmSigns();
   requestAnimationFrame(farmFrame);
 }
 
