@@ -879,9 +879,11 @@ const LEVELS_HE = [
   },
 ];
 
-// The levels of THIS course (course.js): the Spanish course has its own (levels-es.js).
+// The levels of THIS course (course.js): Spanish (levels-es.js) and German (levels-de.js) have their own.
 const SPANISH_LEVELS = COURSE.id === "es" && typeof LEVELS_ES !== "undefined" && LEVELS_ES.length > 0;
-const LEVELS = SPANISH_LEVELS ? LEVELS_ES : LEVELS_HE;
+const GERMAN_LEVELS = COURSE.id === "de" && typeof LEVELS_DE !== "undefined" && LEVELS_DE.length > 0;
+const OWN_LEVELS = SPANISH_LEVELS || GERMAN_LEVELS; // (true = not the Hebrew levels)
+const LEVELS = SPANISH_LEVELS ? LEVELS_ES : GERMAN_LEVELS ? LEVELS_DE : LEVELS_HE;
 
 // ---------- Level names: A and B ----------
 // Every level has an A part (its new words) and, from level 2 on, a B part.
@@ -924,17 +926,17 @@ LEVELS.forEach((level, index) => {
   // (noB: true = a level with no B part at all, like the word-only levels and numbers: also just "5".)
   const plain = level.basics || index === FIRST_MAIN || level.noB;
   level.number = plain ? String(index + 1) : (index + 1) + "A";     // shown in English, like "3A"
-  level.numberHe = plain ? String(index + 1) : (index + 1) + (SPANISH_LEVELS ? "A" : "א"); // shown in Hebrew, like "3א"
+  level.numberHe = plain ? String(index + 1) : (index + 1) + (OWN_LEVELS ? "A" : "א"); // shown in Hebrew, like "3א"
   // (A level with its own question line, like "Find the same letter", gives it to each word.)
   if (level.ask) for (const word of level.words) word.ask = level.ask;
   rememberHome(level.words, level);
 });
 
 // The review checkpoints: each one comes right after the B part of this level.
-const CHECKPOINTS = SPANISH_LEVELS ? CHECKPOINTS_ES
+const CHECKPOINTS = SPANISH_LEVELS ? CHECKPOINTS_ES : GERMAN_LEVELS ? CHECKPOINTS_DE
   : ["level-5", "level-10", "level-12", "level-participles", "level-real-plans", "level-real-health"];
 // The B lists of this course (levels-b.js for Hebrew, levels-es.js for Spanish).
-const COURSE_B = SPANISH_LEVELS ? LEVEL_B_ES : (typeof LEVEL_B !== "undefined" ? LEVEL_B : {});
+const COURSE_B = SPANISH_LEVELS ? LEVEL_B_ES : GERMAN_LEVELS ? LEVEL_B_DE : (typeof LEVEL_B !== "undefined" ? LEVEL_B : {});
 
 // DECKS = every level in order: 1, 2A, 2B, 3A, 3B ... with the checkpoints in between.
 const DECKS = [];
@@ -951,9 +953,9 @@ LEVELS.forEach((level, index) => {
       // never change when a level is added in the middle. (Saved Auto levels use these ids.)
       id: level.id.replace("level-", "review-"),
       number: upTo + "B",
-      numberHe: upTo + (SPANISH_LEVELS ? "B" : "ב"),
-      english: `${level.english} + earlier topics`,
-      hebrew: SPANISH_LEVELS ? `${level.hebrew} + temas anteriores` : `${level.hebrew} + נוֹשְׂאִים קוֹדְמִים`,
+      numberHe: upTo + (OWN_LEVELS ? "B" : "ב"),
+      english: GERMAN_LEVELS ? `${level.english} + נושאים קודמים` : `${level.english} + earlier topics`,
+      hebrew: GERMAN_LEVELS ? `${level.hebrew} + frühere Themen` : SPANISH_LEVELS ? `${level.hebrew} + temas anteriores` : `${level.hebrew} + נוֹשְׂאִים קוֹדְמִים`,
       review: true,
       newLevel: level,                              // its A part (a few random A words get mixed in)
       earlier: wordsSoFar.flat(),                   // everything before it (a few get mixed in)
@@ -971,8 +973,8 @@ LEVELS.forEach((level, index) => {
       id: "checkpoint-" + level.id.replace("level-", ""),
       number: "✅" + checkpointNumber,
       numberHe: "✅" + checkpointNumber,
-      english: `Review checkpoint: levels ${FIRST_MAIN + 1}–${upTo}`,
-      hebrew: SPANISH_LEVELS ? `Repaso: niveles ${FIRST_MAIN + 1}–${upTo}` : `נְקֻדַּת חֲזָרָה: רָמוֹת ${FIRST_MAIN + 1}–${upTo}`,
+      english: GERMAN_LEVELS ? `נקודת חזרה: רמות ${FIRST_MAIN + 1}–${upTo}` : `Review checkpoint: levels ${FIRST_MAIN + 1}–${upTo}`,
+      hebrew: GERMAN_LEVELS ? `Wiederholung: Stufen ${FIRST_MAIN + 1}–${upTo}` : SPANISH_LEVELS ? `Repaso: niveles ${FIRST_MAIN + 1}–${upTo}` : `נְקֻדַּת חֲזָרָה: רָמוֹת ${FIRST_MAIN + 1}–${upTo}`,
       checkpoint: true,
       parts: wordsSoFar.map((part) => part),        // each earlier level's words, kept apart
       words: wordsSoFar.flat(),                     // all of them (for mastery)
@@ -2940,7 +2942,7 @@ const TOPIC_DECKS = [
 ];
 
 // The premade decks are for learning Hebrew only (Daniel 2026-12-13: no teacher decks for Spanish).
-if (SPANISH_LEVELS) TOPIC_DECKS.length = 0;
+if (OWN_LEVELS) TOPIC_DECKS.length = 0;
 
 // Get the premade decks ready, like the levels: label them, and make the feminine copies.
 for (const topic of TOPIC_DECKS) {

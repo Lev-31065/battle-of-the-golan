@@ -166,6 +166,8 @@ function uiPair(english, hebrew) {
   }
   let bottom;
   if (COURSE.native === "en") bottom = hit && hit.en != null ? hit.en : english;
+  // (German course: a German "hebrew" with a Hebrew "english", like a level's name: the Hebrew goes below.)
+  else if (!hit && hebrew && !UI_HEBREW_LETTERS.test(hebrew) && UI_HEBREW_LETTERS.test(english)) bottom = english;
   else bottom = hit && hit.he != null ? hit.he : (hebrew ? stripNikud(hebrew) : english);
   if (bottom === top) bottom = "";
   return [top, COURSE.learn, bottom, COURSE.native];
@@ -174,12 +176,14 @@ function uiPair(english, hebrew) {
 const RTL_LANGS = new Set(["he"]);
 
 // ---------- The answers (the language you learn) ----------
-// The answers of the questions are in the course's levels: Spanish in the Spanish course (levels-es.js).
-// The German course still plays the Hebrew levels until it has its own, so its answers stay Hebrew.
-const ANSWER_LANG = COURSE.id === "es" ? "es" : "he";
+// The answers of the questions are in the course's levels: Spanish in the Spanish course (levels-es.js),
+// German in the German course (levels-de.js).
+const ANSWER_LANG = { es: "es", de: "de" }[COURSE.id] || "he";
 const ANSWER_RTL = RTL_LANGS.has(ANSWER_LANG);
-// The language of the questions (the prompt): English, except in a level whose question is itself Hebrew.
-const PROMPT_LANG = "en";
+// The language of the questions (the prompt): English, but Hebrew in the German course.
+// (A question's text is still called "english" in the code: in the German course it is Hebrew.)
+const PROMPT_LANG = COURSE.id === "de" ? "he" : "en";
+const PROMPT_RTL = RTL_LANGS.has(PROMPT_LANG);
 // The phone voice for each language (speech.js). Spanish: Latin American (Mexico, then US Spanish).
 const VOICE_CODES = {
   he: { lang: "he-IL", prefer: ["he", "iw"] },
@@ -196,6 +200,15 @@ if (COURSE.id === "es") {
     ["🦊", "Zorro"], ["🦅", "Águila"], ["🦌", "Venado"], ["🐐", "Cabra"], ["🐺", "Lobo"], ["🐻", "Oso"],
     ["🦁", "León"], ["🐆", "Jaguar"], ["🦉", "Búho"], ["🐬", "Delfín"], ["🐢", "Tortuga"], ["🐇", "Conejo"],
     ["🐎", "Caballo"], ["🦙", "Llama"],
+  ];
+}
+if (COURSE.id === "de") {
+  RACE.botNames = ["🤖 Lena", "🤖 Felix", "🤖 Mia", "🤖 Jonas", "🤖 Hanna", "🤖 Leon", "🤖 Emma", "🤖 Paul", "🤖 Greta"];
+  CTF_BOTS.names = ["🤖 Lukas", "🤖 Sophie", "🤖 Max", "🤖 Lea", "🤖 Finn", "🤖 Clara", "🤖 Moritz", "🤖 Ida"];
+  PUBLIC.animals = [
+    ["🦊", "Fuchs"], ["🦅", "Adler"], ["🦌", "Hirsch"], ["🐐", "Ziege"], ["🐺", "Wolf"], ["🐻", "Bär"],
+    ["🦁", "Löwe"], ["🐆", "Leopard"], ["🦉", "Eule"], ["🐬", "Delfin"], ["🐢", "Schildkröte"], ["🐇", "Hase"],
+    ["🐎", "Pferd"], ["🦔", "Igel"],
   ];
 }
 

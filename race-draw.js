@@ -1001,7 +1001,7 @@ function drawGate(ctx, w, seg, info) {
   // The English word, on a white sign above the frame.
   const signW = halfW * 0.8, signH = tall * 0.2;
   roundedBox(ctx, middle - signW / 2, top - signH, signW, signH, signH * 0.2, "#ffffff", "#1e3a8a", Math.max(1, signH * 0.06));
-  drawTextInBox(ctx, info ? info.english : "🎁 ?", middle, top - signH / 2, signW, signH, 200, "#1e3a8a", false);
+  drawTextInBox(ctx, info ? info.english : "🎁 ?", middle, top - signH / 2, signW, signH, 200, "#1e3a8a", PROMPT_RTL);
 
   // One Hebrew answer over each lane.
   const panelTop = top + beamH;
@@ -1067,7 +1067,7 @@ function drawGatePanel(ctx, w, size, gate) {
   const panelH = answerH + 8;
   const wordW = panelW * 0.31; // (the English word gets this much of the row)
   if (RACE.panelSee > 0) roundedBox(ctx, x, y, panelW, panelH, 12, `rgba(15, 23, 42, ${RACE.panelSee})`);
-  drawTextInBox(ctx, gate.english, x + wordW / 2 + 2, y + panelH / 2, wordW - 8, panelH, size * 1.05, "#ffffff", false);
+  drawTextInBox(ctx, gate.english, x + wordW / 2 + 2, y + panelH / 2, wordW - 8, panelH, size * 1.05, "#ffffff", PROMPT_RTL);
   const boxW = (panelW - wordW - 10) / 3;
   const boxY = y + 4;
   for (let lane = 0; lane < 3; lane++) {

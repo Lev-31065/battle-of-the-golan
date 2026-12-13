@@ -1521,6 +1521,12 @@ function nextGate() {
   return null;
 }
 
+// The question on a gate's sign. The German course needs its hints there too (like "Sie" or "Präteritum":
+// without them, a Hebrew question can have two right German answers).
+function gatePrompt(entry) {
+  return COURSE.id === "de" && entry.hint ? `${entry.english} (${entry.hint})` : entry.english;
+}
+
 // Which lane a sideways spot is in at a gate: 0 = left, 1 = middle, 2 = right, -1 = not under the gate (off the path).
 function laneAt(x, gate) {
   const across = (x - gate.center) / gate.half; // -1 = the gate's left pole, 1 = its right pole
@@ -1777,7 +1783,7 @@ function raceRender() {
       things.push({ id: "goat" + goat.id, kind: "goat", x: GOAT.x, y: GOAT.z, air: 0, facing: GOAT.facing, tumble: 0, phase: goat.phase });
     }
   }
-  const gate = racing && gateQuestion ? { number: gateQuestion.gate.number, english: gateQuestion.entry.english, choices: gateQuestion.choices, wrong: gateQuestion.wrong } : null;
+  const gate = racing && gateQuestion ? { number: gateQuestion.gate.number, english: gatePrompt(gateQuestion.entry), choices: gateQuestion.choices, wrong: gateQuestion.wrong } : null;
   // (Bounced back by a gate: the sled hops through the air on the way.)
   const sinceBounce = gameTime - bounceAt;
   const hop = racing && sinceBounce >= 0 && sinceBounce < RACE.gateBounceTime ? Math.sin(sinceBounce / RACE.gateBounceTime * Math.PI) * 380 : 0;
@@ -1893,7 +1899,7 @@ function raceRender() {
     skidding: mySkid,
     easy: easyMode,
     gate: gateQuestion ? {
-      english: gateQuestion.entry.english, choices: gateQuestion.choices, myLane: laneAt(me.x, gateQuestion.gate),
+      english: gatePrompt(gateQuestion.entry), choices: gateQuestion.choices, myLane: laneAt(me.x, gateQuestion.gate),
       wrong: gateQuestion.wrong, // (the answers I already tried: they get a ✗)
       // Fully shown until the gate is 40 segments away, then fading to almost nothing at 12.
       fade: Math.max(0.12, Math.min(1, ((gateQuestion.z - me.y) / RACE.segmentLength - 12) / 28)),

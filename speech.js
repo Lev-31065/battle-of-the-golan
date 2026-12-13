@@ -72,6 +72,8 @@ const wordCardHebrew = document.getElementById("word-card-hebrew");
 
 function showWordCard(entry) {
   wordCardEnglish.textContent = entry.english;
+  wordCardEnglish.lang = PROMPT_LANG; // (Hebrew in the German course)
+  wordCardEnglish.dir = PROMPT_RTL ? "rtl" : "ltr";
   wordCardHebrew.lang = ANSWER_LANG;
   wordCardHebrew.dir = ANSWER_RTL ? "rtl" : "ltr";
   wordCardHebrew.textContent = entry.hebrew;
@@ -202,7 +204,7 @@ function speakText(line, finish, attempt = 0) {
   utterance.lang = (VOICE_CODES[line.lang] || VOICE_CODES.en).lang;
   const voice = attempt === 0 ? pickVoice(line.lang) : null;
   if (voice) utterance.voice = voice;
-  utterance.rate = attempt >= 2 ? 1 : line.lang !== "en" ? VOICE.hebrewRate : VOICE.englishRate; // (the language you learn: a little slower)
+  utterance.rate = attempt >= 2 ? 1 : line.lang === ANSWER_LANG ? VOICE.hebrewRate : VOICE.englishRate; // (the language you learn: a little slower)
   let started = false;
   const token = speechToken;
   let failed = false; // this try failed (a retry, if any, keeps its own watch)
@@ -240,7 +242,7 @@ function speakText(line, finish, attempt = 0) {
 // Small helpers so other files don't have to build the lines by hand.
 // (A question that is itself Hebrew, like a letter in the first level, is read in the Hebrew voice.)
 function englishLine(entry) {
-  return entry.promptHe ? { text: entry.hebrew, lang: "he" } : { text: entry.english, lang: "en" };
+  return entry.promptHe ? { text: entry.hebrew, lang: "he" } : { text: entry.english, lang: PROMPT_LANG }; // (Hebrew in the German course)
 }
 function hebrewLine(entry) { return { text: entry.hebrew, lang: ANSWER_LANG, file: entry.audio }; } // (the answer: Spanish in the Spanish course)
 

@@ -1372,7 +1372,7 @@ function paintGate(g, W, H, info) {
   const split = H * RACE.gateSignTall / (RACE.gateSignTall + RACE.gateAnswerTall);
   const signH = split - 6, signW = W * 0.44;
   roundedBox(g, (W - signW) / 2, 4, signW, signH - 8, signH * 0.2, "#ffffff", "#1e3a8a", 8);
-  drawTextInBox(g, info ? info.english : "🎁 ?", W / 2, signH / 2, signW, signH - 8, 200, "#1e3a8a", false);
+  drawTextInBox(g, info ? info.english : "🎁 ?", W / 2, signH / 2, signW, signH - 8, 200, "#1e3a8a", PROMPT_RTL);
   const top = split, panelH = H - split - 4, laneW = W / 3;
   for (let lane = 0; lane < 3; lane++) {
     const tried = info && info.wrong && info.wrong[lane];

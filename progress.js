@@ -67,6 +67,7 @@ function mergeProgress(a, b) {
     // Auto level: keep whichever one changed most recently.
     auto: ((a.auto && a.auto.updated) || 0) >= ((b.auto && b.auto.updated) || 0) ? a.auto : b.auto,
     autoEs: ((a.autoEs && a.autoEs.updated) || 0) >= ((b.autoEs && b.autoEs.updated) || 0) ? a.autoEs : b.autoEs,
+    autoDe: ((a.autoDe && a.autoDe.updated) || 0) >= ((b.autoDe && b.autoDe.updated) || 0) ? a.autoDe : b.autoDe,
   };
   for (const [key, record] of Object.entries(b.words || {})) {
     const other = merged.words[key];
@@ -186,10 +187,17 @@ function knowsWell(record) {
 // For the home screen: how many words you've practiced, and how many you know well
 // (see knowsWell).
 function progressSummary() {
-  // (Only this course's words: Hebrew answers in the Hebrew course, the others in the Spanish one.)
+  // (Only this course's words. A word is saved as "question|answer": Hebrew answers = the Hebrew course;
+  // a Hebrew question with a non-Hebrew answer = German; neither Hebrew = Spanish.)
   const hebrew = /[א-ת]/;
+  const course = (key) => {
+    const bar = key.lastIndexOf("|");
+    if (hebrew.test(key.slice(bar + 1))) return "he";
+    return hebrew.test(key.slice(0, bar)) ? "de" : "es";
+  };
+  const mine = SPANISH_LEVELS ? "es" : GERMAN_LEVELS ? "de" : "he";
   const records = Object.entries(progress.words)
-    .filter(([key]) => hebrew.test(key.slice(key.lastIndexOf("|") + 1)) !== SPANISH_LEVELS)
+    .filter(([key]) => course(key) === mine)
     .map(([, record]) => record);
   return {
     practiced: records.length,
@@ -286,9 +294,8 @@ function recordAnswer(entry, correct) {
 //   placing = true while we're still finding your level (fast climbing)
 //   recent  = your answers since you arrived at this level: { right, fast }
 
-// Each course keeps its own Auto level: "auto" = the Hebrew course (and German, while it plays the
-// Hebrew levels), "autoEs" = the Spanish course.
-const AUTO_SLOT = SPANISH_LEVELS ? "autoEs" : "auto";
+// Each course keeps its own Auto level: "auto" = the Hebrew course, "autoEs" = Spanish, "autoDe" = German.
+const AUTO_SLOT = SPANISH_LEVELS ? "autoEs" : GERMAN_LEVELS ? "autoDe" : "auto";
 
 function autoState() {
   if (!progress[AUTO_SLOT] || !findDeck(progress[AUTO_SLOT].deckId)) {
