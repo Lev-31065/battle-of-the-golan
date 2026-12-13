@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
   <!-- ?v=… = the version: a new number makes phones download the new file instead of using an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=2026-12-13j">
+  <link rel="stylesheet" href="style.css?v=2026-12-13k">
 </head>
 <body>
   <!-- The canvas is a blank drawing area. All of the map and players are painted onto it by draw.js. -->
@@ -288,19 +288,23 @@
   <div id="play" class="screen" hidden>
     <div class="panel home-panel">
       <button id="back-button" class="back-button" type="button"><span class="he" lang="he" dir="rtl">חֲזָרָה</span><span class="en">← Back</span></button>
+      <!-- The title (hidden for class games: the class note below says what it is). -->
+      <h2 id="private-title"><span class="he" lang="he" dir="rtl">חֶדֶר פְּרָטִי</span><span class="en">🔒 Private room</span></h2>
       <!-- Only shown when you came from the teacher dashboard ("Host a class game"). -->
       <p id="class-note" class="class-note" hidden><span class="he" lang="he" dir="rtl">🎓 מִשְׂחָק כִּתָּה: אַתֶּם בּוֹחֲרִים אֶת הַמִּלִּים לְכֻלָּם.</span><span class="en">Class game: you pick the words for everyone.</span></p>
       <label class="field-label" for="name-input"><span class="he" lang="he" dir="rtl">כִּנּוּי</span><span class="en">Your nickname</span></label>
       <input id="name-input" class="text-field" maxlength="12" autocomplete="off" placeholder="לְמָשָׁל: דָּנִי · e.g. Dani">
-      <button id="create-button" class="big-button" type="button"><span class="he" lang="he" dir="rtl">פְּתִיחַת חֶדֶר</span><span class="en">Create a room</span></button>
-      <!-- Hidden for class games (a teacher hosts, they don't join). -->
+      <!-- Joining a friend's room comes FIRST, and "Create a room" under it, so nobody makes a new
+           room by accident (Daniel 2026-12-13). Hidden for class games (a teacher hosts, they don't join). -->
       <div id="join-area">
-        <div class="or-line"><span><span class="he" lang="he" dir="rtl">אוֹ הִצְטָרְפוּת לְחֶדֶר שֶׁל חָבֵר</span><span class="en">or join a friend's room</span></span></div>
+        <div class="or-line join-heading"><span><span class="he" lang="he" dir="rtl">הִצְטָרְפוּת לְחֶדֶר שֶׁל חָבֵר</span><span class="en">Join a friend's room</span></span></div>
         <div class="join-row">
           <input id="code-input" class="text-field code-field" maxlength="4" autocomplete="off" placeholder="קוֹד · CODE" aria-label="Room code · קוֹד הַחֶדֶר">
           <button id="join-button" class="big-button join-button" type="button"><span class="he" lang="he" dir="rtl">הִצְטָרְפוּת</span><span class="en">Join</span></button>
         </div>
+        <div class="or-line"><span><span class="he" lang="he" dir="rtl">אוֹ פְּתִיחַת חֶדֶר חָדָשׁ</span><span class="en">or make a new room</span></span></div>
       </div>
+      <button id="create-button" class="big-button" type="button"><span class="he" lang="he" dir="rtl">פְּתִיחַת חֶדֶר</span><span class="en">Create a room</span></button>
       <p id="home-message" class="home-message"></p>
     </div>
   </div>
@@ -564,33 +568,33 @@
   <!-- PeerJS: a free library that lets browsers connect directly to each other. -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- The game's code. Order matters: each file can use things from the files above it. -->
-  <script src="map.js?v=2026-12-13j"></script>
-  <script src="rules.js?v=2026-12-13j"></script>
-  <script src="ui-text.js?v=2026-12-13j"></script>
-  <script src="course.js?v=2026-12-13j"></script>
-  <script src="sound.js?v=2026-12-13j"></script>
-  <script src="speech.js?v=2026-12-13j"></script>
-  <script src="levels-b.js?v=2026-12-13j"></script>
-  <script src="words.js?v=2026-12-13j"></script>
-  <script src="progress.js?v=2026-12-13j"></script>
-  <script src="account.js?v=2026-12-13j"></script>
-  <script src="stats.js?v=2026-12-13j"></script>
-  <script src="decks.js?v=2026-12-13j"></script>
-  <script src="looks.js?v=2026-12-13j"></script>
-  <script src="quiz.js?v=2026-12-13j"></script>
-  <script src="ctf-draw.js?v=2026-12-13j"></script>
-  <script src="race-track.js?v=2026-12-13j"></script>
-  <script src="race-draw.js?v=2026-12-13j"></script>
-  <script src="three.min.js?v=2026-12-13j"></script>
-  <script src="race-3d.js?v=2026-12-13j"></script>
-  <script src="network.js?v=2026-12-13j"></script>
-  <script src="server.js?v=2026-12-13j"></script>
-  <script src="ctf-server.js?v=2026-12-13j"></script>
-  <script src="ctf-bots.js?v=2026-12-13j"></script>
-  <script src="race-server.js?v=2026-12-13j"></script>
-  <script src="game.js?v=2026-12-13j"></script>
-  <script src="ctf-game.js?v=2026-12-13j"></script>
-  <script src="race-game.js?v=2026-12-13j"></script>
-  <script src="farm.js?v=2026-12-13j"></script>
+  <script src="map.js?v=2026-12-13k"></script>
+  <script src="rules.js?v=2026-12-13k"></script>
+  <script src="ui-text.js?v=2026-12-13k"></script>
+  <script src="course.js?v=2026-12-13k"></script>
+  <script src="sound.js?v=2026-12-13k"></script>
+  <script src="speech.js?v=2026-12-13k"></script>
+  <script src="levels-b.js?v=2026-12-13k"></script>
+  <script src="words.js?v=2026-12-13k"></script>
+  <script src="progress.js?v=2026-12-13k"></script>
+  <script src="account.js?v=2026-12-13k"></script>
+  <script src="stats.js?v=2026-12-13k"></script>
+  <script src="decks.js?v=2026-12-13k"></script>
+  <script src="looks.js?v=2026-12-13k"></script>
+  <script src="quiz.js?v=2026-12-13k"></script>
+  <script src="ctf-draw.js?v=2026-12-13k"></script>
+  <script src="race-track.js?v=2026-12-13k"></script>
+  <script src="race-draw.js?v=2026-12-13k"></script>
+  <script src="three.min.js?v=2026-12-13k"></script>
+  <script src="race-3d.js?v=2026-12-13k"></script>
+  <script src="network.js?v=2026-12-13k"></script>
+  <script src="server.js?v=2026-12-13k"></script>
+  <script src="ctf-server.js?v=2026-12-13k"></script>
+  <script src="ctf-bots.js?v=2026-12-13k"></script>
+  <script src="race-server.js?v=2026-12-13k"></script>
+  <script src="game.js?v=2026-12-13k"></script>
+  <script src="ctf-game.js?v=2026-12-13k"></script>
+  <script src="race-game.js?v=2026-12-13k"></script>
+  <script src="farm.js?v=2026-12-13k"></script>
 </body>
 </html>

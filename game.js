@@ -358,6 +358,7 @@ function openPlayScreen(classGame) {
   client.hostingClass = classGame;
   document.getElementById("class-note").hidden = !classGame;
   document.getElementById("join-area").hidden = classGame;
+  document.getElementById("private-title").hidden = classGame;
   setHomeMessage("");
   enterFullscreen();
   showScreen("play");

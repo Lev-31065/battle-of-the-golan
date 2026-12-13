@@ -100,6 +100,8 @@ With a code, for friends or a class | Con un código, para amigos o una clase | 
 Your nickname | Tu apodo | Dein Spitzname
 Create a room | Crear una sala | Raum erstellen
 or join a friend's room | o entra a la sala de un amigo | oder tritt dem Raum eines Freundes bei
+Join a friend's room | Entra a la sala de un amigo | Tritt dem Raum eines Freundes bei
+or make a new room | o crea una sala nueva | oder mach einen neuen Raum
 Join | Entrar | Beitreten
 Class game: you pick the words for everyone. | Juego de clase: tú eliges las palabras para todos. | Klassenspiel: Du wählst die Wörter für alle.
 Your last room was {}. Tap Join to go back in. | Tu última sala fue {}. Toca Entrar para volver. | Dein letzter Raum war {}. Tippe auf Beitreten, um zurückzugehen.

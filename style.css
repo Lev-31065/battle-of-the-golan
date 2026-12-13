@@ -1348,3 +1348,8 @@ body.course-de .gender-picker { display: none !important; }
 .farm-pin:not(.placed) { top: 64px; transform: translateX(-50%); }
 #farm-points:not(.placed) { left: 38%; }
 #farm-food:not(.placed) { left: 62%; }
+/* Private room: "Create a room" sits under Join and looks quieter, so nobody makes a room by
+   accident (Daniel 2026-12-13). For a class game (no Join) it stays the big green button. */
+#join-area:not([hidden]) + #create-button { background: #fff; color: #15803d; border: 2px solid #86efac; box-shadow: none; margin-top: 0; }
+#private-title { margin: 4px 0 6px; text-align: center; }
+.or-line.join-heading { color: #1f2937; font-size: 16px; font-weight: 700; margin-top: 12px; }
