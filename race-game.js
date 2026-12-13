@@ -84,7 +84,9 @@ let draftFor = 0, drafting = false, draftTips = 0; // SLIPSTREAM: how long I hav
 let dragHeading = 0; const DRAG_HERE = { x: 0, z: 0, heading: 0 }; // (which way the path ran where a penguin caught me: it drags me across that)
 let dragAt = -Infinity, dragDir = 0, myDragCount = 0; // a PENGUIN caught me: when, which way it drags me (-1 left, 1 right), and how many times it has happened (the referee counts)
 let dragTime = 0, dragPull = 0, dragKeep = 1, dragTurn = Math.PI / 2; // (how long, how fast, how slowed, and which way round from straight ahead this drag is)
-let penguinStranded = false; // a penguin dragged me off the path: no "back to the path" button until I ride back onto it myself
+let penguinStranded = false; // a penguin dragged me off the path: no "back to the path" button until I ride back onto it myself, or RACE.penguinButtonWait seconds go by
+let penguinAt = -Infinity;   // when that penguin caught me
+function penguinLocked() { return penguinStranded && gameTime - penguinAt < RACE.penguinButtonWait; } // (the button is still hidden)
 let offPathAt = null;      // roaming: since when I have been off the path (null = on it: just turned further than it allows)
 const seenBooms = new Set(); // the rimon explosions this phone has already shown (their ids)
 const goatHits = new Map();  // the goats that were bumped lately: goat id → { at (when), dir (which way it flew: -1 left, 1 right) }
@@ -589,7 +591,8 @@ function raceUpdate(dt) {
       dragPull = me.dragPull || RACE.penguinPull;
       dragKeep = me.dragKeep || RACE.penguinKeep;
       dragTurn = me.dragTurn || Math.PI / 2; // (out to the side, and maybe back up the mountain too: the referee picked a way clear of other paths)
-      penguinStranded = true; // (and the "back to the path" button is gone: I have to ride back myself)
+      penguinStranded = true; // (and the "back to the path" button is gone for RACE.penguinButtonWait seconds: ride back myself, or wait)
+      penguinAt = gameTime;
       playSound("squawk");
       // (Off the path at once, so it can drag me that way across the snow. Not in easy mode: there it only drags me to the edge.)
       const here = findSegment(me.y);
@@ -1401,7 +1404,7 @@ function returnToPath(me, auto) {
   // A penguin dragged me off: no button, I have to find my own way back. (Lost far away, the game
   // still brings me back by itself: auto.)
   if (!auto && !reallyOffPath()) return; // (still on the path: nothing to go back to)
-  if (penguinStranded && !auto) { showToast("🐧 No way back for you: ride back to the path yourself!", "🐧 תַּחְזְרוּ לַשְּׁבִיל לְבַד!"); return; }
+  if (penguinLocked() && !auto) { showToast("🐧 No way back for you: ride back to the path yourself!", "🐧 תַּחְזְרוּ לַשְּׁבִיל לְבַד!"); return; }
   worldToTrack(roamX, roamZ, ROAM, findSegment(me.y).index);
   // The nearest stretch of path. But if another stretch is nearly as close and further down
   // the race, that one: the button never sends you back up the mountain if it can help it.
@@ -2035,7 +2038,7 @@ function raceUpdateHud(p, playing) {
   const names = playing && p.item && gameTime - itemUsedAt > 0.5 ? ITEM_NAMES[p.item] : null;
   itemButton.hidden = !names;
   dropButton.hidden = !names || p.item !== "rimon";
-  returnButton.hidden = !(playing && reallyOffPath() && !easyRide && !penguinStranded); // "back to the path": only while I am really OFF it (not just turned further than the path allows, while still on it), and not on an easy-mode shortcut (that comes back by itself)
+  returnButton.hidden = !(playing && reallyOffPath() && !easyRide && !penguinLocked()); // "back to the path": only while I am really OFF it (not just turned further than the path allows, while still on it), and not on an easy-mode shortcut (that comes back by itself)
   // The two skid buttons, in the bottom corners. (The one being held lights up.)
   // (Easy mode has no skidding, so no skid buttons.)
   const skid = playing && !easyMode ? skidInput() : 0;

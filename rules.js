@@ -383,7 +383,7 @@ const RACE = {
   roamTurn: 1.15,         // how fast the sled turns round out there (radians per second: 1.15 is about a third of a full turn in 2 seconds)
   roamSkidTurn: 2.1,      // …and in a skid
   roamSlope: [0.5, 1.25], // out there the slope matters more: from 50% of your speed (struggling up a steep bank) to 125% (straight down one). Was 35% to 145%
-  roamFar: 260,           // this far from any path (map units; a sled is 6 wide) the game puts you back on the path by itself
+  roamFar: 300,           // (was 260; Daniel 2026-12-13: a bit further. Keep it under LAND_REACH (320) in race-3d.js: past that there is no ground) this far from any path (map units; a sled is 6 wide) the game puts you back on the path by itself
   // Steering feel: a bit like a kart racing game (race-game.js)
   curveSteer: 0.8,        // in a bend, the path turns away under the sled, so you have to steer round it. 0 = the sled follows bends by itself, 1 = fully real. (Was 0.5.) With this, a bend sharper than about 18 can only be taken in a skid
   grip: 5,                // how quickly the sled's sideways slide catches up with where it points. Lower = slides more, like ice; 20 = no sliding at all
@@ -499,6 +499,7 @@ const RACE = {
   penguinHome: 4,         // it steers toward that sled this fast (road widths per second): it hardly ever misses
   penguinReach: 0.5,      // it catches the sled when it is this close sideways (road widths)
   penguinLife: 25,        // it gives up after this many seconds (the sled finished, or kept flying over it)
+  penguinButtonWait: 15,  // after a penguin drags me off the path, the "back to the path" button comes back after this many seconds (Daniel 2026-12-13)
   penguinDrag: 1.2,       // it drags the sled for this many seconds… (was 1.5 × 2.4: Daniel 2026-12-09, it went too far once it stopped sliding on down the path too)
   penguinPull: 2.0,       // …sideways this fast (road widths per second: a normal path is about 2 wide, so it ends up in the deep snow)…
   penguinKeep: 0.45,      // …and the sled is slowed to this much of top speed meanwhile
@@ -815,7 +816,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-13c";
+const GAME_VERSION = "2026-12-13d";
 
 // ---------- Helpers ----------
 
