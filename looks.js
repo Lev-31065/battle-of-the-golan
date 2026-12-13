@@ -321,7 +321,7 @@ for (const tab of document.querySelectorAll(".shop-tab")) {
 // Three little rows of 5 bars, each with its own symbol and color (MOUNTS in rules.js):
 //   🚀 start (green), 🛞 top speed (orange), 🌲 off-road: deep snow, trees and rocks (teal).
 const VEHICLE_STAT_ROWS = [
-  { key: "start", icon: "🚀", en: "Start", he: "זִנּוּק",        tellEn: "how fast it gets going",              tellHe: "כַּמָּה מַהֵר הוּא מַתְחִיל לִנְסֹעַ" },
+  { key: "start", icon: "🪶", en: "Start", he: "זִנּוּק",        tellEn: "how fast it gets going",              tellHe: "כַּמָּה מַהֵר הוּא מַתְחִיל לִנְסֹעַ" },
   { key: "top",   icon: "🛞", en: "Top speed", he: "מְהִירוּת",   tellEn: "how fast it can go",                  tellHe: "כַּמָּה מַהֵר הוּא יָכוֹל לִנְסֹעַ" },
   { key: "snow",  icon: "🌲", en: "Off-road", he: "שֶׁטַח",       tellEn: "deep snow, trees and rocks slow it less", tellHe: "שֶׁלֶג עָמֹק, עֵצִים וְסְלָעִים מְאַטִּים אוֹתוֹ פָּחוֹת" },
 ];
@@ -341,6 +341,12 @@ function shopInfo(kind, item) {
       setBilingual(words, `${stat.en}: ${stat.tellEn}`, `${stat.he}: ${stat.tellHe}`);
       stats.children[k].appendChild(words);
     });
+    if (item.kg) {
+      const words = document.createElement("span");
+      words.className = "vehicle-stat-words";
+      setBilingual(words, "Weight: light ones fly further off jumps, heavy ones land sooner", "מִשְׁקָל: קַלִּים עָפִים רָחוֹק יוֹתֵר בִּקְפִיצוֹת, כְּבֵדִים נוֹחֲתִים מַהֵר יוֹתֵר");
+      stats.lastChild.appendChild(words);
+    }
     box.appendChild(stats);
   } else if (kind === "pet" && item.make) {
     box.appendChild(petStats(item, true));
@@ -360,8 +366,8 @@ function petStats(pet, big) {
   const box = document.createElement("span");
   box.className = "pet-stats" + (big ? " big" : "");
   for (const row of [
-    { key: "make", icon: "⭐", number: `${pet.make}`, en: "points an hour", he: "נְקֻדּוֹת בְּשָׁעָה" },
-    { key: "eat",  icon: "🌾", number: `${pet.eat} kg`, en: "food an hour", he: "אֹכֶל בְּשָׁעָה" },
+    { key: "make", icon: "⭐", number: `${pet.make}/h`, en: "points an hour", he: "נְקֻדּוֹת בְּשָׁעָה" },
+    { key: "eat",  icon: "🌾", number: `${pet.eat} kg/h`, en: "food an hour", he: "אֹכֶל בְּשָׁעָה" },
   ]) {
     const line = document.createElement("span");
     line.className = "pet-stat pet-" + row.key;
@@ -374,7 +380,7 @@ function petStats(pet, big) {
     fill.style.width = Math.max(8, Math.round(pet[row.key] / most[row.key] * 100)) + "%";
     const number = document.createElement("span");
     number.className = "pet-bar-number";
-    number.textContent = big ? row.number : row.number.replace(" kg", "");
+    number.textContent = big ? row.number : row.number.replace(" kg", ""); // (small cards: "2/h"; the big picture: "2/h" and "0.5 kg/h": Daniel 2026-12-13)
     bar.append(fill, number);
     line.append(icon, bar);
     if (big) {
@@ -422,7 +428,7 @@ function vehicleStats(mount) {
     row.title = `${stat.en}: ${value}/5`;
     const icon = document.createElement("b");
     icon.className = "vehicle-stat-icon";
-    icon.textContent = stat.icon;
+    statIcon(icon, stat);
     row.append(icon);
     const bars = document.createElement("span");
     bars.className = "vehicle-bars";
@@ -434,7 +440,32 @@ function vehicleStats(mount) {
     row.appendChild(bars);
     box.appendChild(row);
   }
+  // Its weight, as a number (Daniel 2026-12-13): ⚖️ 9 kg.
+  if (mount.kg) {
+    const row = document.createElement("span");
+    row.className = "vehicle-stat stat-weight";
+    const icon = document.createElement("b");
+    icon.className = "vehicle-stat-icon";
+    icon.textContent = "⚖️";
+    const kg = document.createElement("span");
+    kg.className = "vehicle-kg";
+    kg.textContent = mount.kg.toLocaleString("en-US") + " kg";
+    row.append(icon, kg);
+    box.appendChild(row);
+  }
   return box;
+}
+
+// A stat's little symbol. Start = a burst of 3 feathers fanning out (light things get going
+// fast: Daniel 2026-12-13); the others are one emoji.
+function statIcon(icon, stat) {
+  if (stat.key !== "start") { icon.textContent = stat.icon; return; }
+  icon.classList.add("feathers");
+  for (let k = 0; k < 3; k++) {
+    const feather = document.createElement("i");
+    feather.textContent = "🪶";
+    icon.appendChild(feather);
+  }
 }
 
 // ---------- The vehicle strip in the race's waiting room ----------

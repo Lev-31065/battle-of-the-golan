@@ -1139,6 +1139,15 @@ body[data-game="race"] .drop-button { top: 142px; }
 .stat-top .vehicle-bars i.on { background: #f97316; }
 .stat-snow .vehicle-stat-icon { background: #ccfbf1; }
 .stat-snow .vehicle-bars i.on { background: #0d9488; }
+/* Start's symbol: 3 feathers bursting up from the bottom middle of the circle, fanned like a spray (the feather emoji already leans right) (looks.js: statIcon). */
+.vehicle-stat-icon.feathers { position: relative; overflow: hidden; }
+.vehicle-stat-icon.feathers i { position: absolute; left: 44%; bottom: 14%; font-style: normal; font-size: 0.62em; line-height: 1; transform-origin: 0% 100%; }
+.vehicle-stat-icon.feathers i:nth-child(1) { transform: rotate(-88deg); }
+.vehicle-stat-icon.feathers i:nth-child(2) { transform: rotate(-44deg); }
+.vehicle-stat-icon.feathers i:nth-child(3) { transform: rotate(0deg); }
+/* The weight line: ⚖️ 9 kg. */
+.stat-weight .vehicle-stat-icon { background: #e0e7ff; }
+.vehicle-kg { font-size: 11px; font-weight: bold; color: #4338ca; }
 /* The key above the row of vehicles: each symbol, with what it means in Hebrew and English. */
 .legend-item { display: inline-flex; align-items: center; gap: 4px; }
 .legend-item .vehicle-stat-icon { width: 22px; height: 22px; font-size: 14px; }

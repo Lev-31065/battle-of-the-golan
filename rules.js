@@ -339,6 +339,8 @@ const RACE = {
   wideWidth: 1.8,         // half the width in the very wide places
   fieldWidth: 4.2,        // half the width of the big open snowfields (the start is one): lots of room to pick your own way down
   fieldTrees: 0.55,       // how many trees and rocks are scattered over a snowfield (0 = none, 1 = lots)
+  edgeTrees: 0.2,        // how many trees, rocks and bushes line the edges of the path (1 = the old, very crowded amount; 0.2 = about a fifth: closer to the open mountain around it; Daniel 2026-12-13)
+  edgeTreesWoods: 0.35,   // the same, in the deep woods (the giant trees along the path; 1 = the old wall of trees)
   hills: 1,               // how big the hills and dips are (0 = none, 1 = normal, 2 = huge)
   gateWidth: 1.7,         // half the width of the path at an answer gate
   startWidth: 1.2,        // half the width at the start and the finish
@@ -670,16 +672,19 @@ const LOOKS = [
 // No vehicle is best at everything.
 //   hit = how WIDE it is when it runs into trees, rocks and bushes (1 = a sled; 0.55 = only a bit over
 //         half as wide, so it slips past things a sled would hit). Leave it out for 1. (Daniel 2026-12-10)
+//   kg = what it weighs (shown in the shop). weight = 1 to 5 from that (1 = very light, 5 = very heavy):
+//         light things fly further off a jump, heavy ones drop sooner (VEHICLE_EFFECT.fall). Heavier is
+//         roughly faster at the top and slower to get going, but not always. (Daniel 2026-12-13)
 // Someone who joins a race that is already going rides the plain sled (race-server.js).
 const MOUNTS = [
-  { id: "none",       cost: 0,   icon: "🛷", en: "Sled",       he: "מִזְחֶלֶת",       start: 3, top: 4, snow: 2 },
-  { id: "tube",       cost: 10,  icon: "🛟", en: "Snow tube",  he: "צָמִיג",          start: 5, top: 2, snow: 2 },
-  { id: "skis",       cost: 100, icon: "⛷️", en: "Skis",       he: "מִגְלָשַׁיִם",      start: 4, top: 3, snow: 1, hit: 0.4 },
-  { id: "snowboard",  cost: 40, icon: "🏂", en: "Snowboard",  he: "גַּלְשַׁן שֶׁלֶג",    start: 3, top: 4, snow: 1, hit: 0.6 },
-  { id: "tractor",    cost: 100, icon: "🚜", en: "Tractor",    he: "טְרַקְטוֹר",      start: 3, top: 3, snow: 4, ctf: true },
-  { id: "bobsled",    cost: 150, icon: "🚀", en: "Bobsled",    he: "בּוֹבְּסְלֵד",     start: 1, top: 5, snow: 1 },
-  { id: "horse",      cost: 300, icon: "🐎", en: "Horse",      he: "סוּס",           start: 4, top: 2, snow: 5, ctf: true },
-  { id: "snowmobile", cost: 400, icon: "🏍️", en: "Snowmobile", he: "אוֹפַנּוֹעַ שֶׁלֶג",  start: 4, top: 4, snow: 3 },
+  { id: "none",       cost: 0,   icon: "🛷", en: "Sled",       he: "מִזְחֶלֶת",       start: 3, top: 4, snow: 2, kg: 9, weight: 2 },
+  { id: "tube",       cost: 10,  icon: "🛟", en: "Snow tube",  he: "צָמִיג",          start: 5, top: 2, snow: 2, kg: 3, weight: 1 },
+  { id: "skis",       cost: 100, icon: "⛷️", en: "Skis",       he: "מִגְלָשַׁיִם",      start: 4, top: 3, snow: 1, hit: 0.4, kg: 4, weight: 1 },
+  { id: "snowboard",  cost: 40, icon: "🏂", en: "Snowboard",  he: "גַּלְשַׁן שֶׁלֶג",    start: 3, top: 4, snow: 1, hit: 0.6, kg: 5, weight: 2 },
+  { id: "tractor",    cost: 100, icon: "🚜", en: "Tractor",    he: "טְרַקְטוֹר",      start: 3, top: 3, snow: 4, ctf: true, kg: 2000, weight: 5 },
+  { id: "bobsled",    cost: 150, icon: "🚀", en: "Bobsled",    he: "בּוֹבְּסְלֵד",     start: 1, top: 5, snow: 1, kg: 200, weight: 4 },
+  { id: "horse",      cost: 300, icon: "🐎", en: "Horse",      he: "סוּס",           start: 4, top: 2, snow: 5, ctf: true, kg: 500, weight: 4 },
+  { id: "snowmobile", cost: 400, icon: "🏍️", en: "Snowmobile", he: "אוֹפַנּוֹעַ שֶׁלֶג",  start: 4, top: 4, snow: 3, kg: 250, weight: 4 },
 ];
 // What each stat (1–5) does to the sled:
 //   start = × how fast it speeds up, 
@@ -692,6 +697,7 @@ const VEHICLE_EFFECT = {
   top:   [0.90, 0.95, 1, 1.05, 1.10],
   snow:  [1.5, 1.25, 1, 0.45, 0.15],
   bump:  [1.15, 1.07, 1, 0.75, 0.5],
+  fall:  [0.85, 1, 1.08, 1.15, 1.25], // from weight (the sled is 2 = 1, as before): × how fast it falls after a jump (light = floats higher and further; heavy = drops sooner, a short low jump)
 };
 // The effects of what a player rides, from their look (like "wizard+horse"): { start, top, snow, bump, hit, id }.
 const RIDE_EFFECTS = new Map();
@@ -699,7 +705,7 @@ function rideEffects(look) {
   const found = findLook(look), id = (found && found.ride) || "none";
   if (!RIDE_EFFECTS.has(id)) {
     const m = findMount(id) || MOUNTS[0];
-    RIDE_EFFECTS.set(id, { id, start: VEHICLE_EFFECT.start[m.start - 1], top: VEHICLE_EFFECT.top[m.top - 1], snow: VEHICLE_EFFECT.snow[m.snow - 1], bump: VEHICLE_EFFECT.bump[m.snow - 1], hit: m.hit || 1 });
+    RIDE_EFFECTS.set(id, { id, start: VEHICLE_EFFECT.start[m.start - 1], top: VEHICLE_EFFECT.top[m.top - 1], snow: VEHICLE_EFFECT.snow[m.snow - 1], bump: VEHICLE_EFFECT.bump[m.snow - 1], fall: VEHICLE_EFFECT.fall[(m.weight || 2) - 1], hit: m.hit || 1 });
   }
   return RIDE_EFFECTS.get(id);
 }
@@ -809,7 +815,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-13b";
+const GAME_VERSION = "2026-12-13c";
 
 // ---------- Helpers ----------
 

@@ -579,8 +579,8 @@ function trackProgress(z) {
       // bush or a rock at their feet here and there. (The small "baby" trees only stand ON the path.)
       for (const side of [-1, 1]) {
         if ((n + (side > 0 ? 1 : 0)) % 3 === 0) {
-          if (random() > 0.1) { const at = beside(seg, side, 0.5, 0.4); if (at !== null) add(n, "giantPine", at); }
-        } else if (random() < 0.08) {
+          if (random() < 0.9 * RACE.edgeTreesWoods) { const at = beside(seg, side, 0.5, 0.4); if (at !== null) add(n, "giantPine", at); }
+        } else if (random() < 0.08 * RACE.edgeTreesWoods) {
           const type = random() < 0.6 ? "bushSnow" : "rockSnow", at = beside(seg, side, 0.4, 0.4);
           if (at !== null) add(n, type, at);
         }
@@ -588,7 +588,7 @@ function trackProgress(z) {
     } else if (n % 3 === 0) {
       // A bush, rock or tree every few segments, on one side or the other (lots of open ground too).
       for (const side of [-1, 1]) {
-        if (random() < 0.45) continue;
+        if (random() > 0.55 * RACE.edgeTrees) continue; // (RACE.edgeTrees: how many; Daniel 2026-12-13: far fewer)
         // (Far enough from the edge that nothing solid pokes into the path: staying on the path is always safe from these.)
         const type = pickType(seg, progress), at = beside(seg, side, 0.45, 0.35);
         if (at !== null) add(n, type, at);
@@ -1081,7 +1081,8 @@ function offThePath(seg, x) {
 // (Phones use this for their own sled, and the referee for the bots.)
 function sledFlight(s, oldY, oldX, dt) {
   if (s.air > 0) {
-    s.vy -= RACE.gravity * dt;
+    // (Light vehicles fall slower and fly further; heavy ones drop sooner: rules.js VEHICLE_EFFECT.fall.)
+    s.vy -= RACE.gravity * (s.fall || (s.look ? rideEffects(s.look).fall : 1)) * dt;
     s.air += trackHeight(oldY, oldX) + s.vy * dt - trackHeight(s.y, s.x);
     if (s.air > 0) return "flying";
     s.air = 0;

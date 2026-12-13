@@ -885,7 +885,7 @@ function raceUpdate(dt) {
     // Jumps: riding off the top of a ramp throws the sled into the air, and gravity brings
     // it back down (sledFlight in race-track.js). Landing on the path = a little boost.
     // The last ramp throws it into the Kinneret: splash!
-    flight.y = me.y; flight.x = me.x; flight.speed = mySpeed; flight.air = myAir; flight.vy = myVy;
+    flight.y = me.y; flight.x = me.x; flight.speed = mySpeed; flight.air = myAir; flight.vy = myVy; flight.fall = vehicle.fall;
     // (Being dragged by a penguin: no jumps. It carries the sled smoothly over everything.)
     const flew = dragged && myAir === 0 ? null : sledFlight(flight, oldY, oldX, dt);
     myAir = flight.air; myVy = flight.vy;
@@ -1205,7 +1205,7 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
     roamZ += (-Math.cos(h) * Math.cos(dragTurn) + Math.sin(h) * dragDir * Math.sin(dragTurn)) * pull;
     mySpeed = Math.min(mySpeed, RACE.maxSpeed * dragKeep);
   }
-  const under = worldHeight(roamX, roamZ, hint), gravity = RACE.gravity * U;
+  const under = worldHeight(roamX, roamZ, hint), gravity = RACE.gravity * U * vehicle.fall; // (light vehicles fall slower: rules.js VEHICLE_EFFECT.fall)
   let landed = false;
   if (gameTime - dragAt < dragTime + RACE.penguinGhost) {
     // Carried by a penguin (and a moment after): it glides smoothly along the ground, never flying
@@ -1509,10 +1509,11 @@ const CORN = {
   ahead: 9000,  // it pops up this far ahead of me (track units: about two seconds at full speed; Daniel 2026-12-13: further)
   reach: 0.45,  // I collect it when my sled is this close sideways (road widths)…
   near: 350,    // …and this close along the path
-  food: 0.5,    // kg of food in one stalk
+  food: 0.2,    // kg of food in one stalk (200 g; Daniel 2026-12-13)
 };
 const cornStalks = []; // { id, y, x }: the stalks waiting on the path ahead of me
 let cornCount = 0;
+let cornToastShown = false; // the "+200 g" message shows only for the FIRST stalk of each race (Daniel 2026-12-13)
 function cornAhead() {
   const me = myPlayer();
   if (!me || gameTime < raceInfo.startAt || myFinishedPlace) return;
@@ -1525,6 +1526,7 @@ function cornAhead() {
 // A popup question (quiz.js) got right the first time: corn, if I'm in a race.
 function raceFirstTry() {
   if (splat && quiz.entry !== owedEntry) return; // (a mango, rimon or pigeon hit me: no corn for that question; Daniel 2026-12-13)
+  if (boulderStop) return; // (a boulder question gives no corn either; Daniel 2026-12-13)
   if (client.mode === "race" && client.phase === "playing") cornAhead();
 }
 function cornCheck(me) {
@@ -1534,7 +1536,8 @@ function cornCheck(me) {
       cornStalks.splice(k, 1);
       if (typeof farmAddFood === "function") farmAddFood(CORN.food);
       playSound("munch");
-      showToast("🌽 +½ kg of food for your farm", "🌽 +½ ק״ג אֹכֶל לַחַוָּה");
+      if (!cornToastShown) showToast("🌽 +200 g of food for your farm", "🌽 +200 גְּרָם אֹכֶל לַחַוָּה");
+      cornToastShown = true;
     } else if (me.y > s.y + 2500) cornStalks.splice(k, 1); // (missed it: gone)
   }
 }
@@ -1906,6 +1909,7 @@ function raceResetTimers() {
 function forgetGates() {
   gateQuestion = null;
   cornStalks.length = 0;
+  cornToastShown = false;
   gateFeedback = null;
   lastGateZ = -Infinity;
   boostUntil = -Infinity;
