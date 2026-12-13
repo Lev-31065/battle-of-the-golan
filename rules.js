@@ -767,6 +767,7 @@ const MAX_PETS = 3;
 const LOOK_CACHE = new Map();
 function findLook(id) {
   if (typeof id !== "string") return null;
+  if (/@[a-z]{2}$/.test(id)) return findLook(id.slice(0, -3)); // (the "@es" at the end = the course the player learns: only the flag uses it, race-3d.js)
   if (LOOK_CACHE.has(id)) return LOOK_CACHE.get(id);
   const [dress, petPart] = id.split("~");
   const [lookId, mountId] = dress.split("+");
@@ -817,7 +818,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-13n";
+const GAME_VERSION = "2026-12-13o";
 
 // ---------- Helpers ----------
 

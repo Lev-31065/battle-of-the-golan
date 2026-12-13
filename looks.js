@@ -84,7 +84,8 @@ function canWear(kind, item) {
 // feminine (in the race: a wool hat) (Daniel 2026-12-09).
 function myLook() {
   const picked = myPickedLook();
-  return lookWithPet(lookWithMount(picked === "none" ? normalLook() : picked, myMount()), myPets());
+  // (+ "@es": the course I learn, so the others see my language's flag on my sled: race-3d.js)
+  return lookWithPet(lookWithMount(picked === "none" ? normalLook() : picked, myMount()), myPets()) + "@" + COURSE.id;
 }
 function normalLook() {
   return typeof myGender !== "undefined" && myGender === "f" ? "none" : "kippa";

@@ -1445,10 +1445,21 @@ function makeSigns() {
 // a wool coat with a knitted kippah, a tallit-striped scarf, tzitzit, and a little Israeli flag.
 // (Built in the old drawing's sizes, where the sled is 100 wide, then shrunk to 6 wide.)
 
-function makeFlagPicture() {
+// The flag of the language the player learns (Daniel 2026-12-13): he = Israel, es = Spain (like the
+// 🇪🇸 in the course picker), de = Germany.
+function makeFlagPicture(course) {
   const c = document.createElement("canvas");
   c.width = 96; c.height = 64;
   const g = c.getContext("2d");
+  if (course === "es") {
+    g.fillStyle = "#c60b1e"; g.fillRect(0, 0, 96, 64);
+    g.fillStyle = "#ffc400"; g.fillRect(0, 16, 96, 32);
+    return new THREE.CanvasTexture(c);
+  }
+  if (course === "de") {
+    ["#000000", "#dd0000", "#ffce00"].forEach((color, i) => { g.fillStyle = color; g.fillRect(0, i * 22 - 1, 96, 23); });
+    return new THREE.CanvasTexture(c);
+  }
   g.fillStyle = "#ffffff"; g.fillRect(0, 0, 96, 64);
   g.fillStyle = "#1d4ed8"; g.fillRect(0, 7, 96, 9); g.fillRect(0, 48, 96, 9);
   g.strokeStyle = "#1d4ed8"; g.lineWidth = 3;
@@ -1614,7 +1625,11 @@ function makeSled(color, look, scene, opts) {
   else if (ride === "horse") hands = buildHorse(B, main, part, u);
   else if (ride === "tube") flagAt = buildTube(B, main);
   else if (ride === "bobsled") flagAt = buildBobsled(B, main);
-  else if (ride === "skis") buildSkis(B, main);
+  else if (ride === "skis") {
+    // (Two separate skis, each with its boot, so they can turn under the rider: buildOneSki.)
+    u.skis = [-1, 1].map((s) => part([s * 11, 0, SKI_AT], (P) => buildOneSki(P, main,
+      empty ? null : { y: pose.boot[1] + pose.lift, z: pose.boot[2], color: wear.boot })));
+  }
   else if (ride === "snowboard") buildSnowboard(B, main);
   else if (ride === "snowmobile") flagAt = buildSnowmobile(B, main);
   else flagAt = buildSledBody(B, main);
@@ -1628,7 +1643,7 @@ function makeSled(color, look, scene, opts) {
     B.pipe(hip, 7.2, knee, 6.2, trousers);
     B.ball(knee[0], knee[1], knee[2], 6.3, 6.3, 6.3, trousers, 6, 12);
     B.pipe(knee, 6.2, ankle, 5.2, trousers);
-    B.ball(s * pose.boot[0], pose.boot[1], pose.boot[2], 6, 6, 9.5, boot, 6, 12);
+    if (ride !== "skis") B.ball(s * pose.boot[0], pose.boot[1], pose.boot[2], 6, 6, 9.5, boot, 6, 12); // (on skis the boot is part of the ski)
     // Arms out to the rope (or the steering wheel, or the reins): a round shoulder, upper arm, elbow, forearm, a mitten.
     const shoulder = [s * 19, 51, 43], elbow = [s * pose.elbow[0], pose.elbow[1], pose.elbow[2]], hand = [s * pose.hand[0], pose.hand[1], pose.hand[2]];
     B.ball(shoulder[0], shoulder[1], shoulder[2], 6.6, 6.6, 6.6, coat, 6, 12);
@@ -1678,11 +1693,22 @@ function makeSled(color, look, scene, opts) {
   }
   if (flagAt) B.pipe([flagAt[0], flagAt[1], flagAt[2]], 1.2, [flagAt[0], flagAt[1] + 49, flagAt[2]], 1.2, rgb3("#6b4423"), true, 6); // the flag's stick
   u.body = new THREE.Mesh(B.smoothGeometry(), w3.smoothPaint); // (the horse's body bobs up and down as it gallops: animateSled)
-  sled.add(u.body);
+  if (ride === "skis") {
+    // (On skis the rider turns round their own middle, a little less than the skis: SKI_TWIST, poseSled.)
+    const middle = 46 * 0.06;
+    u.bodyPivot = new THREE.Group();
+    u.bodyPivot.position.set(0, 0, -middle);
+    u.body.position.set(0, 0, middle);
+    u.bodyPivot.add(u.body);
+    sled.add(u.bodyPivot);
+  } else sled.add(u.body);
   // The flag itself: a little picture that waves. (The horse has none.)
-  if (!w3.flagPicture) w3.flagPicture = makeFlagPicture();
+  // (Whose language: the "@es" at the end of the look (looks.js myLook). None, like a bot or a parked one: my own course.)
+  const flagCourse = (/@([a-z]{2})$/.exec(dress || "") || [])[1] || COURSE.id;
+  if (!w3.flagPictures) w3.flagPictures = {};
+  if (!w3.flagPictures[flagCourse]) w3.flagPictures[flagCourse] = makeFlagPicture(flagCourse);
   const flagHolder = new THREE.Group();
-  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), new THREE.MeshBasicMaterial({ map: w3.flagPicture, side: THREE.DoubleSide }));
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), new THREE.MeshBasicMaterial({ map: w3.flagPictures[flagCourse], side: THREE.DoubleSide }));
   flag.position.set(-0.75, 0, 0);
   flagHolder.add(flag);
   if (flagAt) flagHolder.position.set(flagAt[0] * 0.06, (flagAt[1] + 43) * 0.06, -flagAt[2] * 0.06);
@@ -1800,20 +1826,26 @@ function buildBobsled(B, main) {
 
 // SKIS: two long thin skis in the sled's color, their tips curling up in front, a binding under each boot.
 // (The rider stands on them: RIDER_POSE.skis. No flag.)
-function buildSkis(B, main) {
+// Each ski is its own piece, built round its binding (SKI_AT), so it can turn under the boot:
+// the skis turn into a bend MORE than the rider does (SKI_TWIST, poseSled). Daniel 2026-12-13.
+// boot = the boot's colors and place (null on an empty, parked pair of skis).
+const SKI_AT = 54; // (where the binding is, from the back: the skis turn round this spot)
+function buildOneSki(B, main, boot) {
   const dark = mix3(main, rgb3("#111827"), 0.45), white = rgb3("#f8fafc"), iron = rgb3("#3a3f44");
-  for (const s of [-1, 1]) {
-    const x = s * 11;
-    B.box(x, 2.6, 52, 8, 2.2, 136, main);                // the ski
-    B.box(x, 3.9, 52, 2, 0.6, 120, white);               // a white stripe down it
-    B.box(x, 1.3, 52, 8.4, 0.6, 136, dark);              // its dark edge underneath
-    // The tip curling up in front, and the tail turned up a little at the back.
-    B.quad([x - 4, 3.7, 120], [x + 4, 3.7, 120], [x + 4, 10, 134], [x - 4, 10, 134], main);
-    B.quad([x - 4, 1.5, 120], [x - 4, 9, 135], [x + 4, 9, 135], [x + 4, 1.5, 120], dark);
-    B.quad([x - 4, 3.7, -16], [x - 4, 6, -22], [x + 4, 6, -22], [x + 4, 3.7, -16], main);
-    B.box(x, 5.5, 54, 9, 3.5, 18, iron);                 // the binding
-  }
+  const z = (n) => n - SKI_AT;
+  B.box(0, 2.6, z(52), 8, 2.2, 136, main);                // the ski
+  B.box(0, 3.9, z(52), 2, 0.6, 120, white);               // a white stripe down it
+  B.box(0, 1.3, z(52), 8.4, 0.6, 136, dark);              // its dark edge underneath
+  // The tip curling up in front, and the tail turned up a little at the back.
+  B.quad([-4, 3.7, z(120)], [4, 3.7, z(120)], [4, 10, z(134)], [-4, 10, z(134)], main);
+  B.quad([-4, 1.5, z(120)], [-4, 9, z(135)], [4, 9, z(135)], [4, 1.5, z(120)], dark);
+  B.quad([-4, 3.7, z(-16)], [-4, 6, z(-22)], [4, 6, z(-22)], [4, 3.7, z(-16)], main);
+  B.box(0, 5.5, 0, 9, 3.5, 18, iron);                     // the binding
+  if (boot) B.ball(0, boot.y, z(boot.z), 6, 6, 9.5, boot.color, 6, 12); // the boot on it (it turns with the ski)
 }
+// How far the skis turn MORE than the rider at full steer, and how far the rider's body turns
+// back the other way (so the body turns less than the skis). Radians.
+const SKI_TWIST = { feet: 0.45, body: 0.25 };
 
 // A SNOWBOARD: one wide board in the sled's color, rounded at both ends, with two bindings.
 // (The rider stands on it SIDEWAYS: RIDER_POSE.snowboard. No flag.)
@@ -2266,6 +2298,13 @@ function poseSled(sled, o, time, dt) {
   // (Skis and a snowboard lean over into a turn: RIDE_LEAN. Plus = steering right = the right side dips.)
   u.leanNow = (u.leanNow || 0) + ((o.air > 30 ? 0 : -(o.carve || 0) * (u.lean || 0)) - (u.leanNow || 0)) * (dt > 0 ? Math.min(1, dt * 8) : 1);
   sled.rotation.z = u.roll + wobble * 0.6 + u.leanNow;
+  // Skis: the skis (and boots) turn further into the bend than the sled goes, and the rider's body
+  // turns back a little, so the body turns less than the feet (Daniel 2026-12-13). Plus = steering right.
+  if (u.skis) {
+    u.twistNow = (u.twistNow || 0) + ((o.air > 30 ? 0 : (o.carve || 0)) - (u.twistNow || 0)) * (dt > 0 ? Math.min(1, dt * 8) : 1);
+    for (const ski of u.skis) ski.rotation.y = -u.twistNow * SKI_TWIST.feet;
+    u.bodyPivot.rotation.y = u.twistNow * SKI_TWIST.body;
+  }
   u.flagHolder.rotation.y = 0.7 + Math.sin(time * 9) * 0.25;
   animateSled(sled, time, o.speed || 0, dt, o.air || 0); // (wheels, legs, birds)
   // Its shadow stays on the ground while it flies (and gets smaller the higher it is).
