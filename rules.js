@@ -383,7 +383,7 @@ const RACE = {
   roamTurn: 1.15,         // how fast the sled turns round out there (radians per second: 1.15 is about a third of a full turn in 2 seconds)
   roamSkidTurn: 2.1,      // …and in a skid
   roamSlope: [0.5, 1.25], // out there the slope matters more: from 50% of your speed (struggling up a steep bank) to 125% (straight down one). Was 35% to 145%
-  roamFar: 300,           // (was 260; Daniel 2026-12-13: a bit further. Keep it under LAND_REACH (320) in race-3d.js: past that there is no ground) this far from any path (map units; a sled is 6 wide) the game puts you back on the path by itself
+  roamFar: 370,           // (was 260, then 300; Daniel 2026-12-13: further. Keep it under LAND_REACH (400) in race-3d.js: past that there is no ground) this far from any path (map units; a sled is 6 wide) the game puts you back on the path by itself
   // Steering feel: a bit like a kart racing game (race-game.js)
   curveSteer: 0.8,        // in a bend, the path turns away under the sled, so you have to steer round it. 0 = the sled follows bends by itself, 1 = fully real. (Was 0.5.) With this, a bend sharper than about 18 can only be taken in a skid
   grip: 5,                // how quickly the sled's sideways slide catches up with where it points. Lower = slides more, like ice; 20 = no sliding at all
@@ -524,6 +524,7 @@ const RACE = {
   boulders: 3,            // how many are tried in each big square of mountainside; about 1 in 3 finds a good spot (0 = none)
   boulderSize: [2.2, 3.8], // how big they are, compared with a normal rock
   boulderHop: 19,         // how hard a right answer throws you up and over it
+  rockHopPath: 800,       // a right answer at a small rock ON the path: this little hop carries you over it (Daniel 2026-12-13)
   // Mountain goats wander about on the path. Bump one and it is knocked flying (it comes back later), and you are slowed down.
   goatWide: 560,          // how big a goat is to bump into (a sled is 600 wide)
   goatTall: 700,          // a sled flying higher than this goes right over it
@@ -816,7 +817,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-13d";
+const GAME_VERSION = "2026-12-13e";
 
 // ---------- Helpers ----------
 

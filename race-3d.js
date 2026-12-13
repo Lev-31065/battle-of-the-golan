@@ -25,7 +25,8 @@ const U3 = 0.01;                                  // one track unit = 0.01 units
 const SEG3 = RACE.segmentLength * U3;             // how long one piece of path is, in 3D units
 const RW3 = RACE.roadWidth * U3;                  // one "road width" in 3D units
 const SHOULDER3 = 26;                             // flat-ish ground beside the path (where the trees stand)
-const LAND_REACH = 320;                           // how far from the path the mountain is built
+const LAND_REACH = 400;                           // how far from the path the mountain is built (was 320; Daniel 2026-12-13: a little further). Keep RACE.roamFar under this
+const LAND_FADE = [450, 580];                    // path points this far away fade out of the ground's height (must stay under 2 × NEAR_CELL = 600: see landAt)
 
 // ---------- Little helpers ----------
 
@@ -180,10 +181,19 @@ function landAt(px, pz, list) {
     const dx = px - P3.x[i], dz = pz - P3.z[i];
     const d2 = dx * dx + dz * dz;
     if (d2 < best) { best = d2; bi = i; }
-    const w = 1 / ((d2 + 30) * (d2 + 30));
+    // (Path points further than LAND_FADE[1] away don't count at all, and they fade out from
+    // LAND_FADE[0]. Every list of "points nearby" holds ALL the points that close, so two chunks
+    // side by side now give exactly the same height on the edge they share: no cracks between
+    // them. Before, far points counted a tiny bit, and the lists differ far away: up to 2.5 apart.)
+    if (d2 >= LAND_FADE[1] * LAND_FADE[1]) continue;
+    let w = 1 / ((d2 + 30) * (d2 + 30));
+    if (d2 > LAND_FADE[0] * LAND_FADE[0]) w *= 1 - smooth3(LAND_FADE[0], LAND_FADE[1], Math.sqrt(d2));
     const side = dx * P3.cos[i] + dz * P3.sin[i];
     sw += w; sy += w * P3.yLand[i]; sh += w * P3.half[i]; ss += w * P3.snow[i]; sa += w * P3.sand[i];
     sv += w * (side >= 0 ? P3.wallR[i] : P3.wallL[i]);
+  }
+  if (bi >= 0 && sw === 0) { // (every point is too far to count: just use the nearest one)
+    sw = 1; sy = P3.yLand[bi]; sh = P3.half[bi]; ss = P3.snow[bi]; sa = P3.sand[bi]; sv = 0;
   }
   if (bi < 0) { // (nowhere near the path at all)
     L.n = 0; L.base = L.h = P3.lakeY; L.half = 20; L.snow = 0; L.sand = 0; L.wall = 0; L.d = L.t = 1e6;
@@ -909,14 +919,24 @@ function buildLandChunk(cx, cz) {
   const positions = new Float32Array(count * 3), colors = new Float32Array(count * 3);
   const normals = new Float32Array(count * 3), uvs = new Float32Array(count * 2); // (soft light + the snow picture)
   const steepness = new Float32Array(count);
+  // The height at a corner of the net, even one just OUTSIDE this chunk (its neighbor's first row).
+  // (The slope at the chunk's edge must be worked out exactly as the next chunk works it out, or
+  // the light jumps there and a straight "seam" shows on the mountain: Daniel 2026-12-13.)
+  const outside = new Map();
+  const heightAt = (gx, gz) => {
+    if (gx >= 0 && gx < GRID && gz >= 0 && gz < GRID) return height[gz * GRID + gx];
+    const key = gx * 1000 + gz;
+    if (!outside.has(key)) outside.set(key, landAt(x0 + gx * CELL, z0 + gz * CELL, list).h);
+    return outside.get(key);
+  };
   for (let gz = 0; gz < GRID; gz++) for (let gx = 0; gx < GRID; gx++) {
     const k = gz * GRID + gx;
-    const hx = height[gz * GRID + Math.min(GRID - 1, gx + 1)] - height[gz * GRID + Math.max(0, gx - 1)];
-    const hz = height[Math.min(GRID - 1, gz + 1) * GRID + gx] - height[Math.max(0, gz - 1) * GRID + gx];
+    const hx = heightAt(gx + 1, gz) - heightAt(gx - 1, gz);
+    const hz = heightAt(gx, gz + 1) - heightAt(gx, gz - 1);
     const steep = Math.hypot(hx, hz) / (CELL * 2);
     steepness[k] = steep;
     // Which way the ground faces here (for the light), from the slope.
-    const sx = hx / (CELL * (gx === 0 || gx === GRID - 1 ? 1 : 2)), sz = hz / (CELL * (gz === 0 || gz === GRID - 1 ? 1 : 2));
+    const sx = hx / (CELL * 2), sz = hz / (CELL * 2);
     const nl = Math.hypot(sx, 1, sz);
     normals[k * 3] = -sx / nl; normals[k * 3 + 1] = 1 / nl; normals[k * 3 + 2] = -sz / nl;
     uvs[k * 2] = gx * CELL / SNOW_TILE; uvs[k * 2 + 1] = gz * CELL / SNOW_TILE;

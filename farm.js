@@ -1,8 +1,8 @@
 // farm.js — THE FARM: the home screen (Daniel 2026-12-10).
 //
 // The whole home screen is my farm, drawn in 3D (with the race's own 3D code, race-3d.js):
-//   • a red barn, a fenced pen, hay bales, trees, and Mt Hermon far away behind;
-//   • my ANIMALS (the pets I own) walk around in the pen. Everybody has the dog, guests too;
+//   • a red barn, hay bales, a water trough, trees, and Mt Hermon far away behind;
+//   • my ANIMALS (the pets I own) walk around freely on the grass. Everybody has the dog, guests too;
 //   • every VEHICLE I own is parked in a row beside the pen (empty: nobody riding it).
 // On top of it (index.html): ☰ (the menu with everything else), my points, "Log in" or ✅, and ▶.
 // The animals eat 🌾 food from the barn and make ⭐ points while they have it: tap one to collect
@@ -12,7 +12,7 @@
 // so it never slows down a game.
 
 const FARM = {
-  pen: { x0: -34, x1: 10, z0: -16, z1: 12 }, // the fenced pen (the animals stay inside it)
+  pen: { x0: -46, x1: 15, z0: -17, z1: 22 }, // where the animals wander (no fence: they are free, Daniel 2026-12-13; kept off the barn and the parked vehicles)
   barn: { x: -18, z: -30 },                   // where the barn stands (its door faces me)
   park: { x: 21, z: -14, gap: 10, perRow: 4 }, // where the vehicles are parked: rows going toward me
   animalSize: 2.2,                            // the animals, bigger than in the race (they are the stars here)
@@ -75,12 +75,11 @@ function farmInit() {
   return true;
 }
 
-// The ground: grass, flat where the farm is and gently rolling further out, with a dirt yard
-// in front of the barn and a dirt track from there toward me.
+// The ground: grass, flat where the farm is and gently rolling further out.
 function farmGround() {
   const size = 1400, cells = 100, step = size / cells;
   const B = new MeshBuilder();
-  const grass = rgb3("#74b348"), grassDark = rgb3("#5a9636"), dirt = rgb3("#b99566");
+  const grass = rgb3("#74b348"), grassDark = rgb3("#5a9636");
   const height = (x, z) => {
     const away = Math.max(0, Math.hypot(x / 90, z / 70) - 1);       // 0 on the farm, growing further out
     return rough2(x * 0.012, z * 0.012) * Math.min(1, away) * 14 + Math.min(1, away) * 2;
@@ -94,9 +93,7 @@ function farmGround() {
       corner(x0, z0); corner(x1, z1); corner(x1, z0);
     }
   }
-  // The pen's floor and the yard in front of the barn: trodden dirt.
-  const P = FARM.pen;
-  B.quad([P.x0 - 2, 0.08, FARM.barn.z + 9], [P.x0 - 2, 0.08, P.z1 + 2], [P.x1 + 2, 0.08, P.z1 + 2], [P.x1 + 2, 0.08, FARM.barn.z + 9], dirt);
+  // (No dirt pen any more: the animals walk free on the grass. Daniel 2026-12-13)
   const g = B.geometry();
   g.computeVertexNormals();
   return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
@@ -126,7 +123,7 @@ function farmMountains() {
   return new THREE.Mesh(B.geometry(), farm.paint);
 }
 
-// The barn, the pen's fence, hay bales, a water trough and some trees.
+// The barn, hay bales, a water trough and some trees.
 function farmBuildings() {
   const B = new MeshBuilder();
   const red = rgb3("#b4302a"), redDark = rgb3("#8f2420"), white = rgb3("#f5f5f4"), roof = rgb3("#4b5563");
@@ -145,21 +142,7 @@ function farmBuildings() {
   for (const s of [-1, 1]) B.tube([bx - 4.6 * s, 0.4, f + 0.45], 0.35, [bx + 4.6 * s, 8.6, f + 0.45], 0.35, 4, white); // the white X
   B.box(bx, 15.5, f + 0.3, 4, 3, 0.4, white);              // the hayloft window
   B.box(bx, 15.5, f + 0.45, 3, 2.2, 0.3, rgb3("#3f2a14"));
-  // The fence round the pen: posts, and two rails (a gap in the front, by the gate).
-  const P = FARM.pen;
-  const fence = (x0, z0, x1, z1) => {
-    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 5));
-    for (let k = 0; k <= n; k++) {
-      const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n;
-      B.box(x, 1.8, z, 0.7, 3.6, 0.7, woodDark);
-    }
-    for (const y of [1.4, 2.9]) B.tube([x0, y, z0], 0.25, [x1, y, z1], 0.25, 4, wood);
-  };
-  fence(P.x0, P.z0, P.x1, P.z0);
-  fence(P.x0, P.z0, P.x0, P.z1);
-  fence(P.x1, P.z0, P.x1, P.z1);
-  fence(P.x0, P.z1, -16, P.z1);
-  fence(-8, P.z1, P.x1, P.z1);
+  // (No fence any more: the animals are free. Daniel 2026-12-13)
   // Hay bales: round ones, rolled up, beside the barn.
   const bale = (x, z, y) => {
     B.tube([x - 2.2, (y || 0) + 2.4, z], 2.4, [x + 2.2, (y || 0) + 2.4, z], 2.4, 10, hay, true);
@@ -168,7 +151,7 @@ function farmBuildings() {
   bale(bx + W / 2 + 5, bz + 4);
   bale(bx + W / 2 + 5, bz - 2);
   bale(bx + W / 2 + 5, bz + 1, 4.4);
-  // A wooden water trough in the pen.
+  // A wooden water trough.
   B.box(-6, 1.1, -10, 8, 2.2, 2.6, woodDark);
   B.box(-6, 2.0, -10, 7, 0.4, 1.8, rgb3("#60a5fa"));
   // Trees: a trunk, and a lumpy round top of leaves.
@@ -223,13 +206,14 @@ function farmFill() {
   }).filter(Boolean);
 }
 
-// A random spot in the pen (not too close to the fence).
+// A random spot where the animals wander (not in the water trough).
 function farmPenSpot(seed) {
   const P = FARM.pen, edge = 4;
-  return {
-    x: P.x0 + edge + Math.random() * (P.x1 - P.x0 - edge * 2),
-    z: P.z0 + edge + Math.random() * (P.z1 - P.z0 - edge * 2),
-  };
+  for (let tries = 0; ; tries++) {
+    const x = P.x0 + edge + Math.random() * (P.x1 - P.x0 - edge * 2);
+    const z = P.z0 + edge + Math.random() * (P.z1 - P.z0 - edge * 2);
+    if (Math.abs(x + 6) > 7 || Math.abs(z + 10) > 4 || tries > 10) return { x, z }; // (the trough stands at -6, -10)
+  }
 }
 
 // ---------- Food and points (Daniel 2026-12-10) ----------

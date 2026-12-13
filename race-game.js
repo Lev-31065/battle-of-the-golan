@@ -842,7 +842,11 @@ function raceUpdate(dt) {
       trackToWorld(me.y, me.x, HERE);
       const hit = sledHits(HERE.x, HERE.z, HERE.heading + mySteer * RACE.maxTurn);
       if (hit && hit.soft) softBump(hit, me);
-      else if (hit) {
+      else if (hit && hit.rock) {
+        // A rock: it stops me, and I answer a question to hop over it (Daniel 2026-12-13).
+        me.y -= 120; // (the nose stops AT the rock, not inside it)
+        hitBoulder(hit, !hit.boulder);
+      } else if (hit) {
         // Which way I get pushed: away from it. (If it stands beside this stretch of path, always back TOWARD the path.)
         const mine = hit.seg >= 0 && Math.abs(hit.seg - segment.index) < 15;
         crashDir = mine && Math.abs(hit.offset) > segment.width ? -Math.sign(hit.offset) : hit.onRight ? -1 : 1;
@@ -992,7 +996,7 @@ function sledHits(wx, wz, heading) {
   let found = null;
   const me = myPlayer(), half = 2.7 * (me ? rideEffects(me.look).hit : 1); // (half my width: skis and a snowboard are slimmer than a sled, rules.js MOUNTS hit)
   const look = (thing) => {
-    if (found || myAir > thing.tall * 0.5 || (thing.boulder && bouldersDone.has(thing.id))) return;
+    if (found || myAir > thing.tall * 0.5 || (thing.rock && bouldersDone.has(thing.id ?? thing))) return;
     for (const along of [1.5, 5, 8.5]) {
       const dx = thing.x - wx - fx * along, dz = thing.z - wz - fz * along, reach = thing.r + half;
       if (dx * dx + dz * dz > reach * reach) continue;
@@ -1242,8 +1246,8 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
   // Running into things: the rocks along a zigzag, trees, bushes…
   const hit = mySpeed > 0 ? sledHits(roamX, roamZ, roamHeading) : null;
   if (hit && hit.soft) softBump(hit, me);
-  else if (hit && hit.boulder) {
-    hitBoulder(hit);
+  else if (hit && hit.rock) {
+    hitBoulder(hit, !hit.boulder); // (a boulder, or since 2026-12-13 any small rock too: a question)
   } else if (hit) {
     crashDir = hit.onRight ? -1 : 1;
     crashAt = gameTime;
@@ -1277,7 +1281,10 @@ function roamUpdate(me, dt, steer, skidding, spinning) {
 // A BOULDER: one of the huge pale rocks out on the mountainside. It stops me dead, and a
 // question pops up (like the rocks in Capture the Flag). A right answer and my sled hops
 // right over it; after that it can not stop me again this race.
-function hitBoulder(boulder) {
+// A small ROCK (beside the path, on it, or out on the mountain) does the same since 2026-12-13
+// (Daniel: "make the small rocks give a question"): small = true changes only the words.
+// (Rocks on the path have no id: the rock itself is remembered instead.)
+function hitBoulder(boulder, small) {
   crashAt = gameTime;
   crashPower = 0.4;
   mySpeed = 0;
@@ -1286,13 +1293,21 @@ function hitBoulder(boulder) {
   skidFingers.clear();
   playSound("clack");
   openQuiz({
-    title: "🪨 A boulder! Answer to hop over it", titleHe: "🪨 סֶלַע עֲנָק! עֲנוּ כְּדֵי לְדַלֵּג מֵעָלָיו",
+    title: small ? "🪨 A rock! Answer to hop over it" : "🪨 A boulder! Answer to hop over it",
+    titleHe: small ? "🪨 סֶלַע! עֲנוּ כְּדֵי לְדַלֵּג מֵעָלָיו" : "🪨 סֶלַע עֲנָק! עֲנוּ כְּדֵי לְדַלֵּג מֵעָלָיו",
     closable: false,
     onCorrect: () => {
       if (boulderStop !== boulder) return;
       boulderStop = null;
-      bouldersDone.add(boulder.id);
-      if (!roaming) return;
+      bouldersDone.add(boulder.id ?? boulder);
+      if (!roaming) {
+        // On the path: a little hop, and on over it.
+        myAir = 1;
+        myVy = RACE.rockHopPath;
+        mySpeed = Math.max(mySpeed, 1900);
+        playSound("boing");
+        return;
+      }
       // Up and over!
       roamAlt += 0.5;
       roamVy = RACE.boulderHop;
