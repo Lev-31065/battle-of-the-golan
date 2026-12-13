@@ -1359,3 +1359,47 @@ body.course-de .gender-picker { display: none !important; }
 #private-title { margin: 4px 0 6px; text-align: center; }
 .or-line.join-heading { color: #1f2937; font-size: 16px; font-weight: 700; margin-top: 12px; }
 #easy-ask-yes { margin-bottom: 10px; }
+
+/* ---------- A more compact shop (Daniel 2026-12-13) ---------- */
+.looks-panel h2 { font-size: 18px; }
+.looks-panel h2 .he, .looks-panel h2 .en { display: inline; margin: 0 5px; }
+.looks-points { font-size: 15px; margin: 0 0 4px; }
+.looks-points .he, .looks-points .en { display: inline; margin: 0 4px; }
+.shop-top { gap: 10px; margin-bottom: 4px; }
+.shop-preview, .shop-preview .shop-race { width: 120px; height: 120px; }
+.shop-preview .shop-ctf { width: 44px; height: 44px; }
+.shop-side { gap: 4px; min-width: 150px; }
+.shop-name .he { font-size: 17px; }
+.shop-name .en { font-size: 12px; }
+.shop-action { padding: 7px 12px; font-size: 15px; }
+.shop-tab { padding: 4px 10px; }
+.looks-grid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; margin: 8px 0 6px; }
+.look-card { padding: 4px 2px; border-width: 2px; }
+.look-card .look-picture { width: 58px; height: 58px; }
+.look-card .look-name .he { font-size: 12px; }
+.look-card .look-name .en { font-size: 10px; }
+.look-card .look-status { font-size: 11px; min-height: 14px; }
+/* A phone on its side (not much height): picture, button and tabs on the left, the things to buy scroll on the right. */
+@media (max-height: 560px) and (min-width: 600px) {
+  .looks-panel {
+    width: min(860px, 100%); padding: 10px 12px;
+    display: grid; grid-template-columns: 370px 1fr; column-gap: 12px; align-content: start;
+  }
+  .looks-panel .shop-top { flex-wrap: nowrap; align-items: flex-start; }
+  .looks-panel .shop-preview, .looks-panel .shop-preview .shop-race { width: 96px; height: 96px; }
+  .looks-panel .shop-preview .shop-ctf { width: 36px; height: 36px; }
+  .looks-panel .shop-side { flex: 1; align-items: stretch; }
+  .looks-panel .shop-action { padding: 6px 10px; font-size: 14px; }
+  .looks-panel .shop-tabs { gap: 6px; }
+  .looks-panel > * { grid-column: 1; }
+  .looks-panel > .looks-grid {
+    grid-column: 2; grid-row: 1 / span 7; align-self: stretch;
+    margin: 0; padding: 30px 2px 4px; overflow-y: auto; max-height: calc(100vh - 44px); align-content: start;
+  }
+  .looks-panel > #looks-close { margin-top: 4px; }
+}
+/* The big stats in the shop: the short name right beside the bars (not a long line under them). */
+.vehicle-stats.big .vehicle-stat-words { flex-basis: auto; margin: 0 0 0 6px; line-height: 1.15; text-align: left; }
+.vehicle-stats.big .vehicle-stat { flex-wrap: nowrap; }
+.looks-panel { overflow-x: hidden; }
+.shop-side, .shop-info { min-width: 0; max-width: 100%; }

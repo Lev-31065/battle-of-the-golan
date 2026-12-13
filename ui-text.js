@@ -139,6 +139,9 @@ You know {} of {} well · The host picks the words | Sabes bien {} de {} · El a
 Start | Arranque | Start
 Top speed | Velocidad máxima | Höchstgeschwindigkeit
 Off-road | Todoterreno | Gelände
+Acceleration | Aceleración | Beschleunigung
+Off-road: snow, trees, rocks | Todoterreno: nieve, árboles, rocas | Gelände: Schnee, Bäume, Felsen
+Weight: light = longer jumps | Peso: ligero = saltos más largos | Gewicht: leicht = weitere Sprünge
 Joining in the middle? You ride a sled this race. Your pick is back for the next one. | ¿Entras a la mitad? En esta carrera vas en trineo. Tu elección vuelve en la próxima. | Mitten im Rennen dabei? Diesmal fährst du Schlitten. Deine Wahl gilt ab dem nächsten.
 🛍️ Shop | 🛍️ Tienda | 🛍️ Laden
 ⇄ Switch team | ⇄ Cambiar de equipo | ⇄ Team wechseln

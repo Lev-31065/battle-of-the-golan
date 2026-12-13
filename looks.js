@@ -322,9 +322,9 @@ for (const tab of document.querySelectorAll(".shop-tab")) {
 // Three little rows of 5 bars, each with its own symbol and color (MOUNTS in rules.js):
 //   🚀 start (green), 🛞 top speed (orange), 🌲 off-road: deep snow, trees and rocks (teal).
 const VEHICLE_STAT_ROWS = [
-  { key: "start", icon: "🪶", en: "Start", he: "זִנּוּק",        tellEn: "how fast it gets going",              tellHe: "כַּמָּה מַהֵר הוּא מַתְחִיל לִנְסֹעַ" },
-  { key: "top",   icon: "🛞", en: "Top speed", he: "מְהִירוּת",   tellEn: "how fast it can go",                  tellHe: "כַּמָּה מַהֵר הוּא יָכוֹל לִנְסֹעַ" },
-  { key: "snow",  icon: "🌲", en: "Off-road", he: "שֶׁטַח",       tellEn: "deep snow, trees and rocks slow it less", tellHe: "שֶׁלֶג עָמֹק, עֵצִים וְסְלָעִים מְאַטִּים אוֹתוֹ פָּחוֹת" },
+  { key: "start", icon: "🪶", en: "Acceleration", he: "תְּאוּצָה", short: ["Acceleration", "תְּאוּצָה"], tellEn: "how fast it gets going", tellHe: "כַּמָּה מַהֵר הוּא מַתְחִיל לִנְסֹעַ" },
+  { key: "top",   icon: "🛞", en: "Top speed", he: "מְהִירוּת", short: ["Top speed", "מְהִירוּת"],   tellEn: "how fast it can go",                  tellHe: "כַּמָּה מַהֵר הוּא יָכוֹל לִנְסֹעַ" },
+  { key: "snow",  icon: "🌲", en: "Off-road", he: "שֶׁטַח", short: ["Off-road: snow, trees, rocks", "שֶׁטַח: שֶׁלֶג, עֵצִים, סְלָעִים"],       tellEn: "deep snow, trees and rocks slow it less", tellHe: "שֶׁלֶג עָמֹק, עֵצִים וְסְלָעִים מְאַטִּים אוֹתוֹ פָּחוֹת" },
 ];
 
 // The shop's big picture: what the thing I'm looking at does (Daniel 2026-12-10).
@@ -339,13 +339,13 @@ function shopInfo(kind, item) {
     VEHICLE_STAT_ROWS.forEach((stat, k) => {
       const words = document.createElement("span");
       words.className = "vehicle-stat-words";
-      setBilingual(words, `${stat.en}: ${stat.tellEn}`, `${stat.he}: ${stat.tellHe}`);
+      setBilingual(words, stat.short[0], stat.short[1]); // (short, so the shop stays small: Daniel 2026-12-13)
       stats.children[k].appendChild(words);
     });
     if (item.kg) {
       const words = document.createElement("span");
       words.className = "vehicle-stat-words";
-      setBilingual(words, "Weight: light ones fly further off jumps, heavy ones land sooner", "מִשְׁקָל: קַלִּים עָפִים רָחוֹק יוֹתֵר בִּקְפִיצוֹת, כְּבֵדִים נוֹחֲתִים מַהֵר יוֹתֵר");
+      setBilingual(words, "Weight: light = longer jumps", "מִשְׁקָל: קַל = קְפִיצוֹת אֲרֻכּוֹת");
       stats.lastChild.appendChild(words);
     }
     box.appendChild(stats);
