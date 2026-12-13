@@ -66,6 +66,7 @@ function mergeProgress(a, b) {
     words: { ...a.words },
     // Auto level: keep whichever one changed most recently.
     auto: ((a.auto && a.auto.updated) || 0) >= ((b.auto && b.auto.updated) || 0) ? a.auto : b.auto,
+    autoEs: ((a.autoEs && a.autoEs.updated) || 0) >= ((b.autoEs && b.autoEs.updated) || 0) ? a.autoEs : b.autoEs,
   };
   for (const [key, record] of Object.entries(b.words || {})) {
     const other = merged.words[key];
@@ -173,7 +174,11 @@ function randomItem(list) {
 // For the home screen: how many words you've practiced, and how many you know well
 // (got right at least 3 times in a row).
 function progressSummary() {
-  const records = Object.values(progress.words);
+  // (Only this course's words: Hebrew answers in the Hebrew course, the others in the Spanish one.)
+  const hebrew = /[א-ת]/;
+  const records = Object.entries(progress.words)
+    .filter(([key]) => hebrew.test(key.slice(key.lastIndexOf("|") + 1)) !== SPANISH_LEVELS)
+    .map(([, record]) => record);
   return {
     practiced: records.length,
     known: records.filter((r) => r.level >= 3).length,
@@ -267,12 +272,16 @@ function recordAnswer(entry, correct) {
 //   placing = true while we're still finding your level (fast climbing)
 //   recent  = your answers since you arrived at this level: { right, fast }
 
+// Each course keeps its own Auto level: "auto" = the Hebrew course (and German, while it plays the
+// Hebrew levels), "autoEs" = the Spanish course.
+const AUTO_SLOT = SPANISH_LEVELS ? "autoEs" : "auto";
+
 function autoState() {
-  if (!progress.auto || !findDeck(progress.auto.deckId)) {
+  if (!progress[AUTO_SLOT] || !findDeck(progress[AUTO_SLOT].deckId)) {
     // Everyone starts at the first real level (Nouns), never in the reading basics before it.
-    progress.auto = { deckId: LEVELS[FIRST_MAIN].id, placing: true, recent: [], updated: 0, fast: true };
+    progress[AUTO_SLOT] = { deckId: LEVELS[FIRST_MAIN].id, placing: true, recent: [], updated: 0, fast: true };
   }
-  const auto = progress.auto;
+  const auto = progress[AUTO_SLOT];
   // Daniel 2026-11-17: everyone whose level was found the OLD, slow way gets the fast search
   // again, starting from the level they're at now (the levels below it count as passed).
   // `fast` marks that it's done, so it happens once (on every phone and account).

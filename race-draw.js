@@ -723,7 +723,7 @@ function drawBanner(ctx, w, seg, text, color) {
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(left, a.y - tall + bannerH * 0.06, right - left, bannerH * 0.06);
   ctx.fillRect(left, a.y - tall + bannerH * 0.88, right - left, bannerH * 0.06);
-  drawTextInBox(ctx, text, a.x, a.y - tall + bannerH * 0.5, right - left, bannerH * 0.8, 400, "#ffffff", true);
+  drawTextInBox(ctx, text, a.x, a.y - tall + bannerH * 0.5, right - left, bannerH * 0.8, 400, "#ffffff", COURSE.id === "he");
 }
 
 // ---------- A sled, seen from behind (and a little from above) ----------
@@ -1007,7 +1007,7 @@ function drawGate(ctx, w, seg, info) {
     roundedBox(ctx, left, panelTop, width, panelH, panelH * 0.12, LANE_COLORS[lane], "#ffffff", Math.max(1, panelH * 0.04));
     const tried = info && info.wrong && info.wrong[lane]; // (an answer I already tried: grayed out, with a ✗)
     if (tried) roundedBox(ctx, left, panelTop, width, panelH, panelH * 0.12, "#64748b", "#ffffff", Math.max(1, panelH * 0.04));
-    drawTextInBox(ctx, tried ? "✗ " + info.choices[lane] : info ? info.choices[lane] : "?", left + width / 2, panelTop + panelH / 2, width, panelH, 200, tried ? "#cbd5e1" : "#ffffff", true); // (a wrong one keeps its words, grayed out)
+    drawTextInBox(ctx, tried ? "✗ " + info.choices[lane] : info ? info.choices[lane] : "?", left + width / 2, panelTop + panelH / 2, width, panelH, 200, tried ? "#cbd5e1" : "#ffffff", ANSWER_RTL); // (a wrong one keeps its words, grayed out)
   }
 }
 
@@ -1069,7 +1069,7 @@ function drawGatePanel(ctx, w, size, gate) {
     const mine = lane === gate.myLane;
     const tried = gate.wrong && gate.wrong[lane]; // (an answer I already tried: grayed out, with a ✗)
     roundedBox(ctx, bx, boxY, boxW, answerH, 10, tried ? "#64748b" : LANE_COLORS[lane], mine ? "#fde047" : null, 3);
-    drawTextInBox(ctx, tried ? "✗ " + gate.choices[lane] : gate.choices[lane], bx + boxW / 2, boxY + answerH / 2, boxW - 6, answerH, size, tried ? "#cbd5e1" : "#ffffff", true);
+    drawTextInBox(ctx, tried ? "✗ " + gate.choices[lane] : gate.choices[lane], bx + boxW / 2, boxY + answerH / 2, boxW - 6, answerH, size, tried ? "#cbd5e1" : "#ffffff", ANSWER_RTL);
   }
   return y + panelH;
 }
@@ -1086,8 +1086,18 @@ function drawGateFeedback(ctx, w, size, feedback) {
   if (feedback.kind === "right") { he = `✅ נָכוֹן! ${e.hebrew}`; en = `Correct! ${e.english} = ${e.hebrew} · ⚡ Boost + 🎁 gift!`; }
   else if (feedback.kind === "wrong") { he = "❌ לֹא נָכוֹן. נַסּוּ שׁוּב!"; en = `Not that one. Try again: ${e.english}`; }
   else { he = "↩ עוֹבְרִים דֶּרֶךְ הַשַּׁעַר!"; en = `Go THROUGH the gate: ${e.english}`; }
-  drawTextInBox(ctx, he, w / 2, 6 + panelH * 0.38, panelW - 20, panelH * 0.62, size * 1.1, "#ffffff", true);
-  drawTextInBox(ctx, en, w / 2, 6 + panelH * 0.8, panelW - 20, panelH * 0.3, size * 0.55, "#f1f5f9", false, 600);
+  let topRtl = true, bottomRtl = false;
+  if (COURSE.id !== "he") {
+    // (course.js: the big line in the language you learn. "Correct!" shows the right answer after it.)
+    const big = { right: "✅ Correct!", wrong: "❌ Not that one. Try again: {}", }[feedback.kind] || "↩ Go THROUGH the gate: {}";
+    const top = uiLearn(big.replace("{}", e.english)) + (feedback.kind === "right" ? " " + e.hebrew : "");
+    en = uiNative(en, he);
+    he = top;
+    topRtl = false;
+    bottomRtl = COURSE.native === "he";
+  }
+  drawTextInBox(ctx, he, w / 2, 6 + panelH * 0.38, panelW - 20, panelH * 0.62, size * 1.1, "#ffffff", topRtl);
+  drawTextInBox(ctx, en, w / 2, 6 + panelH * 0.8, panelW - 20, panelH * 0.3, size * 0.55, "#f1f5f9", bottomRtl, 600);
   return 6 + panelH;
 }
 

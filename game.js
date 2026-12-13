@@ -820,12 +820,13 @@ function makeDeckGroup(label, decks) {
 }
 const autoOption = document.createElement("option");
 autoOption.value = AUTO;
-autoOption.textContent = "🤖 Auto: a level for each player · אוֹטוֹמָטִי: רָמָה אִישִׁית";
+autoOption.textContent = COURSE.id === "he" ? "🤖 Auto: a level for each player · אוֹטוֹמָטִי: רָמָה אִישִׁית"
+  : "🤖 " + uiDot("Auto: a level for each player", "אוֹטוֹמָטִי: רָמָה אִישִׁית"); // (course.js)
 // The premade decks: one section each for themes, key concepts and every verb pattern
 // (premadeSections() in words.js).
 const premadeGroups = premadeSections().map((section) =>
   makeDeckGroup(`🎯 ${section.english} · ${section.hebrew}`, section.decks));
-const levelsGroup = makeDeckGroup("📈 Levels · רָמוֹת", DECKS);
+const levelsGroup = makeDeckGroup(COURSE.id === "he" ? "📈 Levels · רָמוֹת" : "📈 " + uiDot("Levels", "רָמוֹת"), DECKS);
 deckSelect.append(autoOption, levelsGroup);
 
 // Premade decks sit between Auto and the levels, but only in a class game.

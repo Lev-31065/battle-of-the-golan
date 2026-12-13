@@ -173,6 +173,32 @@ function uiPair(english, hebrew) {
 
 const RTL_LANGS = new Set(["he"]);
 
+// ---------- The answers (the language you learn) ----------
+// The answers of the questions are in the course's levels: Spanish in the Spanish course (levels-es.js).
+// The German course still plays the Hebrew levels until it has its own, so its answers stay Hebrew.
+const ANSWER_LANG = COURSE.id === "es" ? "es" : "he";
+const ANSWER_RTL = RTL_LANGS.has(ANSWER_LANG);
+// The language of the questions (the prompt): English, except in a level whose question is itself Hebrew.
+const PROMPT_LANG = "en";
+// The phone voice for each language (speech.js). Spanish: Latin American (Mexico, then US Spanish).
+const VOICE_CODES = {
+  he: { lang: "he-IL", prefer: ["he", "iw"] },
+  en: { lang: "en-US", prefer: ["en"] },
+  es: { lang: "es-MX", prefer: ["es-mx", "es-us", "es-419", "es"] },
+  de: { lang: "de-DE", prefer: ["de-de", "de"] },
+};
+
+// Bots get names that fit the course (rules.js has the Hebrew ones).
+if (COURSE.id === "es") {
+  RACE.botNames = ["🤖 Sofía", "🤖 Mateo", "🤖 Valentina", "🤖 Diego", "🤖 Camila", "🤖 Lucas", "🤖 Isabela", "🤖 Tomás", "🤖 Lupita"];
+  CTF_BOTS.names = ["🤖 Pablo", "🤖 Lucía", "🤖 Santiago", "🤖 Ximena", "🤖 Emilio", "🤖 Renata", "🤖 Joaquín", "🤖 Paula"];
+  PUBLIC.animals = [
+    ["🦊", "Zorro"], ["🦅", "Águila"], ["🦌", "Venado"], ["🐐", "Cabra"], ["🐺", "Lobo"], ["🐻", "Oso"],
+    ["🦁", "León"], ["🐆", "Jaguar"], ["🦉", "Búho"], ["🐬", "Delfín"], ["🐢", "Tortuga"], ["🐇", "Conejo"],
+    ["🐎", "Caballo"], ["🦙", "Llama"],
+  ];
+}
+
 // Write two lines into an element: the top one (class "he": big) and the bottom one (class "en").
 // (The class names are from the first course: "he" = the TOP line, whatever language it is.)
 function setTwoLines(element, top, topLang, bottom, bottomLang) {

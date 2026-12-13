@@ -33,11 +33,11 @@ if (canSpeak) {
 // Find a voice for a language. "he" = Hebrew (some older Androids call it "iw"), "en" = English.
 function pickVoice(lang) {
   if (voices.length === 0) loadVoices(); // the list may have arrived late
-  const codes = lang === "he" ? ["he", "iw"] : ["en"];
-  const all = voices.filter((v) => {
-    const code = v.lang.toLowerCase().replace("_", "-");
-    return codes.some((c) => code === c || code.startsWith(c + "-"));
-  });
+  // (VOICE_CODES in course.js: the codes to look for, best first. Spanish: Mexico, then US Spanish, then any.)
+  const codes = (VOICE_CODES[lang] || VOICE_CODES.en).prefer;
+  const fits = (v, c) => { const code = v.lang.toLowerCase().replace("_", "-"); return code === c || code.startsWith(c + "-"); };
+  let all = [];
+  for (const c of codes) { all = voices.filter((v) => fits(v, c)); if (all.length > 0) break; }
   // Prefer voices that live ON the phone. Online voices can fail without a sound.
   const onPhone = all.filter((v) => v.localService);
   const matching = onPhone.length > 0 ? onPhone : all;
@@ -72,6 +72,8 @@ const wordCardHebrew = document.getElementById("word-card-hebrew");
 
 function showWordCard(entry) {
   wordCardEnglish.textContent = entry.english;
+  wordCardHebrew.lang = ANSWER_LANG;
+  wordCardHebrew.dir = ANSWER_RTL ? "rtl" : "ltr";
   wordCardHebrew.textContent = entry.hebrew;
   wordCardEl.hidden = false;
 }
@@ -176,7 +178,7 @@ const voiceProblemShown = {};
 function reportVoiceProblem(why, line, voiceName) {
   if (voiceProblemShown[line.lang] || typeof showToast !== "function") return;
   voiceProblemShown[line.lang] = true;
-  const language = line.lang === "he" ? "Hebrew" : "English";
+  const language = { he: "Hebrew", es: "Spanish", de: "German" }[line.lang] || "English";
   // The tip first: restarting the phone fixed Daniel's Pixel (2026-11-12). The details after it help us debug.
   showToast(`🗣️ ${language} voice isn't working. Try restarting your phone. (${why} · voice: ${voiceName || "phone's choice"} · voices: ${voices.length})`,
     line.lang === "he"
@@ -197,10 +199,10 @@ function withoutNikud(text) {
 function speakText(line, finish, attempt = 0) {
   const text = attempt >= 2 && line.lang === "he" ? withoutNikud(line.text) : line.text;
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = line.lang === "he" ? "he-IL" : "en-US";
+  utterance.lang = (VOICE_CODES[line.lang] || VOICE_CODES.en).lang;
   const voice = attempt === 0 ? pickVoice(line.lang) : null;
   if (voice) utterance.voice = voice;
-  utterance.rate = attempt >= 2 ? 1 : line.lang === "he" ? VOICE.hebrewRate : VOICE.englishRate;
+  utterance.rate = attempt >= 2 ? 1 : line.lang !== "en" ? VOICE.hebrewRate : VOICE.englishRate; // (the language you learn: a little slower)
   let started = false;
   const token = speechToken;
   let failed = false; // this try failed (a retry, if any, keeps its own watch)
@@ -240,7 +242,7 @@ function speakText(line, finish, attempt = 0) {
 function englishLine(entry) {
   return entry.promptHe ? { text: entry.hebrew, lang: "he" } : { text: entry.english, lang: "en" };
 }
-function hebrewLine(entry) { return { text: entry.hebrew, lang: "he", file: entry.audio }; }
+function hebrewLine(entry) { return { text: entry.hebrew, lang: ANSWER_LANG, file: entry.audio }; } // (the answer: Spanish in the Spanish course)
 
 // The 🗣️ button: voice on or off.
 function toggleVoice() {

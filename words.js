@@ -24,7 +24,7 @@
 // "I" and "we" don't, because they follow the player's own choice.
 // ⚠️ Please have a Hebrew teacher double-check the nikud (vowel marks).
 
-const LEVELS = [
+const LEVELS_HE = [
   // ---------- The very first steps: reading the letters (Daniel 2026-12-09) ----------
   // basics: true = these three come before everything else, have no B part, are left out of the
   // review checkpoints, and Auto never STARTS here (only someone who finds even Nouns too hard
@@ -836,6 +836,10 @@ const LEVELS = [
   },
 ];
 
+// The levels of THIS course (course.js): the Spanish course has its own (levels-es.js).
+const SPANISH_LEVELS = COURSE.id === "es" && typeof LEVELS_ES !== "undefined" && LEVELS_ES.length > 0;
+const LEVELS = SPANISH_LEVELS ? LEVELS_ES : LEVELS_HE;
+
 // ---------- Level names: A and B ----------
 // Every level has an A part (its new words) and, from level 2 on, a B part.
 // So the order is 1, 2A, 2B, 3A, 3B ... with review checkpoints (✅) in between.
@@ -876,14 +880,17 @@ LEVELS.forEach((level, index) => {
   // would be confusing).
   const plain = level.basics || index === FIRST_MAIN;
   level.number = plain ? String(index + 1) : (index + 1) + "A";     // shown in English, like "3A"
-  level.numberHe = plain ? String(index + 1) : (index + 1) + "א";   // shown in Hebrew, like "3א"
+  level.numberHe = plain ? String(index + 1) : (index + 1) + (SPANISH_LEVELS ? "A" : "א"); // shown in Hebrew, like "3א"
   // (A level with its own question line, like "Find the same letter", gives it to each word.)
   if (level.ask) for (const word of level.words) word.ask = level.ask;
   rememberHome(level.words, level);
 });
 
 // The review checkpoints: each one comes right after the B part of this level.
-const CHECKPOINTS = ["level-5", "level-10", "level-12", "level-participles", "level-real-plans", "level-real-health"];
+const CHECKPOINTS = SPANISH_LEVELS ? CHECKPOINTS_ES
+  : ["level-5", "level-10", "level-12", "level-participles", "level-real-plans", "level-real-health"];
+// The B lists of this course (levels-b.js for Hebrew, levels-es.js for Spanish).
+const COURSE_B = SPANISH_LEVELS ? LEVEL_B_ES : (typeof LEVEL_B !== "undefined" ? LEVEL_B : {});
 
 // DECKS = every level in order: 1, 2A, 2B, 3A, 3B ... with the checkpoints in between.
 const DECKS = [];
@@ -894,15 +901,15 @@ LEVELS.forEach((level, index) => {
   let ownB = [];
   if (level.basics) return; // the reading basics: no B part, and not in the checkpoints
   if (index > FIRST_MAIN) {
-    ownB = (typeof LEVEL_B !== "undefined" && LEVEL_B[level.id]) || [];
+    ownB = COURSE_B[level.id] || [];
     const deckB = {
       // Named after its level's id ("level-11" → "review-11"), not its number, so the ids
       // never change when a level is added in the middle. (Saved Auto levels use these ids.)
       id: level.id.replace("level-", "review-"),
       number: upTo + "B",
-      numberHe: upTo + "ב",
+      numberHe: upTo + (SPANISH_LEVELS ? "B" : "ב"),
       english: `${level.english} + earlier topics`,
-      hebrew: `${level.hebrew} + נוֹשְׂאִים קוֹדְמִים`,
+      hebrew: SPANISH_LEVELS ? `${level.hebrew} + temas anteriores` : `${level.hebrew} + נוֹשְׂאִים קוֹדְמִים`,
       review: true,
       newLevel: level,                              // its A part (a few random A words get mixed in)
       earlier: wordsSoFar.flat(),                   // everything before it (a few get mixed in)
@@ -921,7 +928,7 @@ LEVELS.forEach((level, index) => {
       number: "✅" + checkpointNumber,
       numberHe: "✅" + checkpointNumber,
       english: `Review checkpoint: levels ${FIRST_MAIN + 1}–${upTo}`,
-      hebrew: `נְקֻדַּת חֲזָרָה: רָמוֹת ${FIRST_MAIN + 1}–${upTo}`,
+      hebrew: SPANISH_LEVELS ? `Repaso: niveles ${FIRST_MAIN + 1}–${upTo}` : `נְקֻדַּת חֲזָרָה: רָמוֹת ${FIRST_MAIN + 1}–${upTo}`,
       checkpoint: true,
       parts: wordsSoFar.map((part) => part),        // each earlier level's words, kept apart
       words: wordsSoFar.flat(),                     // all of them (for mastery)
@@ -2887,6 +2894,9 @@ const TOPIC_DECKS = [
     ],
   },
 ];
+
+// The premade decks are for learning Hebrew only (Daniel 2026-12-13: no teacher decks for Spanish).
+if (SPANISH_LEVELS) TOPIC_DECKS.length = 0;
 
 // Get the premade decks ready, like the levels: label them, and make the feminine copies.
 for (const topic of TOPIC_DECKS) {

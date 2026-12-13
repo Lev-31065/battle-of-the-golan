@@ -156,8 +156,8 @@ function showNewQuestion() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "quiz-choice";
-    button.lang = "he";
-    button.dir = "rtl";            // Hebrew reads right-to-left
+    button.lang = ANSWER_LANG;
+    button.dir = ANSWER_RTL ? "rtl" : "ltr"; // Hebrew reads right-to-left (Spanish: left-to-right)
     button.textContent = hebrew;
     button.dataset.key = index + 1;  // shows a small 1–4 for keyboard players
     button.addEventListener("click", () => choose(button));

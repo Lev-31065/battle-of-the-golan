@@ -178,6 +178,8 @@ Turn your phone sideways to see more of the map! | ¡Gira tu celular para ver m�
 
 # ----- Questions -----
 How do you say this in Hebrew? | ¿Cómo se dice esto en español? | Wie sagt man das auf Deutsch? | en=How do you say this in Spanish? | he=איך אומרים את זה בגרמנית?
+Levels | Niveles | Stufen
+Auto: a level for each player | Auto: un nivel para cada jugador | Auto: ein Level für jeden Spieler
 ✅ Correct! | ✅ ¡Correcto! | ✅ Richtig!
 ❌ The answer is {} | ❌ La respuesta es {} | ❌ Die Antwort ist {}
 Next question in {}… | Siguiente pregunta en {}… | Nächste Frage in {}…

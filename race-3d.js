@@ -1377,7 +1377,7 @@ function paintGate(g, W, H, info) {
   for (let lane = 0; lane < 3; lane++) {
     const tried = info && info.wrong && info.wrong[lane];
     roundedBox(g, lane * laneW + 16, top, laneW - 32, panelH, panelH * 0.12, tried ? "#64748b" : LANE_COLORS[lane], "#ffffff", 6);
-    drawTextInBox(g, tried ? "✗ " + info.choices[lane] : info ? info.choices[lane] : "?", lane * laneW + laneW / 2, top + panelH / 2, laneW - 40, panelH, 200, tried ? "#cbd5e1" : "#ffffff", true); // (a wrong one keeps its words, grayed out: Daniel 2026-12-10)
+    drawTextInBox(g, tried ? "✗ " + info.choices[lane] : info ? info.choices[lane] : "?", lane * laneW + laneW / 2, top + panelH / 2, laneW - 40, panelH, 200, tried ? "#cbd5e1" : "#ffffff", ANSWER_RTL); // (a wrong one keeps its words, grayed out: Daniel 2026-12-10)
   }
 }
 
@@ -1419,7 +1419,7 @@ function makeSigns() {
     const board = pictureBoard(half * 2, 4.4, 1200, 100, (g, W, H) => {
       g.fillStyle = seg.line === "start" ? "#1d4ed8" : "#0e7490"; g.fillRect(0, 0, W, H);
       g.fillStyle = "#ffffff"; g.fillRect(0, 6, W, 6); g.fillRect(0, H - 12, W, 6);
-      drawTextInBox(g, text, W / 2, H / 2, W, H * 0.8, 400, "#ffffff", true);
+      drawTextInBox(g, text, W / 2, H / 2, W, H * 0.8, 400, "#ffffff", COURSE.id === "he");
     });
     board.position.set(0, tall - 2.2, 0);
     group.add(board);
