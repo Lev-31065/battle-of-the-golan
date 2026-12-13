@@ -44,6 +44,18 @@ document.getElementById("menu-close").addEventListener("click", closeFarmMenu);
 farmMenu.addEventListener("click", (event) => { if (event.target === farmMenu) closeFarmMenu(); }); // (tap the dark part = close)
 
 // ---------- Building the farm ----------
+// (Made much nicer on 2026-12-13, Daniel: "better grass, way better graphics, it should look nice":
+// a painted grass picture, tufts and flowers, a sky that fades to pale at the horizon, drifting
+// clouds, soft shadows from the sun, fuller trees and bushes, and a barn with more details.)
+const FARM_LOOK = {
+  skyTop: 0x3f8bd8, skyMid: 0x86c1ee, skyLow: 0xe4f2fb, // the sky: deep blue up high, pale near the ground
+  sunColor: 0xfff0d2, sunPower: 0.85,                    // the sun (it casts the shadows)
+  skyLight: 0.62,                                        // the soft light from the whole sky
+  shadowSize: 2048,                                      // how sharp the shadows are (a picture this many pixels wide)
+  grassRepeat: 9,                                        // the grass picture repeats every this many units
+  tufts: 650, flowers: 220,                              // how many little grass tufts and flowers grow round the farm
+};
+
 function farmInit() {
   if (farm.ready || farm.failed) return farm.ready;
   if (typeof THREE === "undefined") { farm.failed = true; return false; }
@@ -55,56 +67,160 @@ function farmInit() {
     return false;
   }
   farmCanvas.addEventListener("webglcontextlost", () => { farm.failed = true; farm.running = false; farmCanvas.hidden = true; });
+  // Soft shadows under everything (only the farm has them: it is a small scene, so it stays quick).
+  farm.renderer.shadowMap.enabled = true;
+  farm.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   sledPaints(); // (the paints the vehicles and animals use: race-3d.js)
   const scene = new THREE.Scene();
-  const sky = new THREE.Color(0xa8d8f2);
-  scene.background = sky;
-  scene.fog = new THREE.Fog(sky, 300, 1300);
-  scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x6b7f4a, 0.8));
-  const sun = new THREE.DirectionalLight(0xfff1d6, 0.65);
-  sun.position.set(0.6, 0.9, 0.5);
-  scene.add(sun);
+  const low = new THREE.Color(FARM_LOOK.skyLow);
+  scene.background = low;
+  scene.fog = new THREE.Fog(low, 260, 1250);
+  scene.add(new THREE.HemisphereLight(0xe6f3ff, 0x557a35, FARM_LOOK.skyLight));
+  // The sun: high up, to the right and in front, so the shadows fall back and to the left.
+  const sun = new THREE.DirectionalLight(FARM_LOOK.sunColor, FARM_LOOK.sunPower);
+  sun.position.set(-4 + 70, 110, -4 + 60);
+  sun.target.position.set(-4, 0, -4);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(FARM_LOOK.shadowSize, FARM_LOOK.shadowSize);
+  const S = sun.shadow.camera;
+  S.left = -95; S.right = 95; S.top = 95; S.bottom = -95; S.near = 10; S.far = 320;
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.4;
+  scene.add(sun, sun.target);
   farm.scene = scene;
-  farm.camera = new THREE.PerspectiveCamera(38, 1, 1, 2000);
+  farm.camera = new THREE.PerspectiveCamera(38, 1, 1, 2600);
   farm.paint = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
 
-  scene.add(farmGround());
+  scene.add(farmSky());
+  farm.clouds = farmClouds();
+  scene.add(farm.clouds);
+  const shady = (mesh, casts) => { mesh.receiveShadow = true; mesh.castShadow = Boolean(casts); return mesh; };
+  scene.add(shady(farmGround()));
   scene.add(farmMountains());
-  scene.add(farmBuildings());
+  scene.add(shady(farmBuildings(), true));
+  scene.add(shady(farmPlants(), true));
+  scene.add(shady(farmGrassBits()));
   farm.ready = true;
   return true;
 }
 
-// The ground: grass, flat where the farm is and gently rolling further out.
+// The sky: a huge ball round everything, colored from deep blue at the top to pale at the horizon.
+function farmSky() {
+  const geo = new THREE.SphereGeometry(2200, 32, 16);
+  const top = new THREE.Color(FARM_LOOK.skyTop), mid = new THREE.Color(FARM_LOOK.skyMid), low = new THREE.Color(FARM_LOOK.skyLow);
+  const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3), c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const up = pos.getY(i) / 2200; // -1 … 1
+    if (up < 0.04) c.copy(low);
+    else if (up < 0.3) c.copy(low).lerp(mid, (up - 0.04) / 0.26);
+    else c.copy(mid).lerp(top, Math.min(1, (up - 0.3) / 0.5));
+    colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+  mesh.position.set(0, -60, -200);
+  mesh.renderOrder = -1;
+  return mesh;
+}
+
+// Puffy white clouds far away, drifting slowly sideways (farmFrame moves them).
+function farmClouds() {
+  const group = new THREE.Group();
+  const paint = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, fog: false, emissive: 0x9aa8b8 });
+  const white = rgb3("#ffffff"), under = rgb3("#dfe8f2");
+  for (let k = 0; k < 9; k++) {
+    const B = new MeshBuilder();
+    const puffs = 4 + Math.floor(rand2(k, 2) * 4);
+    for (let j = 0; j < puffs; j++) {
+      const r = 14 + rand2(k, j) * 16;
+      B.blob((j - puffs / 2) * 17 + rand2(j, k) * 8, rand2(k + j, 4) * 8, rand2(k, j + 9) * 14, r * 1.25, r * 0.7, r, white, k * 13 + j, 0.25, white);
+    }
+    B.box(0, -6, 7, puffs * 17, 1, 22, under); // (a flat, slightly gray bottom)
+    const cloud = new THREE.Mesh(B.geometry(), paint);
+    cloud.position.set(-900 + k * 230 + rand2(k, 5) * 120, 150 + rand2(k, 6) * 110, -620 - rand2(k, 7) * 320);
+    cloud.userData.speed = 1.5 + rand2(k, 8) * 2.5;
+    group.add(cloud);
+  }
+  return group;
+}
+
+// The grass picture: thousands of little blades in different greens, painted once and repeated
+// all over the ground. (The ground's own colors, below, add big soft light and dark patches.)
+function farmGrassPicture() {
+  const size = 512, pic = document.createElement("canvas");
+  pic.width = pic.height = size;
+  const g = pic.getContext("2d");
+  g.fillStyle = "#5f9a3b";
+  g.fillRect(0, 0, size, size);
+  // (Soft blotches first, so it is never one flat green. Drawn 9 times shifted, so the picture tiles with no seam.)
+  const wrap = (draw) => { for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) { g.save(); g.translate(dx, dy); draw(); g.restore(); } };
+  for (let k = 0; k < 120; k++) {
+    const x = rand2(k, 1) * size, y = rand2(k, 2) * size, r = 20 + rand2(k, 3) * 60;
+    const light = rand2(k, 4) > 0.5;
+    wrap(() => {
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, light ? "rgba(170, 210, 90, 0.18)" : "rgba(40, 90, 30, 0.16)");
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      g.fillStyle = grad;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    });
+  }
+  // The blades: short strokes leaning a little, dark ones first and light ones on top.
+  const greens = ["#3a7026", "#457f2c", "#4f8c32", "#5b9939", "#68a640", "#76b149", "#86bc55", "#9cc965"];
+  for (let pass = 0; pass < greens.length; pass++) {
+    g.strokeStyle = greens[pass];
+    g.lineWidth = pass < 3 ? 1.6 : 1.2;
+    g.beginPath();
+    for (let k = 0; k < 2200; k++) {
+      const x = rand2(k + pass * 7919, 11) * size, y = rand2(k, pass * 31 + 12) * size;
+      const len = 4 + rand2(k, pass + 50) * 7, lean = (rand2(k + 3, pass) - 0.5) * 5;
+      for (const dx of x < 12 ? [0, size] : x > size - 12 ? [0, -size] : [0]) {
+        for (const dy of y < 12 ? [0, size] : y > size - 12 ? [0, -size] : [0]) {
+          g.moveTo(x + dx, y + dy);
+          g.lineTo(x + dx + lean, y + dy - len);
+        }
+      }
+    }
+    g.stroke();
+  }
+  const texture = new THREE.CanvasTexture(pic);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = Math.min(8, farm.renderer.capabilities.getMaxAnisotropy());
+  return texture;
+}
+
+// The ground: the grass picture all over, flat where the farm is and gently rolling further out.
 function farmGround() {
-  const size = 1400, cells = 100, step = size / cells;
-  const B = new MeshBuilder();
-  const grass = rgb3("#74b348"), grassDark = rgb3("#5a9636");
+  const size = 1400, cells = 120;
+  const geo = new THREE.PlaneGeometry(size, size, cells, cells);
+  geo.rotateX(-Math.PI / 2);
   const height = (x, z) => {
     const away = Math.max(0, Math.hypot(x / 90, z / 70) - 1);       // 0 on the farm, growing further out
     return rough2(x * 0.012, z * 0.012) * Math.min(1, away) * 14 + Math.min(1, away) * 2;
   };
-  // (Each corner gets its own shade of green, so the grass changes softly instead of in squares.)
-  const corner = (x, z) => B.vert(x, height(x, z), z, mix3(grass, grassDark, 0.5 + rough2(x * 0.03 + 3, z * 0.03) * 0.6));
-  for (let i = 0; i < cells; i++) {
-    for (let j = 0; j < cells; j++) {
-      const x0 = -size / 2 + i * step, z0 = -size / 2 + j * step, x1 = x0 + step, z1 = z0 + step;
-      corner(x0, z0); corner(x0, z1); corner(x1, z1);
-      corner(x0, z0); corner(x1, z1); corner(x1, z0);
-    }
+  const pos = geo.attributes.position, uv = geo.attributes.uv, colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    pos.setY(i, height(x, z));
+    uv.setXY(i, x / FARM_LOOK.grassRepeat, z / FARM_LOOK.grassRepeat);
+    // Big soft patches of lighter and darker grass, and a little yellower far away (dry summer hills).
+    const patch = rough2(x * 0.025 + 3, z * 0.025) * 0.16 + noise2(x * 0.08, z * 0.08) * 0.05;
+    const far = Math.min(1, Math.hypot(x, z) / 600);
+    colors[i * 3] = 0.94 + patch + far * 0.12;
+    colors[i * 3 + 1] = 0.94 + patch + far * 0.04;
+    colors[i * 3 + 2] = 0.94 + patch - far * 0.1;
   }
-  // (No dirt pen any more: the animals walk free on the grass. Daniel 2026-12-13)
-  const g = B.geometry();
-  g.computeVertexNormals();
-  return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: farmGrassPicture(), vertexColors: true }));
 }
 
 // Far away behind the farm: green hills, and Mt Hermon with snow on top.
 function farmMountains() {
   const B = new MeshBuilder();
-  const hill = rgb3("#5d8a4a"), rock = rgb3("#7f8fa6"), snow = rgb3("#f8fafc");
+  const hill = rgb3("#5f8f4a"), hill2 = rgb3("#7a9c58"), rock = rgb3("#8a97ab"), snow = rgb3("#f8fafc");
   const peak = (x, z, r, h, col, top) => {
-    const sides = 9;
+    const sides = 11;
     for (let k = 0; k < sides; k++) {
       const a0 = k / sides * Math.PI * 2, a1 = (k + 1) / sides * Math.PI * 2;
       const wob0 = 1 + rand2(k, x) * 0.25, wob1 = 1 + rand2((k + 1) % sides, x) * 0.25;
@@ -119,47 +235,149 @@ function farmMountains() {
   peak(-60, -760, 330, 170, rock, snow);     // Mt Hermon
   peak(-420, -700, 200, 105, rock, snow);
   peak(300, -720, 220, 115, rock, snow);
-  for (let k = 0; k < 9; k++) peak(-600 + k * 150 + rand2(k, 3) * 60, -470 - rand2(k, 4) * 60, 90 + rand2(k, 5) * 50, 40 + rand2(k, 6) * 35, hill);
+  for (let k = 0; k < 9; k++) peak(-600 + k * 150 + rand2(k, 3) * 60, -470 - rand2(k, 4) * 60, 90 + rand2(k, 5) * 50, 40 + rand2(k, 6) * 35, k % 2 ? hill : hill2);
   return new THREE.Mesh(B.geometry(), farm.paint);
 }
 
-// The barn, hay bales, a water trough and some trees.
+// The barn, hay bales, a water trough and stepping stones to the barn door.
 function farmBuildings() {
   const B = new MeshBuilder();
-  const red = rgb3("#b4302a"), redDark = rgb3("#8f2420"), white = rgb3("#f5f5f4"), roof = rgb3("#4b5563");
-  const wood = rgb3("#8b5a2b"), woodDark = rgb3("#6b4423"), hay = rgb3("#e3b94f"), hayDark = rgb3("#c99a2e");
-  // The barn: red walls, a gray roof with two slopes, a big white-framed door facing me.
+  const red = rgb3("#b4302a"), redDark = rgb3("#8f2420"), white = rgb3("#f5f5f4"), roof = rgb3("#4b5563"), roofDark = rgb3("#3b4452");
+  const woodDark = rgb3("#6b4423"), hay = rgb3("#e3b94f"), hayDark = rgb3("#c99a2e"), stone = rgb3("#9a9488"), glass = rgb3("#2c3e50");
+  // The barn: red walls on a low stone base, a gray roof with two slopes, a big white-framed door facing me.
   const bx = FARM.barn.x, bz = FARM.barn.z, W = 26, D = 20, H = 12, top = 21;
-  B.box(bx, H / 2, bz, W, H, D, red);
+  B.box(bx, 0.6, bz, W + 1.2, 1.2, D + 1.2, stone);           // the stone base
+  B.box(bx, H / 2 + 0.6, bz, W, H - 1.2 + 0.01, D, red);
+  // (Boards: thin darker lines up the walls.)
   const l = bx - W / 2, r = bx + W / 2, f = bz + D / 2, b = bz - D / 2;
-  B.tri([l, H, f], [r, H, f], [bx, top, f], red);           // the front gable
-  B.tri([l, H, b], [r, H, b], [bx, top, b], redDark);       // the back gable
+  for (let k = 1; k < 13; k++) { const x = l + k * W / 13; if (Math.abs(x - bx) > 5.6) B.box(x, H / 2 + 0.6, f + 0.06, 0.18, H - 1.2, 0.1, redDark); }
+  for (let k = 1; k < 10; k++) for (const s of [-1, 1]) B.box(bx + s * (W / 2 + 0.06), H / 2 + 0.6, b + k * D / 10, 0.1, H - 1.2, 0.18, redDark);
+  B.tri([l, H, f], [r, H, f], [bx, top, f], red);             // the front gable
+  B.tri([l, H, b], [r, H, b], [bx, top, b], redDark);         // the back gable
+  // The roof (with a little overhang) and a white trim along its front edges.
   B.quad([l - 1.5, H - 1, f + 1.5], [bx, top + 0.6, f + 1.5], [bx, top + 0.6, b - 1.5], [l - 1.5, H - 1, b - 1.5], roof);
-  B.quad([r + 1.5, H - 1, f + 1.5], [bx, top + 0.6, f + 1.5], [bx, top + 0.6, b - 1.5], [r + 1.5, H - 1, b - 1.5], shade3(roof, 0.85));
-  B.box(bx, 4.5, f + 0.15, 10, 9, 0.3, redDark);            // the door
-  for (const s of [-1, 1]) B.box(bx + s * 5, 4.5, f + 0.3, 0.8, 9, 0.4, white); // its white frame
-  B.box(bx, 9, f + 0.3, 10.8, 0.8, 0.4, white);
-  for (const s of [-1, 1]) B.tube([bx - 4.6 * s, 0.4, f + 0.45], 0.35, [bx + 4.6 * s, 8.6, f + 0.45], 0.35, 4, white); // the white X
-  B.box(bx, 15.5, f + 0.3, 4, 3, 0.4, white);              // the hayloft window
+  B.quad([r + 1.5, H - 1, f + 1.5], [bx, top + 0.6, f + 1.5], [bx, top + 0.6, b - 1.5], [r + 1.5, H - 1, b - 1.5], roofDark);
+  for (const s of [-1, 1]) B.tube([bx + s * (W / 2 + 1.5), H - 1.1, f + 1.6], 0.35, [bx, top + 0.5, f + 1.6], 0.35, 4, white);
+  B.tube([bx, top + 0.75, f + 1.6], 0.3, [bx, top + 0.75, b - 1.6], 0.3, 4, roofDark); // the ridge
+  // White corner posts.
+  for (const [x, z] of [[l, f], [r, f], [l, b], [r, b]]) B.box(x, H / 2 + 0.6, z, 0.8, H - 1.2, 0.8, white);
+  // The big door, its white frame and the white X.
+  B.box(bx, 4.5 + 0.6, f + 0.15, 10, 9, 0.3, redDark);
+  for (const s of [-1, 1]) B.box(bx + s * 5, 4.5 + 0.6, f + 0.3, 0.8, 9, 0.4, white);
+  B.box(bx, 9.6, f + 0.3, 10.8, 0.8, 0.4, white);
+  for (const s of [-1, 1]) B.tube([bx - 4.6 * s, 1.0, f + 0.45], 0.35, [bx + 4.6 * s, 9.2, f + 0.45], 0.35, 4, white);
+  // The hayloft window, and a window on each side of the door.
+  B.box(bx, 15.5, f + 0.3, 4, 3, 0.4, white);
   B.box(bx, 15.5, f + 0.45, 3, 2.2, 0.3, rgb3("#3f2a14"));
-  // (No fence any more: the animals are free. Daniel 2026-12-13)
+  for (const s of [-1, 1]) {
+    B.box(bx + s * 9, 7.5, f + 0.3, 3.4, 3.4, 0.3, white);
+    B.box(bx + s * 9, 7.5, f + 0.45, 2.6, 2.6, 0.3, glass);
+    B.box(bx + s * 9, 7.5, f + 0.62, 0.25, 2.6, 0.1, white);
+    B.box(bx + s * 9, 7.5, f + 0.62, 2.6, 0.25, 0.1, white);
+  }
+  // A little cupola on the roof, with a weathervane (a rooster-ish arrow).
+  B.box(bx, top + 2.2, bz, 3.2, 3.2, 3.2, white);
+  B.quad([bx - 2.3, top + 3.7, bz + 2.3], [bx + 2.3, top + 3.7, bz + 2.3], [bx, top + 5.6, bz], [bx, top + 5.6, bz], roof);
+  B.quad([bx + 2.3, top + 3.7, bz - 2.3], [bx - 2.3, top + 3.7, bz - 2.3], [bx, top + 5.6, bz], [bx, top + 5.6, bz], roofDark);
+  B.tri([bx - 2.3, top + 3.7, bz - 2.3], [bx - 2.3, top + 3.7, bz + 2.3], [bx, top + 5.6, bz], roof);
+  B.tri([bx + 2.3, top + 3.7, bz + 2.3], [bx + 2.3, top + 3.7, bz - 2.3], [bx, top + 5.6, bz], roofDark);
+  const iron = rgb3("#2d2d2d");
+  B.tube([bx, top + 5.6, bz], 0.12, [bx, top + 8.4, bz], 0.12, 4, iron);
+  B.tube([bx - 1.6, top + 7.6, bz], 0.1, [bx + 1.6, top + 7.6, bz], 0.1, 4, iron);
+  B.tri([bx + 1.6, top + 7.2, bz], [bx + 1.6, top + 8.0, bz], [bx + 2.4, top + 7.6, bz], iron);
   // Hay bales: round ones, rolled up, beside the barn.
   const bale = (x, z, y) => {
-    B.tube([x - 2.2, (y || 0) + 2.4, z], 2.4, [x + 2.2, (y || 0) + 2.4, z], 2.4, 10, hay, true);
-    B.tube([x - 2.25, (y || 0) + 2.4, z], 1.2, [x + 2.25, (y || 0) + 2.4, z], 1.2, 10, hayDark, true);
+    B.tube([x - 2.2, (y || 0) + 2.4, z], 2.4, [x + 2.2, (y || 0) + 2.4, z], 2.4, 12, hay, true);
+    B.tube([x - 2.25, (y || 0) + 2.4, z], 1.2, [x + 2.25, (y || 0) + 2.4, z], 1.2, 12, hayDark, true);
   };
   bale(bx + W / 2 + 5, bz + 4);
   bale(bx + W / 2 + 5, bz - 2);
   bale(bx + W / 2 + 5, bz + 1, 4.4);
   // A wooden water trough.
   B.box(-6, 1.1, -10, 8, 2.2, 2.6, woodDark);
-  B.box(-6, 2.0, -10, 7, 0.4, 1.8, rgb3("#60a5fa"));
-  // Trees: a trunk, and a lumpy round top of leaves.
-  const tree = (x, z, s) => {
-    B.tube([x, 0, z], 0.9 * s, [x, 7 * s, z], 0.6 * s, 6, rgb3("#6b4423"));
-    B.blob(x, 9 * s, z, 5 * s, 4.5 * s, 5 * s, rgb3(rand2(x, z) > 0.5 ? "#3f7d2c" : "#4a8f33"), Math.round(x * 7 + z), 0.35);
+  B.box(-6, 2.0, -10, 7, 0.4, 1.8, rgb3("#4f9be8"));
+  // Stepping stones from the front of the farm up to the barn door, winding a little.
+  for (let k = 0; k < 9; k++) {
+    const z = f + 3 + k * 3.6, x = bx + Math.sin(k * 0.7) * 2.2;
+    B.blob(x, 0.02, z, 1.5 + rand2(k, 3) * 0.4, 0.18, 1.2 + rand2(k, 4) * 0.3, shade3(stone, 0.95 + rand2(k, 5) * 0.15), k + 40, 0.2);
+  }
+  return new THREE.Mesh(B.geometry(), farm.paint);
+}
+
+// Trees (round leafy ones and a few tall pines behind), and bushes. They cast soft shadows.
+function farmPlants() {
+  const B = new MeshBuilder();
+  const bark = rgb3("#6b4423"), leaves = ["#3f7d2c", "#4a8f33", "#57a03a", "#356f26"];
+  const leaf = (k) => rgb3(leaves[k % leaves.length]);
+  // A round tree: a trunk that splits, and 4 or 5 lumps of leaves in different greens.
+  const tree = (x, z, s, seed) => {
+    B.tube([x, 0, z], 0.95 * s, [x, 6.5 * s, z], 0.6 * s, 7, bark);
+    B.tube([x, 5.5 * s, z], 0.45 * s, [x - 2 * s, 8.5 * s, z + 0.6 * s], 0.25 * s, 5, bark);
+    B.tube([x, 5.5 * s, z], 0.45 * s, [x + 2 * s, 8.8 * s, z - 0.4 * s], 0.25 * s, 5, bark);
+    const lumps = 4 + Math.floor(rand2(seed, 1) * 2);
+    for (let j = 0; j < lumps; j++) {
+      const an = j / lumps * Math.PI * 2 + seed, out = j === 0 ? 0 : 2.6 * s;
+      const r = (j === 0 ? 4.8 : 3.4 + rand2(seed, j) * 0.9) * s;
+      B.blob(x + Math.cos(an) * out, (j === 0 ? 10.5 : 8.6 + rand2(j, seed) * 2) * s, z + Math.sin(an) * out, r, r * 0.85, r, leaf(seed + j), seed * 11 + j, 0.35);
+    }
   };
-  for (const [x, z, s] of [[-52, -40, 1.3], [-60, -10, 1.1], [-48, 20, 0.9], [8, -46, 1.2], [44, -40, 1.0], [62, -8, 1.3], [58, 26, 1.0], [-70, -60, 1.4], [30, -70, 1.5], [-20, -75, 1.2]]) tree(x, z, s);
+  // A pine: a trunk and 4 cones getting smaller toward the top.
+  const pine = (x, z, s, seed) => {
+    B.tube([x, 0, z], 0.7 * s, [x, 4 * s, z], 0.5 * s, 6, bark);
+    for (let j = 0; j < 4; j++) B.tube([x, (3 + j * 3.4) * s, z], (5.2 - j * 1.1) * s, [x, (8.5 + j * 3.4) * s, z], 0, 8, shade3(rgb3("#2f6b3a"), 0.9 + j * 0.06));
+  };
+  const bush = (x, z, s, seed) => {
+    for (let j = 0; j < 3; j++) B.blob(x + (j - 1) * 2.2 * s, 1.6 * s + rand2(j, seed) * 0.6 * s, z + rand2(seed, j) * 1.5 * s, 2.4 * s, 2 * s, 2.2 * s, leaf(seed + j + 1), seed * 5 + j, 0.3);
+  };
+  let seed = 1;
+  for (const [x, z, s] of [[-52, -40, 1.3], [-62, -12, 1.1], [-56, 22, 0.95], [8, -48, 1.2], [44, -40, 1.0], [64, -8, 1.3], [60, 28, 1.0], [-70, -60, 1.4], [30, -72, 1.5], [-20, -78, 1.2], [-88, 8, 1.2], [86, -30, 1.1]]) tree(x, z, s, seed++);
+  for (const [x, z, s] of [[-40, -62, 1.2], [-30, -66, 1.0], [12, -68, 1.3], [48, -62, 1.1], [-80, -38, 1.2], [78, -54, 1.0], [-100, -70, 1.3], [96, -72, 1.2]]) pine(x, z, s, seed++);
+  // A wood further back, between the farm and the hills (so a phone held upright isn't looking at empty grass).
+  for (let k = 0; k < 60; k++) {
+    const x = -340 + rand2(k, 61) * 680, z = -175 - rand2(k, 62) * 220, s = 1.3 + rand2(k, 63) * 1.0;
+    if (Math.abs(x + 40) < 90 && rand2(k, 65) < 0.65) continue; // (thinner right behind the barn, so Mt Hermon shows)
+    if (rand2(k, 64) < 0.45) pine(x, z, s, seed++); else tree(x, z, s, seed++);
+  }
+  for (const [x, z, s] of [[-36, -26, 0.9], [2, -24, 0.8], [-50, 4, 0.9], [36, 30, 1.0], [-30, 34, 0.8], [52, 6, 0.9], [-70, 36, 1.1], [74, 40, 1.0]]) bush(x, z, s, seed++);
+  return new THREE.Mesh(B.geometry(), farm.paint);
+}
+
+// Little grass tufts and flowers all over the meadow (never on the barn, the path or the parked vehicles).
+function farmGrassBits() {
+  const B = new MeshBuilder();
+  const blades = ["#5d9a38", "#6aa83f", "#7ab64a", "#8cc257"].map(rgb3);
+  const petals = ["#ffffff", "#fde047", "#f9a8d4", "#c4b5fd", "#fb923c"].map(rgb3);
+  const free = (x, z) => {
+    if (x > FARM.barn.x - 18 && x < FARM.barn.x + 26 && z > FARM.barn.z - 14 && z < FARM.barn.z + 13) return false; // the barn and its bales
+    if (x > FARM.park.x - 6 && x < FARM.park.x + 40 && z > FARM.park.z - 7 && z < FARM.park.z + 40) return false;   // the parked vehicles
+    if (Math.abs(x - FARM.barn.x) < 4 && z > FARM.barn.z + 10 && z < FARM.barn.z + 45) return false;               // the stepping stones
+    return Math.abs(x + 6) > 6 || Math.abs(z + 10) > 3;                                                           // the trough
+  };
+  let placed = 0;
+  for (let k = 0; placed < FARM_LOOK.tufts && k < FARM_LOOK.tufts * 3; k++) {
+    const x = -110 + rand2(k, 21) * 220, z = -90 + rand2(k, 22) * 150;
+    if (!free(x, z)) continue;
+    placed++;
+    const s = 0.45 + rand2(k, 23) * 0.45;
+    for (let j = 0; j < 4; j++) {
+      const an = j * 1.6 + k, lean = 0.5 + rand2(j, k) * 0.6;
+      const bx = x + Math.cos(an) * 0.25, bz = z + Math.sin(an) * 0.25;
+      B.tri([bx - 0.14 * s, 0, bz], [bx + 0.14 * s, 0, bz], [bx + Math.cos(an) * lean * s, (1.3 + rand2(k, j + 4) * 0.8) * s, bz + Math.sin(an) * lean * s], blades[(k + j) % blades.length]);
+    }
+  }
+  placed = 0;
+  for (let k = 0; placed < FARM_LOOK.flowers && k < FARM_LOOK.flowers * 3; k++) {
+    const x = -95 + rand2(k, 31) * 190, z = -60 + rand2(k, 32) * 110;
+    if (!free(x, z)) continue;
+    placed++;
+    const h = 0.8 + rand2(k, 33) * 0.6, col = petals[Math.floor(rand2(k, 34) * petals.length)];
+    B.tri([x - 0.06, 0, z], [x + 0.06, 0, z], [x, h, z], blades[0]);
+    for (let j = 0; j < 5; j++) {
+      const a0 = j / 5 * Math.PI * 2, a1 = a0 + 0.9;
+      B.tri([x, h, z], [x + Math.cos(a0) * 0.45, h + 0.05, z + Math.sin(a0) * 0.45], [x + Math.cos(a1) * 0.45, h + 0.05, z + Math.sin(a1) * 0.45], col);
+    }
+    B.box(x, h + 0.08, z, 0.16, 0.08, 0.16, rgb3("#f59e0b"));
+  }
   return new THREE.Mesh(B.geometry(), farm.paint);
 }
 
@@ -204,6 +422,7 @@ function farmFill() {
     holder.position.set(spot.x, 0, spot.z);
     return { id, pet, holder, x: spot.x, z: spot.z, to: farmPenSpot(k * 7 + 2), wait: rand2(k, 11) * 2, speed: 0, seed: k * 7 + 3 };
   }).filter(Boolean);
+  farm.stuff.traverse((o) => { if (o.isMesh) o.castShadow = true; }); // (my animals and vehicles cast soft shadows on the grass)
 }
 
 // A random spot where the animals wander (not in the water trough).
@@ -428,6 +647,10 @@ function farmFrame(now) {
     farmShowFood();
   }
   farmMoveAnimals(time, dt);
+  if (farm.clouds) for (const cloud of farm.clouds.children) { // (the clouds drift slowly by)
+    cloud.position.x += cloud.userData.speed * dt;
+    if (cloud.position.x > 1100) cloud.position.x -= 2200;
+  }
   farmCamera(time);
   farm.renderer.render(farm.scene, farm.camera);
   requestAnimationFrame(farmFrame);
