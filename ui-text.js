@@ -31,6 +31,7 @@ Privacy | Privacidad | Datenschutz
 Close | Cerrar | Schließen
 Got it | Entendido | Verstanden
 Language | Idioma | Sprache
+Pick language to learn | Elige qué idioma aprender | Sprache zum Lernen wählen
 ⭐ {} mastery points to spend | ⭐ {} puntos de dominio para gastar | ⭐ {} Meisterpunkte zum Ausgeben
 ⭐ {} mastery points are waiting: log in to keep them | ⭐ {} puntos de dominio te esperan: inicia sesión para guardarlos | ⭐ {} Meisterpunkte warten auf dich: melde dich an, um sie zu behalten
 ⭐ Every right answer = 1 mastery point | ⭐ Cada respuesta correcta = 1 punto de dominio | ⭐ Jede richtige Antwort = 1 Meisterpunkt

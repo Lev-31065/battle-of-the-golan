@@ -303,7 +303,7 @@ function ctfPicture(dress, size, className) {
   return canvas;
 }
 
-document.getElementById("look-button").addEventListener("click", () => openLooks("look"));
+// (The Looks tile left the ☰ menu: Daniel 2026-12-13. Looks are in the shop.)
 document.getElementById("shop-animals").addEventListener("click", () => openLooks("pet"));
 document.getElementById("shop-vehicles").addEventListener("click", () => openLooks("mount"));
 document.getElementById("lobby-look-button").addEventListener("click", () => openLooks("mount"));

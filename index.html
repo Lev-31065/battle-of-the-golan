@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
   <!-- ?v=… = the version: a new number makes phones download the new file instead of using an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=2026-12-13g">
+  <link rel="stylesheet" href="style.css?v=2026-12-13h">
 </head>
 <body>
   <!-- The canvas is a blank drawing area. All of the map and players are painted onto it by draw.js. -->
@@ -154,10 +154,8 @@
         <div class="home-tiles">
           <!-- A private room for friends or a class, with a room code. -->
           <button id="private-button" class="tile" type="button"><span class="tile-icon">🔒</span><span class="he" lang="he" dir="rtl">חֶדֶר פְּרָטִי</span><span class="en">Private room</span></button>
-          <!-- The shop, on its Looks tab (outfits). Animals and vehicles have their own buttons on the farm. (looks.js) -->
-          <button id="look-button" class="tile" type="button"><span class="tile-icon">👕</span><span class="he" lang="he" dir="rtl">מַרְאֶה</span><span class="en">Looks</span></button>
-          <!-- Which language I learn (course.js). Only while the courses are being tested. -->
-          <button id="course-button" class="tile" type="button" hidden><span class="tile-icon">🌐</span><span class="he" lang="he" dir="rtl">שָׂפָה</span><span class="en">Language</span></button>
+          <!-- Which language I learn (course.js). -->
+          <button id="course-button" class="tile" type="button" hidden><span class="tile-icon">🌐</span><span class="he" lang="he" dir="rtl">אֵיזוֹ שָׂפָה לִלְמֹד</span><span class="en">Pick language to learn</span></button>
           <!-- Only for logged-in players (account.js shows it): -->
           <div id="account-box" class="account-box" hidden>
             <!-- The deck dashboard: make your own decks and host class games (decks.js). -->
@@ -189,9 +187,9 @@
     <div id="course-picker" class="course-picker" hidden>
       <div class="panel course-panel">
         <button id="course-picker-close" class="farm-menu-close" type="button" aria-label="Close">✕</button>
-        <h2 class="course-title">🌐 Pick your language<br><span lang="es">Elige tu idioma</span> · <span lang="he" dir="rtl">בַּחֲרוּ שָׂפָה</span></h2>
+        <h2 class="course-title">🌐 Pick language to learn<br><span lang="es">Elige qué idioma aprender</span> · <span lang="he" dir="rtl">בַּחֲרוּ שָׂפָה לִלְמֹד</span></h2>
         <button class="course-choice" data-course="he" type="button"><span class="course-flag">🇮🇱</span><span class="course-words"><b>Learn Hebrew</b><small>Hebrew · עִבְרִית · from English</small></span></button>
-        <button class="course-choice" data-course="es" type="button"><span class="course-flag">🌎</span><span class="course-words"><b>Learn Spanish</b><small><span lang="es">Español latinoamericano</span> · from English</small></span></button>
+        <button class="course-choice" data-course="es" type="button"><span class="course-flag">🇪🇸</span><span class="course-words"><b>Learn Spanish</b><small><span lang="es">Español latinoamericano</span> · from English</small></span></button>
         <button class="course-choice" data-course="de" type="button"><span class="course-flag">🇩🇪</span><span class="course-words"><b lang="he" dir="rtl">לִלְמֹד גֶּרְמָנִית</b><small><span lang="de">Deutsch</span> · <span lang="he" dir="rtl">מֵעִבְרִית</span></small></span></button>
       </div>
     </div>
@@ -560,33 +558,33 @@
   <!-- PeerJS: a free library that lets browsers connect directly to each other. -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- The game's code. Order matters: each file can use things from the files above it. -->
-  <script src="map.js?v=2026-12-13g"></script>
-  <script src="rules.js?v=2026-12-13g"></script>
-  <script src="ui-text.js?v=2026-12-13g"></script>
-  <script src="course.js?v=2026-12-13g"></script>
-  <script src="sound.js?v=2026-12-13g"></script>
-  <script src="speech.js?v=2026-12-13g"></script>
-  <script src="levels-b.js?v=2026-12-13g"></script>
-  <script src="words.js?v=2026-12-13g"></script>
-  <script src="progress.js?v=2026-12-13g"></script>
-  <script src="account.js?v=2026-12-13g"></script>
-  <script src="stats.js?v=2026-12-13g"></script>
-  <script src="decks.js?v=2026-12-13g"></script>
-  <script src="looks.js?v=2026-12-13g"></script>
-  <script src="quiz.js?v=2026-12-13g"></script>
-  <script src="ctf-draw.js?v=2026-12-13g"></script>
-  <script src="race-track.js?v=2026-12-13g"></script>
-  <script src="race-draw.js?v=2026-12-13g"></script>
-  <script src="three.min.js?v=2026-12-13g"></script>
-  <script src="race-3d.js?v=2026-12-13g"></script>
-  <script src="network.js?v=2026-12-13g"></script>
-  <script src="server.js?v=2026-12-13g"></script>
-  <script src="ctf-server.js?v=2026-12-13g"></script>
-  <script src="ctf-bots.js?v=2026-12-13g"></script>
-  <script src="race-server.js?v=2026-12-13g"></script>
-  <script src="game.js?v=2026-12-13g"></script>
-  <script src="ctf-game.js?v=2026-12-13g"></script>
-  <script src="race-game.js?v=2026-12-13g"></script>
-  <script src="farm.js?v=2026-12-13g"></script>
+  <script src="map.js?v=2026-12-13h"></script>
+  <script src="rules.js?v=2026-12-13h"></script>
+  <script src="ui-text.js?v=2026-12-13h"></script>
+  <script src="course.js?v=2026-12-13h"></script>
+  <script src="sound.js?v=2026-12-13h"></script>
+  <script src="speech.js?v=2026-12-13h"></script>
+  <script src="levels-b.js?v=2026-12-13h"></script>
+  <script src="words.js?v=2026-12-13h"></script>
+  <script src="progress.js?v=2026-12-13h"></script>
+  <script src="account.js?v=2026-12-13h"></script>
+  <script src="stats.js?v=2026-12-13h"></script>
+  <script src="decks.js?v=2026-12-13h"></script>
+  <script src="looks.js?v=2026-12-13h"></script>
+  <script src="quiz.js?v=2026-12-13h"></script>
+  <script src="ctf-draw.js?v=2026-12-13h"></script>
+  <script src="race-track.js?v=2026-12-13h"></script>
+  <script src="race-draw.js?v=2026-12-13h"></script>
+  <script src="three.min.js?v=2026-12-13h"></script>
+  <script src="race-3d.js?v=2026-12-13h"></script>
+  <script src="network.js?v=2026-12-13h"></script>
+  <script src="server.js?v=2026-12-13h"></script>
+  <script src="ctf-server.js?v=2026-12-13h"></script>
+  <script src="ctf-bots.js?v=2026-12-13h"></script>
+  <script src="race-server.js?v=2026-12-13h"></script>
+  <script src="game.js?v=2026-12-13h"></script>
+  <script src="ctf-game.js?v=2026-12-13h"></script>
+  <script src="race-game.js?v=2026-12-13h"></script>
+  <script src="farm.js?v=2026-12-13h"></script>
 </body>
 </html>

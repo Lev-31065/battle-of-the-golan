@@ -17,12 +17,12 @@
 
 const COURSES = {
   he: { id: "he", learn: "he", native: "en", flag: "🇮🇱", learnName: "עִבְרִית", nativeName: "Hebrew" },
-  es: { id: "es", learn: "es", native: "en", flag: "🌎", learnName: "Español", nativeName: "Spanish" },
+  es: { id: "es", learn: "es", native: "en", flag: "🇪🇸", learnName: "Español", nativeName: "Spanish" },
   de: { id: "de", learn: "de", native: "he", flag: "🇩🇪", learnName: "Deutsch", nativeName: "גרמנית" },
 };
 
 // Can players pick a course yet? false = only testers (with ?courses in the address).
-const COURSES_OPEN = false;
+const COURSES_OPEN = true; // (Daniel 2026-12-13: show the language switch to everyone for now)
 
 (function coursesTestLink() {
   try {
