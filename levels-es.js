@@ -1,5 +1,6 @@
 // levels-es.js — the Spanish course (Latin American Spanish, learned from English). Daniel 2026-12-13.
-// Its own 30 levels, from "¡Hola!" to the subjunctive (not a copy of the Hebrew course's order).
+// Its own order (not a copy of the Hebrew course's): 2 number levels, 7 word-only levels, then 30 levels
+// from "¡Hola!" to the subjunctive.
 // words.js uses these instead of its Hebrew levels when the course is Spanish (course.js).
 // There are no premade (teacher) decks in this course: those are for learning Hebrew only.
 //
@@ -56,16 +57,414 @@ function esLines(text, levelId) {
 }
 
 // Add one level (in order). Its id gets "level-" in front, so its B part is "review-…".
-function esLevel({ id, english, spanish, words, b }) {
+// basics: true = a very first step (the numbers): before everything, no B part, not in the checkpoints,
+// and Auto never STARTS there (like the Hebrew course's letter levels).
+// A level with no b list has no B part at all (the word-only levels and ¡Hola!).
+function esLevel({ id, english, spanish, words, b, basics }) {
   const levelId = "level-" + id;
-  LEVELS_ES.push({ id: levelId, english, hebrew: spanish, words: esLines(words, levelId) });
   const listB = esLines(b, levelId);
+  LEVELS_ES.push({ id: levelId, english, hebrew: spanish, words: esLines(words, levelId), basics: Boolean(basics), noB: !listB.length });
   if (listB.length) LEVEL_B_ES[levelId] = listB;
 }
 
 // =====================================================================================
 // THE LEVELS
 // =====================================================================================
+
+// ----- The very first steps: numbers (basics: before everything; Auto only drops here if the words are too hard) -----
+esLevel({
+  id: "es-num-1", basics: true,
+  english: "Numbers 0–20",
+  spanish: "Los números del 0 al 20",
+  words: `
+0 = cero | ocho | once
+1 = uno | once | nueve
+2 = dos | doce | diez
+3 = tres | trece | treinta
+4 = cuatro | catorce | cuarenta
+5 = cinco | quince | cincuenta
+6 = seis | dieciséis | siete
+7 = siete | seis | setenta
+8 = ocho | dieciocho | ochenta
+9 = nueve | nuevo | diecinueve
+10 = diez | dos | doce
+11 = once | uno | quince
+12 = doce | dos | diez
+13 = trece | tres | treinta
+14 = catorce | cuatro | cuarenta
+15 = quince | cinco | cincuenta
+16 = dieciséis | seis | sesenta
+17 = diecisiete | siete | setenta
+18 = dieciocho | ocho | ochenta
+19 = diecinueve | nueve | noventa
+20 = veinte | doce | dos
+`,
+});
+
+esLevel({
+  id: "es-num-2", basics: true,
+  english: "Numbers 21–100",
+  spanish: "Los números del 21 al 100",
+  words: `
+21 = veintiuno | veinteuno | treinta y uno
+22 = veintidós | veinte dos | doce
+23 = veintitrés | treinta y dos | trece
+24 = veinticuatro | catorce | cuarenta y dos
+25 = veinticinco | cincuenta y dos | quince
+26 = veintiséis | dieciséis | sesenta y dos
+27 = veintisiete | setenta y dos | diecisiete
+28 = veintiocho | ochenta y dos | dieciocho
+29 = veintinueve | noventa y dos | diecinueve
+30 = treinta | trece | tres
+31 = treinta y uno | trece y uno | veintiuno
+35 = treinta y cinco | trece y cinco | cincuenta y tres
+40 = cuarenta | catorce | cuatro
+44 = cuarenta y cuatro | catorce y cuatro | cuarenta y catorce
+50 = cincuenta | quince | cinco
+55 = cincuenta y cinco | quince y cinco | cincuenta y quince
+60 = sesenta | setenta | dieciséis
+66 = sesenta y seis | setenta y seis | dieciséis y seis
+70 = setenta | sesenta | diecisiete
+77 = setenta y siete | sesenta y siete | setenta y seis
+80 = ochenta | dieciocho | ocho
+88 = ochenta y ocho | dieciocho y ocho | ochenta y dieciocho
+90 = noventa | nueve | diecinueve
+99 = noventa y nueve | nueve y nueve | noventa y diecinueve
+100 = cien | ciento | mil
+`,
+});
+
+// ----- Words only: no sentences yet (no B part). Auto starts beginners at the first one. -----
+esLevel({
+  id: "es-words-animals",
+  english: "First words: animals",
+  spanish: "Primeras palabras: los animales",
+  words: `
+dog = perro | pero | pelo | gato
+cat = gato | pato | gallo | perro
+bird = pájaro | pato | paso | pez
+fish (alive, in the water) = pez | pescado | pie | pato
+horse = caballo | cabello | camello | cabra
+cow = vaca | vaso | toro | oveja
+pig = cerdo | cero | cordero | perro
+sheep = oveja | abeja | oreja | cabra
+goat = cabra | cebra | cabello | oveja
+hen = gallina | galleta | camino | pato
+rooster = gallo | caballo | gato | pollo
+duck = pato | gato | plato | pájaro
+mouse = ratón | botón | rato | conejo
+rabbit = conejo | consejo | cangrejo | ratón
+bear = oso | ojo | hueso | lobo
+wolf = lobo | loco | oso | zorro
+fox = zorro | gorro | toro | lobo
+lion = león | leche | limón | tigre
+tiger = tigre | tierra | león | tiburón
+elephant = elefante | elegante | jirafa | serpiente
+giraffe = jirafa | girasol | jarra | elefante
+monkey = mono | mano | moto | oso
+snake = serpiente | sartén | siempre | tortuga
+turtle = tortuga | tortilla | torta | rana
+frog = rana | rama | ratón | araña
+spider = araña | arena | rana | abeja
+bee = abeja | oveja | oreja | mosca
+fly (the insect) = mosca | moto | mono | abeja
+butterfly = mariposa | marisco | mariachi | pájaro
+ant = hormiga | amiga | horno | araña
+whale = ballena | botella | tiburón | delfín
+shark = tiburón | timón | ballena | tigre
+dolphin = delfín | dolor | delgado | ballena
+bull = toro | torre | oro | vaca
+donkey = burro | barro | caballo | perro
+camel = camello | caballo | cabello | camión
+owl = búho | humo | huevo | pájaro
+eagle = águila | aguja | agua | pájaro
+pet = mascota | máscara | mosca | mochila
+animal = animal | anillo | ánimo | almohada
+`,
+});
+
+esLevel({
+  id: "es-words-food",
+  english: "First words: food and drinks",
+  spanish: "Primeras palabras: la comida y las bebidas",
+  words: `
+water = agua | aguja | ajo | leche
+milk = leche | lechuga | noche | jugo
+juice = jugo | juego | yogur | agua
+coffee = café | calle | té | leche
+tea = té | café | pan | sal
+bread = pan | papa | pastel | pez
+rice = arroz | arena | maíz | pasta
+egg = huevo | hueso | nuevo | queso
+cheese = queso | beso | hueso | huevo
+meat = carne | carro | café | pescado
+fish (to eat) = pescado | pez | pecado | pollo
+chicken (to eat) = pollo | polo | pavo | pescado
+apple = manzana | mañana | ventana | pera
+orange (the fruit) = naranja | granja | manzana | limón
+banana = plátano | plato | piña | pera
+lemon = limón | melón | león | lima
+strawberry = fresa | frase | mesa | cereza
+grapes = uvas | uñas | peras | papas
+pear = pera | perro | piña | papa
+pineapple = piña | niña | pino | pera
+watermelon = sandía | sandalia | melón | semilla
+potato = papa | papá | pera | pan
+tomato = tomate | tomar | chocolate | aguacate
+avocado = aguacate | abogado | aguacero | tomate
+onion = cebolla | botella | ceja | ajo
+garlic = ajo | ojo | agua | sal
+carrot = zanahoria | zapato | sandía | cebolla
+corn = maíz | más | arroz | país
+salt = sal | sol | sopa | azúcar
+sugar = azúcar | azul | zapato | sal
+soup = sopa | ropa | jabón | sal
+cake = pastel | pastilla | papel | pan
+cookie = galleta | gallina | maleta | pastel
+chocolate = chocolate | caramelo | café | tomate
+ice cream = helado | hielo | lado | queso
+salad = ensalada | almohada | espalda | sopa
+beans = frijoles | fresas | frío | arroz
+breakfast = desayuno | despacio | almuerzo | cena
+lunch = almuerzo | almohada | desayuno | cena
+dinner = cena | cine | almuerzo | comida
+food = comida | comedor | camino | bebida
+drink (something to drink) = bebida | bebé | comida | botella
+`,
+});
+
+esLevel({
+  id: "es-words-home-school",
+  english: "First words: home and school",
+  spanish: "Primeras palabras: la casa y la escuela",
+  words: `
+house = casa | caza | cosa | cama
+bedroom = cuarto | cuatro | cuadro | baño
+kitchen = cocina | coche | cochino | baño
+bathroom = baño | año | bajo | cuarto
+bed = cama | casa | cara | mesa
+table = mesa | misa | cama | silla
+chair = silla | sello | mesa | sillón
+door = puerta | puerto | perro | ventana
+window = ventana | venta | mañana | puerta
+roof = techo | hecho | pecho | piso
+wall = pared | parque | red | puerta
+garden = jardín | jabón | jarra | parque
+key = llave | llama | lluvia | puerta
+cell phone = celular | cereal | célula | computadora
+computer = computadora | comprador | televisión | celular
+lamp = lámpara | lápiz | lata | luz
+light = luz | lunes | voz | lámpara
+mirror = espejo | espada | conejo | ventana
+school = escuela | escoba | cuchara | clase
+teacher (m.) = maestro | maestra | ministro | estudiante
+student = estudiante | estudio | escuela | maestro
+book = libro | libre | libra | cuaderno
+notebook = cuaderno | cuadro | cuarto | libro
+pencil = lápiz | lámpara | lápices | pluma
+pen = pluma | pelo | playa | lápiz
+paper = papel | papá | pastel | pared
+backpack = mochila | mejilla | maleta | cuaderno
+eraser = borrador | borrar | brazo | lápiz
+scissors = tijeras | tierra | tenedor | regla
+ruler = regla | regalo | reina | tijeras
+homework = tarea | tarde | tierra | examen
+test / exam = examen | ejemplo | examinar | tarea
+class = clase | casa | clave | escuela
+clock = reloj | rojo | ropa | radio
+car = carro | caro | carta | camión
+plane = avión | camión | abeja | tren
+train = tren | tres | trece | avión
+bike = bicicleta | biblioteca | motocicleta | carro
+ball = pelota | pelo | piloto | juego
+toy = juguete | jugo | jugador | pelota
+`,
+});
+
+esLevel({
+  id: "es-words-people-body",
+  english: "First words: people, family and the body",
+  spanish: "Primeras palabras: la gente, la familia y el cuerpo",
+  words: `
+man = hombre | hambre | nombre | mujer
+woman = mujer | mejor | hombre | madre
+boy = niño | niña | nieto | hombre
+girl = niña | niño | piña | mujer
+baby = bebé | bebida | beber | niño
+mom = mamá | papá | mañana | abuela
+dad = papá | papa | mamá | tío
+brother = hermano | hermana | hermoso | primo
+sister = hermana | hermano | semana | prima
+grandma = abuela | abuelo | abeja | tía
+grandpa = abuelo | abuela | abrigo | tío
+uncle = tío | tía | río | primo
+aunt = tía | tío | día | prima
+cousin (m.) = primo | prima | primero | hermano
+son = hijo | hija | hielo | hermano
+daughter = hija | hijo | hoja | hermana
+family = familia | farmacia | fábrica | amiga
+friend (m.) = amigo | amiga | abrigo | amor
+friend (f.) = amiga | amigo | hormiga | mamá
+neighbor (m.) = vecino | vecina | cocina | amigo
+people = gente | diente | mente | familia
+head = cabeza | cabello | cabra | cara
+hair = pelo | perro | pera | cabeza
+face = cara | casa | carro | ojo
+eye = ojo | ajo | oreja | boca
+ear = oreja | oveja | abeja | ojo
+nose = nariz | raíz | maíz | boca
+mouth = boca | bota | vaca | nariz
+tooth = diente | mente | dentista | boca
+hand = mano | mono | mañana | pie
+arm = brazo | abrazo | barco | pierna
+leg = pierna | piedra | pera | brazo
+foot = pie | pez | pan | mano
+finger = dedo | dado | dolor | mano
+back (of the body) = espalda | espada | ensalada | pecho
+heart = corazón | cerebro | ratón | cabeza
+stomach = estómago | estrella | espalda | corazón
+doctor (m.) = doctor | dolor | dentista | maestro
+`,
+});
+
+esLevel({
+  id: "es-words-clothes-colors",
+  english: "First words: clothes and colors",
+  spanish: "Primeras palabras: la ropa y los colores",
+  words: `
+clothes = ropa | sopa | roca | robo
+shirt = camisa | cama | camino | falda
+T-shirt = camiseta | camisa | casita | calcetín
+pants = pantalones | pantallas | zapatos | faldas
+shoes = zapatos | sapos | patos | calcetines
+sneakers = tenis | tienda | toallas | pelotas
+socks = calcetines | camisetas | zapatos | collares
+dress = vestido | ventana | camisa | falda
+skirt = falda | falta | vestido | camisa
+hat = sombrero | sombra | sombrilla | gorra
+cap = gorra | guerra | sombrero | zapato
+coat = abrigo | abrazo | abril | camisa
+glasses = lentes | dientes | lunes | gorras
+umbrella = paraguas | paracaídas | parabrisas | sombrero
+swimsuit = traje de baño | traje de novia | toalla | baño
+towel = toalla | tortilla | taza | jabón
+pajamas = pijama | piñata | playa | ropa
+ring = anillo | amarillo | ardilla | collar
+necklace = collar | color | cuello | anillo
+belt = cinturón | cintura | cartón | collar
+watch = reloj | rojo | ropa | anillo
+red = rojo | reloj | roto | azul
+blue = azul | azúcar | verde | gris
+green = verde | verdad | ver | amarillo
+yellow = amarillo | martillo | anillo | blanco
+white = blanco | banco | blando | negro
+black = negro | negocio | blanco | gris
+gray = gris | gratis | grande | negro
+brown = café | calle | carne | negro
+pink = rosado | rizado | morado | rojo
+purple = morado | mojado | moreno | rosado
+orange (the color) = anaranjado | enojado | amarillo | rosado
+color = color | calor | dolor | collar
+`,
+});
+
+esLevel({
+  id: "es-words-actions",
+  english: "First words: action words (to eat, to run)",
+  spanish: "Primeras palabras: los verbos (comer, correr)",
+  words: `
+to eat = comer | correr | comprar | beber
+to drink = beber | deber | ver | comer
+to run = correr | comer | cerrar | caminar
+to walk = caminar | cambiar | cantar | correr
+to speak = hablar | bailar | escuchar | cantar
+to sing = cantar | contar | cenar | bailar
+to dance = bailar | bajar | bañar | cantar
+to sleep = dormir | despertar | dormido | soñar
+to read = leer | ver | reír | escribir
+to write = escribir | describir | escuchar | leer
+to listen = escuchar | esconder | escribir | mirar
+to see = ver | ir | leer | oír
+to hear = oír | ir | ver | leer
+to play (a game or sport) = jugar | juzgar | tocar | ganar
+to play (an instrument) = tocar | tomar | jugar | cantar
+to work = trabajar | viajar | bajar | estudiar
+to study = estudiar | estudio | ayudar | trabajar
+to learn = aprender | apretar | enseñar | aprobar
+to teach = enseñar | soñar | señalar | aprender
+to open = abrir | abril | subir | cerrar
+to close = cerrar | cenar | correr | abrir
+to buy = comprar | comparar | comer | vender
+to sell = vender | venir | ver | comprar
+to go = ir | oír | ver | venir
+to come = venir | vender | vivir | ir
+to live = vivir | venir | beber | ver
+to cook = cocinar | cocina | caminar | comer
+to wash = lavar | llevar | llorar | limpiar
+to cry = llorar | llover | llamar | reír
+to laugh = reír | leer | llorar | correr
+to call = llamar | llevar | llegar | hablar
+to arrive = llegar | llevar | llamar | salir
+to swim = nadar | nadie | navegar | correr
+to fly = volar | volver | votar | saltar
+to jump = saltar | salir | saludar | volar
+to want = querer | quedar | creer | poder
+to help = ayudar | ayunar | andar | estudiar
+to look for = buscar | bucear | besar | encontrar
+to find = encontrar | encantar | contar | buscar
+to win = ganar | gastar | gozar | perder
+to lose = perder | pedir | prender | ganar
+to travel = viajar | vigilar | vivir | volar
+`,
+});
+
+esLevel({
+  id: "es-words-describing",
+  english: "First words: describing words (big, happy, fast)",
+  spanish: "Primeras palabras: cómo es (grande, feliz, rápido)",
+  words: `
+big = grande | gordo | grado | pequeño
+small = pequeño | pescado | poco | grande
+tall = alto | auto | largo | bajo
+short (not tall) = bajo | baño | corto | alto
+long = largo | lago | lejos | corto
+new = nuevo | nueve | huevo | viejo
+old (not new) = viejo | vecino | joven | nuevo
+young = joven | jueves | junto | viejo
+good = bueno | nuevo | buzo | malo
+bad = malo | mano | loco | bueno
+happy = feliz | fácil | feo | triste
+sad = triste | tarde | listo | feliz
+pretty = bonito | botón | bueno | feo
+ugly = feo | feliz | fuego | bonito
+hot = caliente | cliente | calor | frío
+cold = frío | río | fresa | caliente
+fast = rápido | radio | rico | lento
+slow = lento | lentes | lindo | rápido
+easy = fácil | feliz | flaco | difícil
+difficult = difícil | diferente | dulce | fácil
+expensive = caro | carro | cara | barato
+cheap = barato | barco | bajo | caro
+clean = limpio | lindo | listo | sucio
+dirty = sucio | suelo | sur | limpio
+full = lleno | lento | lejos | vacío
+empty = vacío | vaso | vivo | lleno
+rich = rico | río | ruido | pobre
+poor = pobre | padre | poder | rico
+strong = fuerte | fuente | frente | débil
+weak = débil | deber | doble | fuerte
+tired = cansado | casado | contento | dormido
+angry = enojado | enfermo | anaranjado | contento
+sick = enfermo | enfermero | enojado | sano
+funny = divertido | diferente | serio | aburrido
+boring = aburrido | abierto | aburrir | divertido
+nice / friendly = simpático | simple | sábado | antipático
+smart = inteligente | interesante | elegante | tonto
+very = muy | mucho | mal | poco
+a lot = mucho | muy | mudo | poco
+a little = poco | pozo | pequeño | mucho
+`,
+});
 
 // ----- 1. Hello! First words -----
 esLevel({
@@ -379,17 +778,6 @@ twenty-five = veinticinco | veinticuatro | cincuenta | quinceveinte
 twenty-eight = veintiocho | dieciocho | veintinueve | ochenta
 thirty = treinta | trece | tres | trenta
 // --- colors ---
-red = rojo | rosado | morado | verde
-blue = azul | amarillo | gris | verde
-green = verde | gris | azul | negro
-yellow = amarillo | anaranjado | blanco | morado
-black = negro | blanco | gris | azul
-white = blanco | negro | gris | amarillo
-gray = gris | grisa | negro | blanco
-purple = morado | rosado | rojo | azul
-pink = rosado | morado | rojo | anaranjado # also rosa
-orange (the color) = anaranjado | amarillo | rojo | morado # also naranja
-brown = café | gris | negro | morado # also marrón
 // --- colors agree ---
 a red car = un carro rojo | un carro roja | un rojo carro | una carro rojo
 a red house = una casa roja | una casa rojo | una roja casa | un casa roja
@@ -548,31 +936,15 @@ esLevel({
   spanish: "Describir: los adjetivos y la concordancia",
   words: `
 // --- describing words ---
-tall = alto | bajo | largo | grande
-short (not tall) = bajo | alto | corto | largo
-long = largo | corto | grande | alto
-big = grande | largo | grando | alto
-small = pequeño | grande | poco | bajo
 pretty / beautiful = bonito | feo | bueno | barato
-new = nuevo | nueve | viejo | nuevos
 old (for things) = viejo | nuevo | joven | vaso
-young = joven | viejo | jóvenes | nuevo
-easy = fácil | difícil | facile | fáciles
-difficult = difícil | fácil | difíciles | dificulto
 nice (person) = simpático | antipático | sensible | sinfónico
-smart = inteligente | intelligente | elegante | inteligenta
 interesting = interesante | interesado | interestante | aburrido
-boring = aburrido | divertido | borrado | abierto
 fun = divertido | aburrido | diversión | divertir
 funny = chistoso | chiste | serio | aburrido
 shy = tímido | timidez | simpático | serio
 hardworking = trabajador | trabajo | perezoso | trabajando
 lazy = perezoso | trabajador | pereza | perroso
-strong = fuerte | débil | fuerto | forte
-cheap = barato | caro | bonito | carro
-expensive = caro | carro | barato | claro
-good = bueno | malo | bien | bono
-bad = malo | bueno | bien | maleta
 // --- adjectives agree ---
 a tall boy = un chico alto | un chico alta | una chico alto | un chico altos
 a tall girl = una chica alta | una chica alto | un chica alta | una chica altas
@@ -593,7 +965,6 @@ the smart girls = las chicas inteligentes | las chicas inteligente | las chicas 
 some expensive books = unos libros caros | unos libros caras | unos libros caro | unas libros caros
 some cheap shirts = unas camisas baratas | unas camisas baratos | unas camisas barata | unos camisas baratas
 // --- muy, un poco ---
-very = muy | mucho | más | poco
 a little (bit) = un poco | una poca | un pequeño | un pocos
 very tall = muy alto | mucho alto | muy altos | más alto
 very easy = muy fácil | mucho fácil | muy fáciles | muy fácila
@@ -653,8 +1024,6 @@ they are (estar) = están | son | estamos | está # estar
 you all are (estar) = están | son | estás | estamos # estar
 // --- how you feel ---
 tired (m.) = cansado | cansada | casado | aburrido
-happy = feliz | triste | fácil | fuerte
-sad = triste | feliz | tranquilo | tarde
 angry (m.) = enojado | enojada | enfermo | ocupado
 nervous (f.) = nerviosa | nervioso | preocupada | ocupada
 bored (m.) = aburrido | aburrida | ocupado | cansado

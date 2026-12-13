@@ -185,6 +185,49 @@ const LEVELS_HE = [
     ],
   },
   {
+    // Numbers (Daniel 2026-12-13). The counting forms (אַחַת, שְׁתַּיִם, שָׁלוֹשׁ…), the ones used to count,
+    // for phone numbers and for the time. noB: true = no B part (nothing to combine yet).
+    // The wrong answers are look-alike numbers: 3 / 13 / 30. (The masculine forms, like שְׁלוֹשָׁה, are
+    // never offered as wrong answers: they are right too, in other places.)
+    id: "level-numbers", english: "Numbers: 0, 1, 2, 3…", hebrew: "מִסְפָּרִים: אֶפֶס, אַחַת, שְׁתַּיִם, שָׁלוֹשׁ…", noB: true,
+    words: [
+      { english: "0", hebrew: "אֶפֶס", wrong: ["עֶשֶׂר", "שֵׁשׁ"] },
+      { english: "1", hebrew: "אַחַת", wrong: ["אַחַת עֶשְׂרֵה", "שֶׁבַע"] },
+      { english: "2", hebrew: "שְׁתַּיִם", wrong: ["שְׁתֵּים עֶשְׂרֵה", "עֶשְׂרִים"] },
+      { english: "3", hebrew: "שָׁלוֹשׁ", wrong: ["שְׁלוֹשׁ עֶשְׂרֵה", "שְׁלוֹשִׁים"] },
+      { english: "4", hebrew: "אַרְבַּע", wrong: ["אַרְבַּע עֶשְׂרֵה", "אַרְבָּעִים"] },
+      { english: "5", hebrew: "חָמֵשׁ", wrong: ["חֲמֵשׁ עֶשְׂרֵה", "חֲמִשִּׁים"] },
+      { english: "6", hebrew: "שֵׁשׁ", wrong: ["שֵׁשׁ עֶשְׂרֵה", "שִׁשִּׁים"] },
+      { english: "7", hebrew: "שֶׁבַע", wrong: ["שְׁבַע עֶשְׂרֵה", "שִׁבְעִים"] },
+      { english: "8", hebrew: "שְׁמוֹנֶה", wrong: ["שְׁמוֹנֶה עֶשְׂרֵה", "שְׁמוֹנִים"] },
+      { english: "9", hebrew: "תֵּשַׁע", wrong: ["תְּשַׁע עֶשְׂרֵה", "תִּשְׁעִים"] },
+      { english: "10", hebrew: "עֶשֶׂר", wrong: ["עֶשְׂרִים", "אֶפֶס"] },
+      { english: "11", hebrew: "אַחַת עֶשְׂרֵה", wrong: ["אַחַת", "עֶשְׂרִים וְאַחַת"] },
+      { english: "12", hebrew: "שְׁתֵּים עֶשְׂרֵה", wrong: ["שְׁתַּיִם", "עֶשְׂרִים וּשְׁתַּיִם"] },
+      { english: "13", hebrew: "שְׁלוֹשׁ עֶשְׂרֵה", wrong: ["שָׁלוֹשׁ", "שְׁלוֹשִׁים"] },
+      { english: "14", hebrew: "אַרְבַּע עֶשְׂרֵה", wrong: ["אַרְבַּע", "אַרְבָּעִים"] },
+      { english: "15", hebrew: "חֲמֵשׁ עֶשְׂרֵה", wrong: ["חָמֵשׁ", "חֲמִשִּׁים"] },
+      { english: "16", hebrew: "שֵׁשׁ עֶשְׂרֵה", wrong: ["שֵׁשׁ", "שִׁשִּׁים"] },
+      { english: "17", hebrew: "שְׁבַע עֶשְׂרֵה", wrong: ["שֶׁבַע", "שִׁבְעִים"] },
+      { english: "18", hebrew: "שְׁמוֹנֶה עֶשְׂרֵה", wrong: ["שְׁמוֹנֶה", "שְׁמוֹנִים"] },
+      { english: "19", hebrew: "תְּשַׁע עֶשְׂרֵה", wrong: ["תֵּשַׁע", "תִּשְׁעִים"] },
+      { english: "20", hebrew: "עֶשְׂרִים", wrong: ["עֶשֶׂר", "שְׁתֵּים עֶשְׂרֵה"] },
+      { english: "21", hebrew: "עֶשְׂרִים וְאַחַת", wrong: ["אַחַת עֶשְׂרֵה", "שְׁלוֹשִׁים וְאַחַת"] },
+      { english: "25", hebrew: "עֶשְׂרִים וְחָמֵשׁ", wrong: ["חֲמִשִּׁים וּשְׁתַּיִם", "חֲמֵשׁ עֶשְׂרֵה"] },
+      { english: "30", hebrew: "שְׁלוֹשִׁים", wrong: ["שְׁלוֹשׁ עֶשְׂרֵה", "שָׁלוֹשׁ"] },
+      { english: "40", hebrew: "אַרְבָּעִים", wrong: ["אַרְבַּע עֶשְׂרֵה", "אַרְבַּע"] },
+      { english: "47", hebrew: "אַרְבָּעִים וְשֶׁבַע", wrong: ["שִׁבְעִים וְאַרְבַּע", "שְׁבַע עֶשְׂרֵה"] },
+      { english: "50", hebrew: "חֲמִשִּׁים", wrong: ["חֲמֵשׁ עֶשְׂרֵה", "חָמֵשׁ"] },
+      { english: "60", hebrew: "שִׁשִּׁים", wrong: ["שֵׁשׁ עֶשְׂרֵה", "שִׁבְעִים"] },
+      { english: "70", hebrew: "שִׁבְעִים", wrong: ["שְׁבַע עֶשְׂרֵה", "שִׁשִּׁים"] },
+      { english: "80", hebrew: "שְׁמוֹנִים", wrong: ["שְׁמוֹנֶה עֶשְׂרֵה", "שְׁמוֹנֶה"] },
+      { english: "90", hebrew: "תִּשְׁעִים", wrong: ["תְּשַׁע עֶשְׂרֵה", "תֵּשַׁע"] },
+      { english: "99", hebrew: "תִּשְׁעִים וְתֵשַׁע", wrong: ["תְּשַׁע עֶשְׂרֵה", "תֵּשַׁע וְתִשְׁעִים"] },
+      { english: "100", hebrew: "מֵאָה", wrong: ["אֶלֶף", "עֶשֶׂר"] },
+      { english: "1,000", hebrew: "אֶלֶף", wrong: ["מֵאָה", "עֶשֶׂר"] },
+    ],
+  },
+  {
     id: "level-2", english: "Adjectives", hebrew: "שְׁמוֹת תֹּאַר",
     words: [
       { english: "big", hebrew: "גָּדוֹל", wrong: ["קָטָן"] },
@@ -878,7 +921,8 @@ const FIRST_MAIN = LEVELS.findIndex((level) => !level.basics);
 LEVELS.forEach((level, index) => {
   // The basics and the first real level are just "1", "2"... (they have no B part, so an "A"
   // would be confusing).
-  const plain = level.basics || index === FIRST_MAIN;
+  // (noB: true = a level with no B part at all, like the word-only levels and numbers: also just "5".)
+  const plain = level.basics || index === FIRST_MAIN || level.noB;
   level.number = plain ? String(index + 1) : (index + 1) + "A";     // shown in English, like "3A"
   level.numberHe = plain ? String(index + 1) : (index + 1) + (SPANISH_LEVELS ? "A" : "א"); // shown in Hebrew, like "3א"
   // (A level with its own question line, like "Find the same letter", gives it to each word.)
@@ -900,7 +944,7 @@ LEVELS.forEach((level, index) => {
   const upTo = index + 1;
   let ownB = [];
   if (level.basics) return; // the reading basics: no B part, and not in the checkpoints
-  if (index > FIRST_MAIN) {
+  if (index > FIRST_MAIN && !level.noB) {
     ownB = COURSE_B[level.id] || [];
     const deckB = {
       // Named after its level's id ("level-11" → "review-11"), not its number, so the ids
