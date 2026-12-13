@@ -495,10 +495,36 @@ document.getElementById("modes-private").addEventListener("click", () => {
 });
 for (const button of document.querySelectorAll(".mode-button[data-mode]")) {
   button.addEventListener("click", () => {
-    if (client.pickingPublic) playPublic(button.dataset.mode);
-    else createRoom(button.dataset.mode);
+    const go = () => {
+      if (client.pickingPublic) playPublic(button.dataset.mode);
+      else createRoom(button.dataset.mode);
+    };
+    if (button.dataset.mode === "race") askEasyFirst(go);
+    else go();
   });
 }
+
+// The first time someone picks Mt Hermon Racing (no easy-mode choice saved yet): ask if they want
+// to start with self-steering (easy mode). Their answer is saved, so it is only asked once; the
+// easy-mode button in the room still switches it later (Daniel 2026-12-13).
+const easyAskEl = document.getElementById("easy-ask");
+let easyAskThen = null; // (what to do after the answer: go on to the race)
+function askEasyFirst(then) {
+  let saved = null;
+  try { saved = localStorage.getItem(EASY_KEY); } catch (error) { /* (private browsing: ask every time) */ }
+  if (saved === "1" || saved === "0") { then(); return; }
+  easyAskThen = then;
+  easyAskEl.hidden = false;
+}
+function answerEasyAsk(easy) {
+  try { localStorage.setItem(EASY_KEY, easy ? "1" : "0"); } catch (error) { /* (it just won't be remembered) */ }
+  easyAskEl.hidden = true;
+  const then = easyAskThen;
+  easyAskThen = null;
+  if (then) then();
+}
+document.getElementById("easy-ask-yes").addEventListener("click", () => answerEasyAsk(true));
+document.getElementById("easy-ask-no").addEventListener("click", () => answerEasyAsk(false));
 
 // The message on the "pick a game" screen ("Finding a game…"), and its buttons on or off.
 const modesMessage = document.getElementById("modes-message");

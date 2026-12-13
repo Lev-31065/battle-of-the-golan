@@ -84,6 +84,7 @@ let draftFor = 0, drafting = false, draftTips = 0; // SLIPSTREAM: how long I hav
 let dragHeading = 0; const DRAG_HERE = { x: 0, z: 0, heading: 0 }; // (which way the path ran where a penguin caught me: it drags me across that)
 let dragAt = -Infinity, dragDir = 0, myDragCount = 0; // a PENGUIN caught me: when, which way it drags me (-1 left, 1 right), and how many times it has happened (the referee counts)
 let dragTime = 0, dragPull = 0, dragKeep = 1, dragTurn = Math.PI / 2; // (how long, how fast, how slowed, and which way round from straight ahead this drag is)
+let dragFull = 0, dragMore = false, dragAway = false, dragGapBest = -Infinity, dragGapAt = 0; // (the drag time the referee gave, and: is it still checking it got me far enough from every path?)
 let penguinStranded = false; // a penguin dragged me off the path: no "back to the path" button until I ride back onto it myself, or RACE.penguinButtonWait seconds go by
 let penguinAt = -Infinity;   // when that penguin caught me
 function penguinLocked() { return penguinStranded && gameTime - penguinAt < RACE.penguinButtonWait; } // (the button is still hidden)
@@ -590,6 +591,10 @@ function raceUpdate(dt) {
       // Otherwise, out in the snow, the nearest stretch of path can change to another one, and the drag would turn round.)
       dragHeading = trackToWorld(me.y, 0, DRAG_HERE).heading;
       dragTime = me.dragTime || RACE.penguinDrag; // (the leader gets dragged longer, faster and further: the referee says how much)
+      dragFull = dragTime;
+      dragAway = false;
+      dragGapBest = -Infinity;
+      dragMore = !easyMode; // (easy mode: it only drags me to the edge of the path, on purpose)
       dragPull = me.dragPull || RACE.penguinPull;
       dragKeep = me.dragKeep || RACE.penguinKeep;
       dragTurn = me.dragTurn || Math.PI / 2; // (out to the side, and maybe back up the mountain too: the referee picked a way clear of other paths)
@@ -601,6 +606,28 @@ function raceUpdate(dt) {
       if (!roaming && !easyMode && race3dAvailable() && !inWater && here.sand < 0.3 && me.y > TRACK.startZ && me.y < TRACK.finishZ) startRoaming(me);
     }
     myDragCount = me.dragCount || 0;
+  }
+  // The drag time is up, but am I still close to a path (this one, or another stretch of it)? Then the
+  // penguin keeps pulling until I am at least RACE.penguinAway road widths past the edge of every path
+  // (at most RACE.penguinMoreTime seconds more), so every catch really puts me out in the snow (Daniel 2026-12-13).
+  if (dragMore && gameTime - dragAt >= dragTime - 0.05) {
+    const gap = penguinGap(me);
+    // (Pulling on would only bring me closer to a path again, like inside a loop of it? Then this is as far as it gets.)
+    // (Or it stopped getting me any further for a second, like between two stretches of path close together.)
+    if (gap > dragGapBest + 0.05) dragGapAt = gameTime;
+    const worse = (dragAway || !roaming) && dragGapBest > -Infinity && (gap < dragGapBest - 0.05 || gameTime - dragGapAt > 1);
+    dragGapBest = Math.max(dragGapBest, gap);
+    if (dragTime < dragFull + RACE.penguinMoreTime && gap < RACE.penguinAway && !worse) {
+      dragTime = gameTime - dragAt + 0.1;
+      // (Out in the snow: the way that gets me clear of every path soonest, picked once. On the path: away from its middle.)
+      if (roaming && !dragAway) {
+        dragAway = true;
+        const way = penguinWayOut();
+        if (way === null) { dragTime = gameTime - dragAt; dragMore = false; } // (no better spot near: the drag ends here)
+        else { dragHeading = way; dragTurn = 0; dragDir = 1; }
+      } else if (!roaming) dragDir = me.x < 0 ? -1 : 1;
+    }
+    else dragMore = false;
   }
   const dragged = gameTime - dragAt < dragTime;
   // Did an EAGLE pick me up? (I used an eagle gift; the referee counts it, like the penguin above.)
@@ -959,6 +986,7 @@ function raceUpdate(dt) {
   // Just crossed the finish line? (The referee decides, and tells us my place.)
   if (me.finished && !myFinishedPlace) {
     myFinishedPlace = me.place;
+    dropHitQuestion(); // (finished while a hit question was up: it is over, never brought back next race; Daniel 2026-12-13)
     playSound(me.place === 1 ? "win" : "score");
   }
 }
@@ -1153,6 +1181,37 @@ function startRoaming(me, nose) {
 // Turning further than the path allows, while still on it, doesn't count.
 function reallyOffPath() {
   return roaming && offPathAt !== null && gameTime - offPathAt > 0.3;
+}
+
+// How far I am past the edge of the NEAREST path, of all its stretches (road widths; minus = on it).
+const GAP_SPOT = {};
+function penguinGap(me) {
+  if (!roaming) return Math.abs(me.x) - findSegment(me.y).width;
+  worldToTrack(roamX, roamZ, GAP_SPOT); // (no hint: really the nearest stretch, wherever it is)
+  return GAP_SPOT.far / (RACE.roadWidth * 0.01) - findSegment(GAP_SPOT.y).width;
+}
+
+// The way out for the penguin's extra pull: of 16 directions on the map, the one that gets me
+// RACE.penguinAway past every path soonest, without crossing a path on the way (that could be a
+// shortcut). None does? The one that gets me furthest. (A drag heading: forward is (sin h, -cos h).)
+function penguinWayOut() {
+  const unit = RACE.roadWidth * 0.01, x0 = roamX, z0 = roamZ, spot = {};
+  worldToTrack(x0, z0, spot);
+  const now = spot.far / unit - findSegment(spot.y).width;
+  let best = 0, bestScore = -Infinity;
+  for (let k = 0; k < 16; k++) {
+    const h = k * Math.PI / 8;
+    let score = -Infinity;
+    for (let d = 0.5; d <= 6; d += 0.5) {
+      worldToTrack(x0 + Math.sin(h) * d * unit, z0 - Math.cos(h) * d * unit, spot);
+      const gap = spot.far / unit - findSegment(spot.y).width;
+      if (gap < 0) break; // (a path in the way)
+      if (gap >= RACE.penguinAway) { score = 100 - d; break; }
+      score = Math.max(score, gap - now); // (how much further from every path it gets me)
+    }
+    if (score > bestScore) { bestScore = score; best = h; }
+  }
+  return bestScore > 0.05 ? best : null; // (null: every way only brings me closer to a path, like inside a loop of it: stay here)
 }
 
 function stopRoaming() {
@@ -1941,6 +2000,14 @@ function forgetGates() {
   bounceAt = -Infinity;
 }
 
+// A hit question (mango, rimon, pigeon) and the gate questions owed while it was up: all gone.
+function dropHitQuestion() {
+  if (splat || owedGates.length) closeQuiz();
+  splat = null;
+  owedGates.length = 0;
+  owedEntry = null;
+}
+
 function raceClear() {
   hideRace3d(); // (the 3D canvas is only for the race)
   raceInfo = { startAt: Infinity, finishers: [] };
@@ -1977,6 +2044,7 @@ function raceApplySnapshot(snap) {
 
 function raceOnPhase(phase) {
   raceWinnerEl.hidden = true;
+  dropHitQuestion(); // (a new race, or the end of one: no mess or owed question from before)
   if (phase === "playing") {
     mySpeed = 0;
     mySteer = 0;
@@ -2028,6 +2096,7 @@ function raceOnPhase(phase) {
     draftFor = 0;
     drafting = false;
     dragAt = -Infinity;
+    dragMore = false;
     penguinStranded = false;
     pushPast = 0;
     deepSnowFrom = -Infinity;

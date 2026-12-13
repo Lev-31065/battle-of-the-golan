@@ -385,7 +385,7 @@ button, select, input { touch-action: manipulation; }
 }
 /* "Are you sure?" popups can open on top of the home and lobby screens (z-index 30),
    so they need to be higher still, or they'd be hidden underneath. */
-#leave-confirm, #delete-confirm, #looks, #login-nudge, #stats, #home-tip { z-index: 40; }
+#leave-confirm, #delete-confirm, #easy-ask, #looks, #login-nudge, #stats, #home-tip { z-index: 40; }
 /* The iPhone "Add to Home Screen" tip (#home-tip) */
 .home-tip-steps { margin: 10px 0; padding-left: 22px; text-align: left; font-size: 15px; line-height: 1.35; }
 .home-tip-steps li { margin-bottom: 8px; }
@@ -1353,3 +1353,4 @@ body.course-de .gender-picker { display: none !important; }
 #join-area:not([hidden]) + #create-button { background: #fff; color: #15803d; border: 2px solid #86efac; box-shadow: none; margin-top: 0; }
 #private-title { margin: 4px 0 6px; text-align: center; }
 .or-line.join-heading { color: #1f2937; font-size: 16px; font-weight: 700; margin-top: 12px; }
+#easy-ask-yes { margin-bottom: 10px; }

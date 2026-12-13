@@ -466,6 +466,438 @@ a little = poco | pozo | pequeño | mucho
 `,
 });
 
+// ----- More words only (no B part): placed after the first 7 word levels -----
+esLevel({
+  id: "es-words-town",
+  english: "First words: in town",
+  spanish: "Primeras palabras: en la ciudad",
+  words: `
+// --- the town ---
+city = ciudad | cuidado | ciudadano | pueblo
+town / village = pueblo | puerto | público | ciudad
+street = calle | calla | valle | camino
+avenue = avenida | aventura | avena | calle
+road / highway = carretera | carrera | cartera | cafetería
+bridge = puente | fuente | puerta | pueblo
+corner (of a street) = esquina | espina | cocina | calle
+building = edificio | ejercicio | beneficio | oficina
+square (in town) = plaza | playa | plata | parque
+park = parque | parte | puerto | jardín
+fountain = fuente | puente | frente | fuerte
+city center = centro | cuento | cerca | barrio
+traffic light = semáforo | sombrero | semana | señal
+// --- places to go ---
+store = tienda | tierra | tiempo | mercado
+market = mercado | marcado | mercancía | tienda
+supermarket = supermercado | superficie | mercado | tienda
+bank (for money) = banco | barco | blanco | caja
+pharmacy = farmacia | familia | fábrica | hospital
+hospital = hospital | hostal | hotel | farmacia
+library (to borrow books) = biblioteca | librería | bicicleta | libro
+bookstore = librería | biblioteca | lechería | libro
+church = iglesia | inglesa | igual | escuela
+museum = museo | música | muslo | cine
+movie theater = cine | cena | ciego | teatro
+restaurant = restaurante | restaurar | estudiante | cafetería
+café / coffee shop = cafetería | cafetera | carnicería | panadería
+bakery = panadería | panadero | papelería | carnicería
+hotel = hotel | hora | hotelero | hospital
+office = oficina | oficio | cocina | edificio
+factory = fábrica | fabricar | farmacia | oficina
+stadium = estadio | estudio | estado | gimnasio
+gym = gimnasio | gimnasta | genio | estadio
+zoo = zoológico | zoólogo | lógico | parque
+swimming pool = piscina | pisada | cocina | playa
+mall = centro comercial | centro cultural | comercio central | mercado central
+// --- getting around ---
+airport = aeropuerto | aeroplano | puerto | estación
+port / harbor = puerto | puerta | puente | playa
+station (train or bus) = estación | estatua | estacionamiento | parada
+bus stop = parada | pared | parado | estación
+parking lot = estacionamiento | estación | establecimiento | parque
+gas station = gasolinera | gasolina | gaseosa | gimnasio
+police station = estación de policía | estación de bomberos | estación de tren | estación de radio
+`,
+});
+
+esLevel({
+  id: "es-words-nature",
+  english: "First words: nature and weather",
+  spanish: "Primeras palabras: la naturaleza y el clima",
+  words: `
+// --- plants and land ---
+nature = naturaleza | natural | natación | nación
+tree = árbol | árabe | abril | hoja
+flower = flor | flojo | flan | hoja
+leaf (of a tree) = hoja | ojo | hija | rama
+branch (of a tree) = rama | rana | cama | hoja
+grass = pasto | pasta | paso | hoja
+plant = planta | plata | plato | flor
+forest = bosque | bosquejo | buque | campo
+jungle = selva | salsa | silla | bosque
+field / countryside = campo | campana | cambio | bosque
+mountain = montaña | mañana | montón | volcán
+hill = colina | cocina | cortina | montaña
+volcano = volcán | volar | balcón | montaña
+desert = desierto | despierto | descuento | selva
+stone = piedra | pierna | piel | arena
+cave = cueva | cuerpo | nueva | piedra
+earth / soil = tierra | tierno | terraza | arena
+world = mundo | mudo | mando | tierra
+// --- water ---
+river = río | rico | frío | lago
+lake = lago | largo | lado | mar
+sea = mar | más | mal | lago
+ocean = océano | ocaso | oscuro | mar
+beach = playa | plaza | plata | arena
+sand = arena | araña | avena | tierra
+wave (of the sea) = ola | hola | olla | ala
+island = isla | silla | sala | playa
+waterfall = cascada | cáscara | casada | río
+// --- sky and weather ---
+sky = cielo | hielo | cine | nube
+sun = sol | sal | sur | luna
+moon = luna | lunes | lana | sol
+star = estrella | estrecha | escalera | luna
+cloud = nube | nueve | nuevo | cielo
+air = aire | arte | arde | viento
+wind = viento | vino | cuento | lluvia
+rain (noun) = lluvia | llave | llover | nieve
+snow (noun) = nieve | nieva | nube | nieto
+storm = tormenta | tormento | tortuga | trueno
+thunder = trueno | tren | trueque | rayo
+lightning = rayo | raya | rato | trueno
+fog = niebla | nieve | nube | tabla
+ice = hielo | cielo | helado | nieve
+rainbow = arcoíris | arco | ardilla | lluvia
+fire = fuego | juego | feo | hielo
+heat = calor | color | caldo | frío
+`,
+});
+
+esLevel({
+  id: "es-words-house",
+  english: "First words: at home",
+  spanish: "Primeras palabras: en la casa",
+  words: `
+// --- rooms and parts of the house ---
+apartment = departamento | deportista | compartimento | edificio
+living room = sala | salsa | sal | cocina
+dining room = comedor | comida | corredor | cocina
+floor (you walk on it) = piso | peso | paso | techo
+stairs = escalera | escalar | escuela | elevador
+elevator = elevador | elevado | alrededor | escalera
+garage = garaje | garganta | gaseosa | jardín
+balcony = balcón | balón | barco | ventana
+patio = patio | pato | pavo | piso
+// --- furniture ---
+furniture = muebles | muelas | museos | mesas
+sofa / couch = sofá | sopa | sordo | silla
+armchair = sillón | silla | salón | sofá
+shelf = estante | estudiante | estanque | cajón
+drawer = cajón | caja | cajero | jabón
+closet = clóset | colchón | cochera | cajón
+pillow = almohada | almendra | alfombra | cama
+blanket = cobija | cobra | coneja | almohada
+rug / carpet = alfombra | almohada | alambre | cortina
+curtain = cortina | cocina | corbata | ventana
+picture (on the wall) = cuadro | cuarto | cuatro | cuaderno
+fan (for air) = ventilador | ventana | ventaja | lámpara
+doorbell = timbre | tiempo | tigre | puerta
+// --- kitchen ---
+fridge = refrigerador | refresco | regador | estufa
+stove = estufa | estafa | escoba | horno
+oven = horno | hongo | hombro | estufa
+microwave = microondas | micrófono | microbús | horno
+plate = plato | pato | plata | vaso
+glass (for drinking) = vaso | vaca | caso | taza
+cup / mug = taza | tapa | tiza | vaso
+spoon = cuchara | cuchillo | cucaracha | tenedor
+knife = cuchillo | cuchara | cuello | tenedor
+fork = tenedor | teléfono | tendero | cuchara
+pot (for cooking) = olla | ola | hoja | sartén
+frying pan = sartén | sardina | satén | olla
+trash = basura | basurero | bastón | ruido
+trash can = basurero | basura | barrendero | caja
+box = caja | cara | cama | cajón
+// --- bathroom ---
+shower = ducha | duda | dulce | baño
+bathtub = tina | tinta | tiza | ducha
+toilet = inodoro | incoloro | idioma | toalla
+soap = jabón | jamón | botón | toalla
+toothbrush = cepillo de dientes | cepillo de pelo | pasta de dientes | hilo de dientes
+`,
+});
+
+esLevel({
+  id: "es-words-time",
+  english: "First words: time (hour, week, year)",
+  spanish: "Primeras palabras: el tiempo (hora, semana, año)",
+  words: `
+// --- units of time ---
+second (of time) = segundo | según | seguro | minuto
+minute = minuto | menú | mínimo | segundo
+hour = hora | ahora | oro | día
+day = día | tía | diez | noche
+week = semana | semilla | ventana | mes
+month = mes | más | mesa | año
+year = año | mano | baño | mes
+century = siglo | silla | cielo | año
+weekend = fin de semana | fin de mes | fin de año | semana fin
+half an hour = media hora | medio hora | mitad hora | media ahora
+a quarter of an hour = un cuarto de hora | un cuatro de hora | una cuarta de hora | un cuarto de ahora
+// --- parts of the day ---
+the morning = la mañana | la manzana | la semana | la tarde # mañana alone also means tomorrow
+afternoon = tarde | tarea | carne | noche
+night = noche | coche | leche | día
+noon = mediodía | medianoche | medio | mediano
+midnight = medianoche | mediodía | noche | media
+tonight = esta noche | este noche | esa noche | anoche
+the day after tomorrow = pasado mañana | pasada mañana | mañana pasado | anteayer
+// --- months ---
+February = febrero | fiebre | enero | abril
+May = mayo | mayor | malo | marzo
+July = julio | junio | jugo | jueves
+October = octubre | ocho | octavo | diciembre
+December = diciembre | diecisiete | noviembre | octubre
+// --- when? ---
+now = ahora | hora | aura | antes
+later = más tarde | más temprano | muy tarde | tarde más
+soon = pronto | prisa | primo | tarde
+early = temprano | templado | tiempo | tarde
+before = antes | antiguo | apenas | después
+after = después | despacio | desde | antes
+until = hasta | hacia | desde | entre
+the past = el pasado | el pesado | la pasada | el futuro
+future = futuro | fútbol | furioso | pasado
+time (as in: I have no time) = tiempo | templo | temprano | hora
+// --- dates and special days ---
+date (day and month) = fecha | flecha | hecho | fiesta
+calendar = calendario | caliente | colador | reloj
+birthday = cumpleaños | cumplido | campaña | fiesta
+party = fiesta | siesta | fresa | cena
+nap = siesta | fiesta | sierra | noche
+vacation = vacaciones | vacunas | vagones | fiestas
+alarm clock = despertador | despertar | desayuno | reloj
+`,
+});
+
+esLevel({
+  id: "es-words-travel",
+  english: "First words: getting around and travel",
+  spanish: "Primeras palabras: el transporte y los viajes",
+  words: `
+// --- ways to travel ---
+bus = autobús | autopista | automático | avión
+truck (big, for cargo) = camión | camino | canción | autobús
+motorcycle = moto | mono | foto | bici
+boat = barco | barro | marco | puerto
+taxi = taxi | tacos | texto | autobús
+subway = metro | metal | meta | tren
+helicopter = helicóptero | hélice | helado | avión
+// --- on a trip ---
+trip = viaje | viejo | traje | viajar
+ticket = boleto | bolsa | bolero | balón
+suitcase = maleta | maletín | muleta | mochila
+luggage = equipaje | equipo | paisaje | pasaje
+map = mapa | mapache | papa | maleta
+passport = pasaporte | pasatiempo | pasajero | boleto
+passenger = pasajero | pasaje | paisaje | pasaporte
+tourist = turista | turismo | tarjeta | pasajero
+flight = vuelo | vuela | abuelo | viaje
+seat = asiento | aceite | asunto | acento
+line (of people waiting) = fila | filo | hilo | fiesta
+reservation = reservación | revolución | conversación | recepción
+room (in a hotel) = habitación | habilidad | invitación | estación
+guide (tour guide) = guía | guiar | gula | gira
+camera = cámara | cama | camarón | camión
+postcard = postal | postre | portal | carta
+money = dinero | diario | dinamita | dedo
+arrival = llegada | llegado | llegar | salida
+departure = salida | salido | salir | llegada
+// --- on the road ---
+driver (m.) = conductor | conducir | constructor | pasajero
+pilot = piloto | pelota | plato | pasajero
+traffic = tráfico | trágico | tráiler | trabajo
+gas (fuel for a car) = gasolina | gaseosa | gasolinera | galleta
+tire = llanta | llanto | llama | lata
+wheel = rueda | ruido | ruta | rama
+driver's license = licencia | licenciado | silencio | ciencia
+border (between countries) = frontera | frente | fruta | carrera
+// --- directions ---
+north = norte | noche | nota | sur
+south = sur | sol | sal | norte
+east = este | oeste | esto | estar
+west = oeste | este | oreja | norte
+left (direction) = izquierda | derecha | esquina | iglesia
+right (direction, not left) = derecha | derecho | dedo | izquierda
+`,
+});
+
+esLevel({
+  id: "es-words-hobbies-jobs",
+  english: "First words: hobbies, sports and jobs",
+  spanish: "Primeras palabras: los pasatiempos, los deportes y los trabajos",
+  words: `
+// --- sports ---
+sport = deporte | deportista | pasaporte | depósito
+soccer = fútbol | básquetbol | béisbol | voleibol
+basketball = básquetbol | béisbol | fútbol | balón
+baseball = béisbol | balón | básquetbol | bastón
+swimming = natación | nación | naturaleza | nadar
+team = equipo | equipaje | equipado | estadio
+player (m.) = jugador | jugadora | juguete | jugar
+goal (in soccer) = gol | col | gel | sol
+match (a soccer game) = partido | partir | pariente | parque
+race (running) = carrera | carretera | cartera | correr
+// --- hobbies ---
+hobby = pasatiempo | pasaporte | pasajero | pasado
+music = música | músico | museo | magia
+video game = videojuego | videoclip | juguete | película
+movie = película | peluca | pelícano | cine
+dance (noun) = baile | bailar | calle | balde
+drawing (a picture) = dibujo | dibujar | debajo | dulce
+painting (the art) = pintura | pintor | cintura | pintar
+art = arte | aire | arde | parte
+guitar = guitarra | guitarrista | guerra | gorra
+piano = piano | pino | plano | pintor
+// --- jobs ---
+job = empleo | empleado | ejemplo | emblema
+teacher (f.) = maestra | maestro | muestra | maceta
+doctor (f.) = doctora | doctor | doctorado | decorada
+nurse (f.) = enfermera | enfermero | enferma | enfermería
+dentist = dentista | dentadura | diente | dentro
+vet (m.) = veterinario | veterinaria | veterano | vecino
+cook (m.) = cocinero | cocinera | cocina | cocinar
+waitress = mesera | mesero | mesa | mesada
+baker (m.) = panadero | panadera | panadería | pandero
+farmer (m.) = granjero | granjera | granja | extranjero
+lawyer (f.) = abogada | abogado | aguacate | ahogada
+engineer (m.) = ingeniero | ingeniera | ingenioso | ingenuo
+mechanic (m.) = mecánico | mecánica | médico | máquina
+salesperson (m.) = vendedor | vendedora | vender | venado
+boss (f.) = jefa | jefe | jefes | jirafa
+journalist = periodista | periódico | periodo | pianista
+writer (f.) = escritora | escritor | escritorio | escribir
+painter (m.) = pintor | pintora | pintura | pintar
+artist = artista | artículo | artesano | atleta
+musician (m.) = músico | música | mágico | médico
+actor = actor | actriz | acción | autor
+actress = actriz | actor | actitud | matriz
+`,
+});
+
+esLevel({
+  id: "es-words-more-actions",
+  english: "First words: more action words (to wait, to pay)",
+  spanish: "Primeras palabras: más verbos (esperar, pagar)",
+  words: `
+// --- everyday verbs ---
+to have = tener | temer | tender | traer
+to do / to make = hacer | nacer | hacia | poner
+to be able to (can) = poder | podar | pedir | querer
+to say / to tell = decir | decidir | dejar | dormir
+to give = dar | dejar | dato | traer
+to put = poner | poder | ponen | tener
+to bring = traer | traje | tirar | llevar
+to carry / to take along = llevar | lavar | llover | traer
+to take (the bus, a drink) = tomar | tomate | tumbar | tirar
+to wait = esperar | espiar | separar | escapar
+to start = empezar | empujar | pensar | terminar
+to finish = terminar | término | temer | empezar
+to use = usar | usted | asar | pasar
+to need = necesitar | necesidad | necesario | merecer
+to change = cambiar | caminar | cambio | combinar
+// --- coming and going ---
+to go out / to leave = salir | saltar | subir | entrar
+to go in / to enter = entrar | entre | encontrar | salir
+to go up = subir | sufrir | sumar | bajar
+to go down = bajar | bañar | viajar | subir
+to come back / to return = volver | volar | vender | venir
+to drive = manejar | manejo | mandar | mojar
+to visit = visitar | invitar | vigilar | vestir
+to invite = invitar | imitar | evitar | visitar
+// --- thinking and talking ---
+to think = pensar | pesar | pasar | penar
+to know (a fact) = saber | sabor | subir | conocer
+to know (a person or place) = conocer | cocer | conocido | saber
+to understand = entender | tender | entrar | aprender
+to believe = creer | crecer | crear | querer
+to remember = recordar | recortar | regalar | olvidar
+to forget = olvidar | olvido | oliva | recordar
+to ask (a question) = preguntar | pregunta | pedir | contestar
+to ask for / to order = pedir | medir | perder | preguntar
+to answer = contestar | contar | protestar | preguntar
+// --- at home and in stores ---
+to clean = limpiar | lamentar | limpio | llenar
+to pay = pagar | pegar | pagado | gastar
+to spend (money) = gastar | gustar | ganar | pagar
+to try / to taste = probar | probable | prueba | aprobar
+to send = mandar | manchar | andar | manejar
+to rest = descansar | descargar | cansar | despertar
+to turn on (a light) = prender | aprender | prestar | apagar
+to turn off = apagar | pagar | apretar | prender
+to break = romper | robar | ropa | rompe
+to draw = dibujar | dibujo | debajo | pintar
+to paint = pintar | pintor | pinta | dibujar
+`,
+});
+
+esLevel({
+  id: "es-words-short-phrases",
+  english: "First words: short phrases (the big dog)",
+  spanish: "Primeras palabras: frases cortas (el perro grande)",
+  words: `
+// --- two words ---
+my house = mi casa | mis casa | mi casas | me casa
+my brother = mi hermano | mi hermana | mis hermano | me hermano
+my friend (f.) = mi amiga | mi amigo | mis amiga | me amiga
+two cats = dos gatos | dos gato | los gatos | doce gatos
+mom and dad = mamá y papá | mamá y papa | mamá o papá | mamá e papá
+bread and cheese = pan y queso | pan e queso | pan o queso | pan sin queso
+hot coffee = café caliente | caliente café | café calientes | café calor
+a lot of water = mucha agua | mucho agua | muy agua | mucha aguas
+a lot of friends (m.) = muchos amigos | muchas amigos | mucho amigos | muy amigos
+very big = muy grande | mucho grande | muy gran | más grande
+// --- the / a + word + color ---
+the white cat = el gato blanco | el blanco gato | la gato blanca | el gato blanca
+a red apple = una manzana roja | un manzana rojo | una manzana rojo | una roja manzana
+a black horse = un caballo negro | una caballo negra | un caballo negra | un negro caballo
+the yellow house = la casa amarilla | la casa amarillo | el casa amarilla | la amarilla casa
+the green shirt = la camisa verde | el camisa verde | la verde camisa | la camisa verdes
+the red ball = la pelota roja | el pelota rojo | la pelota rojo | la roja pelota
+the blue sky = el cielo azul | la cielo azul | el azul cielo | el cielo azules
+the black shoes = los zapatos negros | las zapatos negras | los zapato negro | los negros zapatos
+the white dogs = los perros blancos | las perros blancas | los perros blanco | los blancos perros
+three red flowers = tres flores rojas | tres flor rojas | tres flores rojos | tres rojas flores
+// --- the / a + word + describing word ---
+the big dog = el perro grande | el grande perro | la perro grande | el perro grandes
+a big city = una ciudad grande | un ciudad grande | una ciudad grandes | una grande ciudad
+a tall man = un hombre alto | una hombre alta | un hombre alta | unos hombre alto
+a happy girl = una niña feliz | un niña feliz | una niña felices | una niña fácil
+the sad boy = el niño triste | la niño triste | el niño tristes | el niña triste
+the old car = el carro viejo | la carro vieja | el carro vieja | el carros viejo
+the new school = la escuela nueva | el escuela nueva | la escuela nuevo | la escuelas nueva
+a fast car = un carro rápido | una carro rápida | un carro rápida | un carros rápido
+an expensive car = un carro caro | una carro cara | un carro cara | un carros caro
+the long street = la calle larga | el calle largo | la calle largo | las calle larga
+the dirty clothes = la ropa sucia | el ropa sucio | la ropa sucio | las ropa sucias
+the empty glass = el vaso vacío | la vaso vacía | el vaso vacía | el vacío vaso
+a cold night = una noche fría | un noche frío | una noche frío | una noche fríos
+two big trees = dos árboles grandes | dos árbol grande | dos árboles grande | dos árbol grandes
+// --- three words ---
+a very good book = un libro muy bueno | un libro mucho bueno | un libro muy buena | una libro muy bueno
+my new phone = mi celular nuevo | mi celular nueva | mis celular nuevo | me celular nuevo
+a cat and a dog = un gato y un perro | una gato y una perro | un gato e un perro | un gato y una perro
+coffee with milk = café con leche | café sin leche | café de lecha | café y leche
+rice with chicken = arroz con pollo | arroz sin pollo | pollo con arroz | arroz con pollos
+a little water = un poco de agua | un poco agua | una poca de agua | un pocos de agua
+in the house = en la casa | en el casa | a la casa | en las casa
+with my friend (m.) = con mi amigo | con mi amiga | sin mi amigo | con me amigo
+the cold water = el agua fría | el agua frío | la agua fría | los agua fría # agua uses el but is feminine
+`,
+});
+
 // ----- 1. Hello! First words -----
 esLevel({
   id: "es-hello",

@@ -275,6 +275,16 @@ const REVIEW_STEPS = [
   { days: 7, sessions: 5 },     // level 6
   { days: 21, sessions: 10 },   // level 7: you really know it
 ];
+// When a word counts as "known well" (the word counts on the home screen and in the lobby).
+// Each word has a score: +1 for a right answer, minus wrongCosts for a wrong one (never below 0 or above most).
+// With 3 answers to pick from in the race, a guess is right 1 time in 3, so a few lucky guesses
+// should not make a word "known"; and one slip should not undo a word you really know (Daniel 2026-12-13).
+const MASTERY = {
+  knownAt: 4,     // known well once the score reaches this (so at least 4 right answers)
+  wrongCosts: 1,  // a wrong answer takes this much off the score
+  most: 6,        // the score stops here (so a well-known word can take a slip or two and stay known)
+};
+
 // Opening the game counts as a new "playing session" only if this many hours
 // have passed since the last one started.
 const SESSION_GAP_HOURS = 1;
@@ -300,12 +310,14 @@ const AUTO_LEVEL = {
                         // means one unlucky slip or one lucky guess hardly ever sends a player to the wrong level.)
   bigJump: 10,          // levels to jump up after passing one, until a level is too hard
   // 2) After that: going UP
-  upLookBack: 5,        // judge by your last 5 answers at this level
-  upIfRight: 0.8,       // move up if at least 80% were right (4 of 5)...
-  upIfFast: 0.4,        // ...and at least 40% were fast (2 of 5)
+  // (Daniel 2026-12-13: in the race there are only 3 answers, and players often guess while they steer,
+  //  so a lucky streak or an unlucky one says little. Once your level is found it moves more slowly.)
+  upLookBack: 10,       // judge by your last 10 answers at this level
+  upIfRight: 0.9,       // move up if at least 90% were right (9 of 10)...
+  upIfFast: 0.4,        // ...and at least 40% were fast (4 of 10)
   // 2) After that: going DOWN
   downLookBack: 10,     // never move down before 10 answers at this level; then judge the last 10
-  downIfRight: 0.4,     // move down if less than 40% were right (3 or fewer of 10)
+  downIfRight: 0.6,     // move down if less than 60% were right (5 or fewer of 10: guessing alone gets about 3 of 10)
 };
 
 // ---------- Teacher decks ("My decks", decks.js) ----------
@@ -488,10 +500,10 @@ const RACE = {
   rimonLife: 4,           // …or by itself after this many seconds (was 25: Daniel 2026-12-09)
   spinTime: 1.0,          // hit by a banana peel, a pigeon or a rimon: you spin round for this many seconds…
   mangoSpinTime: 2.2,     // (…but a MANGO spins you round for longer: Daniel 2026-12-09)
-  spinSpeed: 0.35,        // …and drop to this much of your speed…
+  spinSpeed: 0.2,        // …and drop to this much of your speed…
   spinRecover: 2.5,       // …and for this many seconds after the spin, you speed up slowly again…
   spinRecoverAccel: 0.4,  // …at this much of the usual rate (Daniel 2026-12-09: spinning out should cost more)
-  splatSpeed: 0.35,       // (was 0.6: Daniel 2026-12-13 wanted it slower) hit by a mango, a rimon or a pigeon: its mess covers your screen until you answer a question, and meanwhile the sled follows the path by itself at this much of top speed (Daniel 2026-12-09)
+  splatSpeed: 0.2,        // (was 0.6: Daniel 2026-12-13 wanted it slower) hit by a mango, a rimon or a pigeon: its mess covers your screen until you answer a question, and meanwhile the sled follows the path by itself at this much of top speed (Daniel 2026-12-09)
   itemSafeTime: 2.5,      // after being hit, nothing can hit you again for this many seconds
   mangoSpeed: 3000,       // a thrown mango flies this much faster than the sled that threw it
   mangoRange: 32000,      // …and this far before it lands and splats (was 18000). A mango that misses its sled keeps flying, so it can still hit one further on
@@ -510,6 +522,10 @@ const RACE = {
   penguinFirstDrag: 2.0,  // dragged for this many seconds…
   penguinFirstPull: 1.9,  // …this fast (about 4 road widths in all; it was 11: Daniel 2026-12-09, 3 times too far)…
   penguinFirstKeep: 0.3,  // …slowed to this much of top speed.
+  // Every catch: when the drag time is up, the penguin keeps pulling until the sled is at least this far
+  // past the edge of EVERY path (road widths; a normal path is about 2 wide) (Daniel 2026-12-13)…
+  penguinAway: 2,
+  penguinMoreTime: 3,     // …but never for more than this many seconds longer
   // After a penguin drags you off, the ↩ "back to the path" button is gone: you have to ride back yourself.
   bananaLife: 60,         // a banana peel that nobody hits melts away after this many seconds
   // Running into things. SOFT things (a bush, a snowman): you plough through in a spray of snow, but slower.
@@ -682,13 +698,13 @@ const LOOKS = [
 // Someone who joins a race that is already going rides the plain sled (race-server.js).
 const MOUNTS = [
   { id: "none",       cost: 0,   icon: "🛷", en: "Sled",       he: "מִזְחֶלֶת",       start: 3, top: 4, snow: 2, kg: 9, weight: 2 },
-  { id: "tube",       cost: 10,  icon: "🛟", en: "Snow tube",  he: "צָמִיג",          start: 5, top: 2, snow: 2, kg: 3, weight: 1 },
-  { id: "skis",       cost: 100, icon: "⛷️", en: "Skis",       he: "מִגְלָשַׁיִם",      start: 4, top: 3, snow: 1, hit: 0.4, kg: 4, weight: 1 },
-  { id: "snowboard",  cost: 40, icon: "🏂", en: "Snowboard",  he: "גַּלְשַׁן שֶׁלֶג",    start: 3, top: 4, snow: 1, hit: 0.6, kg: 5, weight: 2 },
+  { id: "tube",       cost: 20,  icon: "🛟", en: "Snow tube",  he: "צָמִיג",          start: 5, top: 2, snow: 2, kg: 3, weight: 1 },
+  { id: "skis",       cost: 200, icon: "⛷️", en: "Skis",       he: "מִגְלָשַׁיִם",      start: 1, top: 5, snow: 1, hit: 0.4, kg: 4, weight: 1 },
+  { id: "snowboard",  cost: 90, icon: "🏂", en: "Snowboard",  he: "גַּלְשַׁן שֶׁלֶג",    start: 3, top: 4, snow: 1, hit: 0.6, kg: 5, weight: 2 },
   { id: "tractor",    cost: 100, icon: "🚜", en: "Tractor",    he: "טְרַקְטוֹר",      start: 3, top: 3, snow: 4, ctf: true, kg: 2000, weight: 5 },
   { id: "bobsled",    cost: 150, icon: "🚀", en: "Bobsled",    he: "בּוֹבְּסְלֵד",     start: 1, top: 5, snow: 1, kg: 200, weight: 4 },
-  { id: "horse",      cost: 300, icon: "🐎", en: "Horse",      he: "סוּס",           start: 4, top: 2, snow: 5, ctf: true, kg: 500, weight: 4 },
-  { id: "snowmobile", cost: 400, icon: "🏍️", en: "Snowmobile", he: "אוֹפַנּוֹעַ שֶׁלֶג",  start: 4, top: 4, snow: 3, kg: 250, weight: 4 },
+  { id: "horse",      cost: 500, icon: "🐎", en: "Horse",      he: "סוּס",           start: 4, top: 2, snow: 5, ctf: true, kg: 500, weight: 4 },
+  { id: "snowmobile", cost: 800, icon: "🏍️", en: "Snowmobile", he: "אוֹפַנּוֹעַ שֶׁלֶג",  start: 4, top: 4, snow: 3, kg: 250, weight: 4 },
 ];
 // What each stat (1–5) does to the sled:
 //   start = × how fast it speeds up, 
@@ -820,7 +836,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-13p";
+const GAME_VERSION = "2026-12-13q";
 
 // ---------- Helpers ----------
 

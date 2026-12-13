@@ -165,6 +165,10 @@ Level {} | Nivel {} | Level {}
 🚪 Leave the game? | 🚪 ¿Salir del juego? | 🚪 Spiel verlassen?
 Yes, leave | Sí, salir | Ja, verlassen
 No, stay | No, me quedo | Nein, bleiben
+🐣 Start with self-steering? | 🐣 ¿Empezar con dirección automática? | 🐣 Mit Selbstlenkung anfangen?
+The sled follows the path by itself, and you only change lanes. You can change this any time in the room. | El trineo sigue el camino solo, y tú solo cambias de carril. Puedes cambiarlo cuando quieras en la sala. | Der Schlitten folgt der Piste von selbst, und du wechselst nur die Spur. Du kannst das jederzeit im Raum ändern.
+Yes, I want to start with self-steering | Sí, quiero empezar con dirección automática | Ja, ich möchte mit Selbstlenkung anfangen
+No, I have some experience with games | No, ya tengo algo de experiencia con juegos | Nein, ich habe etwas Erfahrung mit Spielen
 You're the host: if you leave, the room closes for everyone. | Eres el anfitrión: si sales, la sala se cierra para todos. | Du bist der Gastgeber: Wenn du gehst, schließt der Raum für alle.
 To come back later, join room {} again. | Para volver después, entra otra vez a la sala {}. | Um später zurückzukommen, tritt Raum {} wieder bei.
 

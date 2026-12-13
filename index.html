@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
   <!-- ?v=… = the version: a new number makes phones download the new file instead of using an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=2026-12-13p">
+  <link rel="stylesheet" href="style.css?v=2026-12-13q">
 </head>
 <body>
   <!-- The canvas is a blank drawing area. All of the map and players are painted onto it by draw.js. -->
@@ -464,6 +464,16 @@
     </div>
   </div>
 
+  <!-- The first time someone picks Mt Hermon Racing: start with easy mode (self-steering) or not? (game.js, Daniel 2026-12-13) -->
+  <div id="easy-ask" class="overlay" hidden>
+    <div class="panel leave-panel">
+      <h2><span class="he" lang="he" dir="rtl">🐣 לְהַתְחִיל עִם הֶגֶה אוֹטוֹמָטִי?</span><span class="en">🐣 Start with self-steering?</span></h2>
+      <p class="panel-sub"><span class="he" lang="he" dir="rtl">הַמִּזְחֶלֶת עוֹקֶבֶת אַחֲרֵי הַשְּׁבִיל לְבַד, וְאַתֶּם רַק מַחְלִיפִים נָתִיב. אֶפְשָׁר לְשַׁנּוֹת אֶת זֶה בְּכָל זְמַן בַּחֶדֶר.</span><span class="en">The sled follows the path by itself, and you only change lanes. You can change this any time in the room.</span></p>
+      <button id="easy-ask-yes" class="big-button" type="button"><span class="he" lang="he" dir="rtl">כֵּן, לְהַתְחִיל עִם הֶגֶה אוֹטוֹמָטִי</span><span class="en">Yes, I want to start with self-steering</span></button>
+      <button id="easy-ask-no" class="secondary-button" type="button"><span class="he" lang="he" dir="rtl">לֹא, יֵשׁ לִי קְצָת נִסָּיוֹן בְּמִשְׂחָקִים</span><span class="en">No, I have some experience with games</span></button>
+    </div>
+  </div>
+
   <!-- The shop: looks (outfits) and mounts, bought with mastery points (looks.js controls it) -->
   <div id="looks" class="overlay" hidden>
     <div class="panel looks-panel">
@@ -568,34 +578,34 @@
   <!-- PeerJS: a free library that lets browsers connect directly to each other. -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- The game's code. Order matters: each file can use things from the files above it. -->
-  <script src="map.js?v=2026-12-13p"></script>
-  <script src="rules.js?v=2026-12-13p"></script>
-  <script src="ui-text.js?v=2026-12-13p"></script>
-  <script src="course.js?v=2026-12-13p"></script>
-  <script src="sound.js?v=2026-12-13p"></script>
-  <script src="speech.js?v=2026-12-13p"></script>
-  <script src="levels-b.js?v=2026-12-13p"></script>
-  <script src="levels-es.js?v=2026-12-13p"></script>
-  <script src="words.js?v=2026-12-13p"></script>
-  <script src="progress.js?v=2026-12-13p"></script>
-  <script src="account.js?v=2026-12-13p"></script>
-  <script src="stats.js?v=2026-12-13p"></script>
-  <script src="decks.js?v=2026-12-13p"></script>
-  <script src="looks.js?v=2026-12-13p"></script>
-  <script src="quiz.js?v=2026-12-13p"></script>
-  <script src="ctf-draw.js?v=2026-12-13p"></script>
-  <script src="race-track.js?v=2026-12-13p"></script>
-  <script src="race-draw.js?v=2026-12-13p"></script>
-  <script src="three.min.js?v=2026-12-13p"></script>
-  <script src="race-3d.js?v=2026-12-13p"></script>
-  <script src="network.js?v=2026-12-13p"></script>
-  <script src="server.js?v=2026-12-13p"></script>
-  <script src="ctf-server.js?v=2026-12-13p"></script>
-  <script src="ctf-bots.js?v=2026-12-13p"></script>
-  <script src="race-server.js?v=2026-12-13p"></script>
-  <script src="game.js?v=2026-12-13p"></script>
-  <script src="ctf-game.js?v=2026-12-13p"></script>
-  <script src="race-game.js?v=2026-12-13p"></script>
-  <script src="farm.js?v=2026-12-13p"></script>
+  <script src="map.js?v=2026-12-13q"></script>
+  <script src="rules.js?v=2026-12-13q"></script>
+  <script src="ui-text.js?v=2026-12-13q"></script>
+  <script src="course.js?v=2026-12-13q"></script>
+  <script src="sound.js?v=2026-12-13q"></script>
+  <script src="speech.js?v=2026-12-13q"></script>
+  <script src="levels-b.js?v=2026-12-13q"></script>
+  <script src="levels-es.js?v=2026-12-13q"></script>
+  <script src="words.js?v=2026-12-13q"></script>
+  <script src="progress.js?v=2026-12-13q"></script>
+  <script src="account.js?v=2026-12-13q"></script>
+  <script src="stats.js?v=2026-12-13q"></script>
+  <script src="decks.js?v=2026-12-13q"></script>
+  <script src="looks.js?v=2026-12-13q"></script>
+  <script src="quiz.js?v=2026-12-13q"></script>
+  <script src="ctf-draw.js?v=2026-12-13q"></script>
+  <script src="race-track.js?v=2026-12-13q"></script>
+  <script src="race-draw.js?v=2026-12-13q"></script>
+  <script src="three.min.js?v=2026-12-13q"></script>
+  <script src="race-3d.js?v=2026-12-13q"></script>
+  <script src="network.js?v=2026-12-13q"></script>
+  <script src="server.js?v=2026-12-13q"></script>
+  <script src="ctf-server.js?v=2026-12-13q"></script>
+  <script src="ctf-bots.js?v=2026-12-13q"></script>
+  <script src="race-server.js?v=2026-12-13q"></script>
+  <script src="game.js?v=2026-12-13q"></script>
+  <script src="ctf-game.js?v=2026-12-13q"></script>
+  <script src="race-game.js?v=2026-12-13q"></script>
+  <script src="farm.js?v=2026-12-13q"></script>
 </body>
 </html>

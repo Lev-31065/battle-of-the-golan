@@ -171,8 +171,20 @@ function randomItem(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
+// A word you "know well": its mastery score reached MASTERY.knownAt (rules.js). A right answer adds 1,
+// a wrong one takes MASTERY.wrongCosts away, so a lucky guess or two is not enough, but one slip
+// here and there does not wipe it out either (Daniel 2026-12-13).
+// (Older saved words have no score yet: right 3 times in a row then counted as known, so those start at knownAt.)
+function masteryScore(record) {
+  if (record.score !== undefined) return record.score;
+  return (record.level || 0) >= 3 ? MASTERY.knownAt : record.level || 0;
+}
+function knowsWell(record) {
+  return masteryScore(record) >= MASTERY.knownAt;
+}
+
 // For the home screen: how many words you've practiced, and how many you know well
-// (got right at least 3 times in a row).
+// (see knowsWell).
 function progressSummary() {
   // (Only this course's words: Hebrew answers in the Hebrew course, the others in the Spanish one.)
   const hebrew = /[א-ת]/;
@@ -181,7 +193,7 @@ function progressSummary() {
     .map(([, record]) => record);
   return {
     practiced: records.length,
-    known: records.filter((r) => r.level >= 3).length,
+    known: records.filter(knowsWell).length,
   };
 }
 
@@ -189,7 +201,7 @@ function progressSummary() {
 function deckProgress(deck) {
   const known = deck.words.map(forMyGender).filter((w) => {
     const record = progress.words[wordKey(w)];
-    return record && record.level >= 3;
+    return record && knowsWell(record);
   }).length;
   return { known, total: deck.words.length };
 }
@@ -240,6 +252,8 @@ function recordAnswer(entry, correct) {
   const key = wordKey(entry);
   const record = progress.words[key] || { level: 0 };
   const bestBefore = bestLevel(record);
+  const scoreBefore = masteryScore(record);
+  record.score = Math.max(0, Math.min(MASTERY.most, scoreBefore + (correct ? 1 : -MASTERY.wrongCosts)));
 
   // Right → one level up (it waits longer). Wrong → back to the start.
   record.level = correct ? Math.min(record.level + 1, REVIEW_STEPS.length - 1) : 0;
