@@ -978,11 +978,13 @@ function ctfUpdateHud(p, playing) {
   }
   // The button's words: "Plant" while holding a tree, otherwise "Hit".
   const planting = holdingTree(p);
-  const attackHe = attackButton.querySelector(".he");
-  const attackEn = attackButton.querySelector(".en");
-  if (attackEn.textContent !== (planting ? "Plant" : "Hit")) {
-    attackHe.textContent = planting ? "לִשְׁתֹּל" : "לְהַכּוֹת";
-    attackEn.textContent = planting ? "Plant" : "Hit";
+  const word = planting ? "Plant" : "Hit";
+  if (attackButton.dataset.word !== word) {
+    attackButton.dataset.word = word;
+    // (uiPair, course.js: the two lines in this course's languages. Top = the language you learn.)
+    const [top, , bottom] = uiPair(word, planting ? "לִשְׁתֹּל" : "לְהַכּוֹת");
+    attackButton.querySelector(".he").textContent = top;
+    attackButton.querySelector(".en").textContent = bottom;
   }
   // The Throw button (instead of Hit) while holding something to throw.
   const throwable = heldThrowable(p);

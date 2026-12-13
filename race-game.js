@@ -1893,8 +1893,12 @@ function showRaceWinner() {
   }
   const medals = ["🥇", "🥈", "🥉"];
   const results = order.slice(0, 6).map((p, i) =>
-    p.finished ? `${medals[i] || ordinal(i + 1)} ${p.name} ${formatRaceTime(p.finishTime)}` : `${p.name}: didn't finish`);
-  setBilingual(document.getElementById("winner-score"), results.join(" · "), "הַתּוֹצָאוֹת");
+    p.finished ? `${medals[i] || ordinal(i + 1)} ${p.name} ${formatRaceTime(p.finishTime)}`
+      : `${p.name}: ${COURSE.id === "he" ? "didn't finish" : uiNative("didn't finish", "לֹא סִיֵּם")}`);
+  const scoreEl = document.getElementById("winner-score");
+  if (COURSE.id === "he") setBilingual(scoreEl, results.join(" · "), "הַתּוֹצָאוֹת");
+  // (Other courses, course.js: "Results" in the language you learn, and the list under it.)
+  else setTwoLines(scoreEl, uiLearn("Results"), COURSE.learn, COURSE.native === "en" ? results.join(" · ") : uiOrdinals(results.join(" · ")), COURSE.native);
   raceWinnerEl.hidden = false;
   // Confetti in snowy colors.
   const layer = document.getElementById("confetti");

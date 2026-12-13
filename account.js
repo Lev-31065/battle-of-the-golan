@@ -128,7 +128,8 @@ function updateAccountUI() {
   accountLinks.hidden = !loggedIn;
   document.getElementById("account-chip").hidden = !loggedIn; // (the ✅ in the farm's corner: it opens the menu, farm.js)
   if (loggedIn) {
-    setBilingual(accountEmail, account.user.email, "✅ מְחֻבָּרִים");
+    if (COURSE.id === "he") setBilingual(accountEmail, account.user.email, "✅ מְחֻבָּרִים");
+    else setTwoLines(accountEmail, "✅ " + uiLearn("Logged in"), COURSE.learn, account.user.email, "en"); // (course.js)
   }
   if (typeof updateProgressSummary === "function") updateProgressSummary();
   if (typeof checkStatsOwner === "function") checkStatsOwner(); // the owner's "Usage" button (stats.js)
@@ -343,4 +344,5 @@ function accountChecked(force) {
   account.checked = true;
   if (typeof updateMasteryLine === "function") updateMasteryLine();
   if (typeof farmShowFood === "function") farmShowFood();
+  if (typeof courseCheck === "function") courseCheck(); // (course.js: pick a language, or switch to my account's)
 }

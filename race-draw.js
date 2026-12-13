@@ -674,8 +674,8 @@ function drawRaceScene(ctx, w, h, scene) {
       }
       ctx.drawImage(spritePicture(sprite.type), sx - width / 2, a.y - tall, width, tall);
     }
-    if (seg.line === "start") drawBanner(ctx, w, seg, "מֵרוֹץ הַחֶרְמוֹן · MT HERMON RACING", "#1d4ed8");
-    if (seg.line === "finish") drawBanner(ctx, w, seg, "🏁 כִּנֶּרֶת · KINNERET 🏁", "#0e7490");
+    if (seg.line === "start") drawBanner(ctx, w, seg, uiDot("MT HERMON RACING", "מֵרוֹץ הַחֶרְמוֹן"), "#1d4ed8");
+    if (seg.line === "finish") drawBanner(ctx, w, seg, "🏁 " + uiDot("KINNERET", "כִּנֶּרֶת") + " 🏁", "#0e7490");
     if (seg.gate) drawGate(ctx, w, seg, scene.gate && scene.gate.number === seg.gate.number ? scene.gate : null);
     for (const extra of extrasOn.get(seg.index) || []) {
       const t = clamp01((extra.z - seg.p1.world.z) / L);
@@ -1015,16 +1015,24 @@ function drawGate(ctx, w, seg, info) {
 
 // Hebrew on top (bigger), English underneath (smaller). align = "center", "left" or "right" of x.
 function drawBilingualText(ctx, hebrew, english, x, y, size, color = "#ffffff", align = "center") {
+  // (course.js: in the Spanish and German courses, the two lines are this course's languages.)
+  let topRtl = true;
+  if (COURSE.id !== "he") {
+    const [top, topLang, bottom] = uiPair(english, hebrew);
+    hebrew = top || bottom;
+    english = top ? bottom : "";
+    topRtl = (top ? topLang : COURSE.native) === "he";
+  }
   ctx.lineJoin = "round";
   ctx.strokeStyle = "rgba(15, 23, 42, 0.75)";
   ctx.fillStyle = color;
   ctx.font = `800 ${size}px Rubik, Arial, sans-serif`;
-  ctx.direction = "rtl";
+  ctx.direction = topRtl ? "rtl" : "ltr";
   ctx.textAlign = align;
   ctx.lineWidth = Math.max(3, size / 7);
   ctx.strokeText(hebrew, x, y);
   ctx.fillText(hebrew, x, y);
-  ctx.direction = "ltr";
+  ctx.direction = COURSE.id !== "he" && COURSE.native === "he" ? "rtl" : "ltr"; // (the bottom line: Hebrew in the German course)
   ctx.textAlign = align;
   if (english) {
     const small = Math.round(size * 0.5);
@@ -1126,17 +1134,19 @@ function drawSteerHint(ctx, w, h, size, easy) {
   if (boxW < 120) return; // (no room on a very narrow screen)
   const top = size * 1.5; // (near the top: above the 3… 2… 1…, and not over my sled)
   roundedBox(ctx, (w - boxW) / 2, top, boxW, boxH, 14, "rgba(15, 23, 42, 0.62)");
+  // Two lines for each tip: the big one (Hebrew, or this course's language: course.js) and the small one.
+  const tip = (hebrew, english, at, at2, color) => {
+    const [big, bigLang, small, smallLang] = uiPair(english, hebrew);
+    drawTextInBox(ctx, big, w / 2, top + boxH * at, boxW - 16, boxH * 0.26, size * 0.95, color, bigLang === "he");
+    drawTextInBox(ctx, small, w / 2, top + boxH * at2, boxW - 16, boxH * 0.16, size * 0.55, "#e2e8f0", smallLang === "he", 600);
+  };
   if (easy) {
-    drawTextInBox(ctx, "הַמִּזְחֶלֶת נוֹסַעַת לְבַד", w / 2, top + boxH * 0.16, boxW - 16, boxH * 0.26, size * 0.95, "#ffffff", true);
-    drawTextInBox(ctx, "Easy mode: the sled follows the path by itself", w / 2, top + boxH * 0.36, boxW - 16, boxH * 0.16, size * 0.55, "#e2e8f0", false, 600);
-    drawTextInBox(ctx, "◀ ▶ הַחִצִּים: מַחֲלִיפִים נָתִיב", w / 2, top + boxH * 0.62, boxW - 16, boxH * 0.26, size * 0.95, "#fde047", true);
-    drawTextInBox(ctx, "Tap ◀ or ▶ to change lanes", w / 2, top + boxH * 0.84, boxW - 16, boxH * 0.16, size * 0.55, "#e2e8f0", false, 600);
+    tip("הַמִּזְחֶלֶת נוֹסַעַת לְבַד", "Easy mode: the sled follows the path by itself", 0.16, 0.36, "#ffffff");
+    tip("◀ ▶ הַחִצִּים: מַחֲלִיפִים נָתִיב", "Tap ◀ or ▶ to change lanes", 0.62, 0.84, "#fde047");
     return;
   }
-  drawTextInBox(ctx, "◀ ▶ מַחֲזִיקִים חֵץ: פּוֹנִים", w / 2, top + boxH * 0.16, boxW - 16, boxH * 0.26, size * 0.95, "#ffffff", true);
-  drawTextInBox(ctx, "Hold ◀ or ▶ (or anywhere on that side) to turn", w / 2, top + boxH * 0.36, boxW - 16, boxH * 0.16, size * 0.55, "#e2e8f0", false, 600);
-  drawTextInBox(ctx, "כַּפְתּוֹרֵי הַהַחְלָקָה: רַק לְסִיבוּב חַד", w / 2, top + boxH * 0.62, boxW - 16, boxH * 0.26, size * 0.95, "#fde047", true);
-  drawTextInBox(ctx, "Skid buttons: only for a very sharp bend (sharper, but slower)", w / 2, top + boxH * 0.84, boxW - 16, boxH * 0.16, size * 0.55, "#e2e8f0", false, 600);
+  tip("◀ ▶ מַחֲזִיקִים חֵץ: פּוֹנִים", "Hold ◀ or ▶ (or anywhere on that side) to turn", 0.16, 0.36, "#ffffff");
+  tip("כַּפְתּוֹרֵי הַהַחְלָקָה: רַק לְסִיבוּב חַד", "Skid buttons: only for a very sharp bend (sharper, but slower)", 0.62, 0.84, "#fde047");
 }
 
 

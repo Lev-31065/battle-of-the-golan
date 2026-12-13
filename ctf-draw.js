@@ -289,8 +289,9 @@ function drawBaseLabel(ctx, base, team) {
   ctx.font = "800 26px Rubik, sans-serif";
   ctx.textAlign = "center";
   ctx.fillStyle = COLORS[team];
-  ctx.fillText(team === "blue" ? "BLUE BASE" : "RED BASE", base.x, base.y + base.radius - 44);
-  ctx.fillText(team === "blue" ? "בָּסִיס כָּחֹל" : "בָּסִיס אָדֹם", base.x, base.y + base.radius - 16); // Hebrew underneath
+  const baseWords = team === "blue" ? mapWords("BLUE BASE", "בָּסִיס כָּחֹל") : mapWords("RED BASE", "בָּסִיס אָדֹם");
+  ctx.fillText(baseWords[0], base.x, base.y + base.radius - 44);
+  ctx.fillText(baseWords[1], base.x, base.y + base.radius - 16); // Hebrew underneath
 }
 
 function drawBridge(ctx, b) {
@@ -507,8 +508,9 @@ function drawShopkeeper(ctx, base, team, time) {
   ctx.font = "600 16px Rubik, sans-serif";
   ctx.textAlign = "center";
   ctx.fillStyle = "#fff";
-  ctx.fillText("🛒 SHOP", x, y + 7);
-  drawLabel(ctx, "חֲנוּת", x, y + 34); // Hebrew underneath the counter
+  const shopWords = mapWords("SHOP", "חֲנוּת");
+  ctx.fillText("🛒 " + shopWords[0], x, y + 7);
+  drawLabel(ctx, shopWords[1], x, y + 34); // Hebrew underneath the counter
 }
 
 // The round stand in the middle of each base where the flag lives.
@@ -1623,8 +1625,9 @@ function drawSpeedBox(ctx, box, time) {
     ctx.strokeRect(box.x - box.radius, box.y - box.radius, size, size);
     ctx.setLineDash([]);
     const secondsLeft = Math.ceil(box.respawnAt - time);
-    drawLabel(ctx, `⚡ back in ${secondsLeft}s`, box.x, box.y - 4);
-    drawLabel(ctx, `חוֹזֶרֶת בְּעוֹד ${secondsLeft} שְׁנִיּוֹת`, box.x, box.y + 16);
+    const backWords = mapWords(`⚡ back in ${secondsLeft}s`, `חוֹזֶרֶת בְּעוֹד ${secondsLeft} שְׁנִיּוֹת`);
+    drawLabel(ctx, backWords[0], box.x, box.y - 4);
+    drawLabel(ctx, backWords[1], box.x, box.y + 16);
     return;
   }
 
@@ -1692,8 +1695,9 @@ function drawSpeedBox(ctx, box, time) {
   ctx.fillStyle = "#facc15";
   ctx.fillText("⚡", left + box.radius, box.y - tall + 11);
 
-  drawLabel(ctx, box.name, box.x, top - 40);
-  if (box.nameHe) drawLabel(ctx, box.nameHe, box.x, top - 20); // Hebrew underneath
+  const boxWords = mapWords(box.name, box.nameHe);
+  drawLabel(ctx, boxWords[0], box.x, top - 40);
+  if (boxWords[1]) drawLabel(ctx, boxWords[1], box.x, top - 20); // Hebrew underneath
   drawHealthBar(ctx, box.x, top - 13, box.hp, box.maxHp);
 }
 
@@ -1796,14 +1800,15 @@ function drawEffects(ctx, effects, time) {
       ctx.fillStyle = e.color;
       const y = e.y - t * 45;
       if (e.he) {
-        // Hebrew on top (big), English underneath (smaller).
+        // Hebrew on top (big), English underneath (smaller). (Other courses: their two languages.)
+        const [big, , small] = COURSE.id === "he" ? [e.he, "", e.text] : uiPair(e.text, e.he);
         ctx.font = "800 26px Rubik, sans-serif";
-        ctx.strokeText(e.he, e.x, y);
-        ctx.fillText(e.he, e.x, y);
+        ctx.strokeText(big, e.x, y);
+        ctx.fillText(big, e.x, y);
         ctx.font = "700 17px Rubik, sans-serif";
         ctx.lineWidth = 4;
-        ctx.strokeText(e.text, e.x, y + 22);
-        ctx.fillText(e.text, e.x, y + 22);
+        ctx.strokeText(small, e.x, y + 22);
+        ctx.fillText(small, e.x, y + 22);
       } else {
         // Just one line (like "-25").
         ctx.font = "800 26px Rubik, sans-serif";
@@ -1813,4 +1818,13 @@ function drawEffects(ctx, effects, time) {
       ctx.globalAlpha = 1;
     }
   }
+}
+
+// The two words of a label on the map: [first line, second line]. The Hebrew course: the English,
+// then the Hebrew under it (as always). The other courses (course.js): the language you learn,
+// then your own language.
+function mapWords(english, hebrew) {
+  if (COURSE.id === "he") return [english, hebrew || ""];
+  const [top, , bottom] = uiPair(english, hebrew);
+  return [top || bottom, top ? bottom : ""];
 }

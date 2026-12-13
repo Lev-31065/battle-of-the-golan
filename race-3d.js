@@ -1415,7 +1415,7 @@ function makeSigns() {
     B.box(-half, tall / 2, 0, 0.8, tall, 0.8, rgb3("#475569"));
     B.box(half, tall / 2, 0, 0.8, tall, 0.8, rgb3("#475569"));
     group.add(new THREE.Mesh(B.geometry(), w3.paint));
-    const text = seg.line === "start" ? "מֵרוֹץ הַחֶרְמוֹן · MT HERMON RACING" : "🏁 כִּנֶּרֶת · KINNERET 🏁";
+    const text = seg.line === "start" ? uiDot("MT HERMON RACING", "מֵרוֹץ הַחֶרְמוֹן") : "🏁 " + uiDot("KINNERET", "כִּנֶּרֶת") + " 🏁"; // (uiDot: course.js)
     const board = pictureBoard(half * 2, 4.4, 1200, 100, (g, W, H) => {
       g.fillStyle = seg.line === "start" ? "#1d4ed8" : "#0e7490"; g.fillRect(0, 0, W, H);
       g.fillStyle = "#ffffff"; g.fillRect(0, 6, W, 6); g.fillRect(0, H - 12, W, 6);

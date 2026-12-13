@@ -1305,3 +1305,31 @@ body[data-game="race"] .drop-button { top: 142px; }
 .pet-stat-words { display: flex; gap: 6px; align-items: baseline; flex-basis: 100%; margin: 1px 0 0 23px; }
 .pet-stat-words .he { font-size: 12px; font-weight: 700; direction: rtl; }
 .pet-stat-words .en { font-size: 11px; color: #4b5563; }
+
+/* ---------- The language picker (course.js, Daniel 2026-12-13) ---------- */
+.course-picker {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: center;
+  padding: 12px;
+  background: rgba(20, 40, 20, 0.6);
+}
+.course-picker[hidden] { display: none; }
+.course-panel { position: relative; width: min(420px, 100%); max-height: 100%; overflow-y: auto; text-align: center; }
+.course-title { font-size: 20px; line-height: 1.35; margin: 4px 36px 12px; }
+.course-title span { font-size: 16px; font-weight: 600; color: #4b5563; }
+.course-choice {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  margin: 8px 0; padding: 12px 16px;
+  border: 2px solid #d1d5db; border-radius: 14px; background: #fff;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.course-choice:active { transform: scale(0.98); }
+.course-choice.selected { border-color: #16a34a; background: #f0fdf4; }
+.course-flag { font-size: 34px; line-height: 1; }
+.course-words { display: flex; flex-direction: column; gap: 2px; }
+.course-words b { font-size: 18px; }
+.course-words small { font-size: 13px; color: #4b5563; }
+/* The deck dashboard is made for Hebrew decks: only in the Hebrew course for now. */
+body.course-es #teacher-button, body.course-de #teacher-button { display: none !important; }
+/* German has no "I want" for a boy and for a girl: no picker in the German course. */
+body.course-de .gender-picker { display: none !important; }

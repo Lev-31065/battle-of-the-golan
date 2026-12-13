@@ -817,7 +817,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-13f";
+const GAME_VERSION = "2026-12-13g";
 
 // ---------- Helpers ----------
 
@@ -883,6 +883,11 @@ function setBilingual(element, english, hebrew) {
   const key = english + "|" + (hebrew || "");
   if (element.dataset.bi === key) return;
   element.dataset.bi = key;
+  // (course.js: in the Spanish and German courses, the two lines are this course's languages.)
+  if (typeof uiPair === "function" && COURSE.id !== "he") {
+    setTwoLines(element, ...uiPair(english, hebrew));
+    return;
+  }
   element.textContent = "";
   if (hebrew) {
     const he = document.createElement("span");
