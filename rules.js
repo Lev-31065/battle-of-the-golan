@@ -477,9 +477,11 @@ const RACE = {
   gasBotSpeed: 0.85,      // a bot in the gas slows down to this much (it can't see either)
   mangoSee: 9000,         // a flying mango steers itself toward the nearest sled up to this far ahead of it…
   mangoHome: 0.9,         // …this fast (road widths per second). Was 1.6. A sled that steers hard moves sideways faster than this, so a quick turn dodges it (and the mango flies on)
-  rimonSpeed: 5000,       // a thrown rimon flies this much faster than the sled that threw it… (was 2400: too slow)
+  rimonSpeed: 8000,       // a thrown rimon flies this much faster than the sled that threw it… (was 2400, then 5000: Daniel 2026-12-13 wanted it faster). It flies STRAIGHT over the map, not along the path
   rimonRange: 13000,      // …and lands this far down the path, where it blows up
   rimonArc: 900,          // how high it flies on the way
+  rimonFuse: 1,           // a thrown rimon lies where it lands this many seconds before it blows up (Daniel 2026-12-13)…
+  rimonTouchHigh: 350,    // …unless a sled runs into it first, while it is this low (flying low, or lying there)
   rimonBlast: 1.5,        // the explosion reaches this far sideways (in road widths; a banana peel only reaches 0.3). Was 0.9 (Daniel 2026-12-09: bigger)…
   rimonBlastLong: 2600,   // …and this far up and down the path. Was 1700
   rimonTrigger: 0.45,     // a DROPPED rimon waits on the path and blows up when a sled comes this close sideways…
@@ -489,7 +491,7 @@ const RACE = {
   spinSpeed: 0.35,        // …and drop to this much of your speed…
   spinRecover: 2.5,       // …and for this many seconds after the spin, you speed up slowly again…
   spinRecoverAccel: 0.4,  // …at this much of the usual rate (Daniel 2026-12-09: spinning out should cost more)
-  splatSpeed: 0.6,        // hit by a mango, a rimon or a pigeon: its mess covers your screen until you answer a question, and meanwhile the sled follows the path by itself at this much of top speed (Daniel 2026-12-09)
+  splatSpeed: 0.35,       // (was 0.6: Daniel 2026-12-13 wanted it slower) hit by a mango, a rimon or a pigeon: its mess covers your screen until you answer a question, and meanwhile the sled follows the path by itself at this much of top speed (Daniel 2026-12-09)
   itemSafeTime: 2.5,      // after being hit, nothing can hit you again for this many seconds
   mangoSpeed: 3000,       // a thrown mango flies this much faster than the sled that threw it
   mangoRange: 32000,      // …and this far before it lands and splats (was 18000). A mango that misses its sled keeps flying, so it can still hit one further on
@@ -818,7 +820,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-13o";
+const GAME_VERSION = "2026-12-13p";
 
 // ---------- Helpers ----------
 

@@ -145,7 +145,7 @@ button, select, input { touch-action: manipulation; }
   font-size: 17px;
   line-height: 34px;
   cursor: pointer;
-  z-index: 4;
+  z-index: 25;                 /* above the question popup (20), so sound, leave and full screen still work while a question is up (Daniel 2026-12-13); below "Are you sure?" (40) */
 }
 .hurt-flash {
   position: fixed;

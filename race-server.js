@@ -110,7 +110,7 @@ function raceHandle(p, msg) {
   if (server.phase !== "playing") return;
   if (server.time < server.race.startAt) return; // no moving before "Go!"
   if (msg.type === "gift") { raceGiveGift(p, Number(msg.gate)); return; } // "I got this gate's question right"
-  if (msg.type === "use") { raceUseItem(p, msg.how); return; }            // "I'm using my gift" (how: "drop" = leave a rimon behind me)
+  if (msg.type === "use") { raceUseItem(p, msg.how, Number(msg.heading)); return; }            // "I'm using my gift" (how: "drop" = leave a rimon behind me)
   if (msg.type === "goat") { raceGoatHit(Number(msg.id), Number(msg.dir) < 0 ? -1 : 1); return; } // "I bumped into this goat"
   if (msg.type === "spun") {
     // "I hit a tree or a rock going fast, and I am spinning out." (So every phone shows it.)
@@ -212,7 +212,7 @@ function raceGiveGift(p, number) {
 }
 
 // how = "drop" (a rimon only: leave it behind me) or anything else (the usual way).
-function raceUseItem(p, how) {
+function raceUseItem(p, how, heading) {
   const kind = p.item;
   if (!kind) return;
   p.item = null;
@@ -263,9 +263,19 @@ function raceUseItem(p, how) {
     // A rimon left lying behind the sled, waiting. (Its owner is safe from it for a moment.)
     race.things.push({ id: race.nextThing++, kind, x: p.x, y: p.y - 350, speed: 0, air: 0, owner: p.id, ownerSafeUntil: server.time + 1.5, until: server.time + RACE.rimonLife });
   } else {
-    // A rimon thrown ahead: it flies in an arc from here to where it lands.
+    // A rimon thrown ahead: it flies STRAIGHT over the map the way the sled is going, in an arc, and
+    // does not follow the path's bends (Daniel 2026-12-13). Then it lies there RACE.rimonFuse seconds
+    // and blows up, unless a sled runs into it first (raceThrownRimon).
+    // heading = which way the sled is really moving on the map (the phone sends it); a bot: its nose.
     const from = p.y + RACE.sledLength;
-    race.things.push({ id: race.nextThing++, kind, x: p.x, y: from, speed: Math.max(p.speed, 2500) + RACE.rimonSpeed, air: 0, owner: p.id, thrown: true, fromY: from, landY: p.y + RACE.rimonRange });
+    const at = trackToWorld(from, p.x, {});
+    const way = Number.isFinite(heading) ? heading : at.heading + (p.steer || 0) * RACE.maxTurn;
+    const speed = Math.max(p.speed, 2500) + RACE.rimonSpeed;
+    race.things.push({
+      id: race.nextThing++, kind, x: p.x, y: from, speed, vx: 0, air: 0, owner: p.id, thrown: true,
+      wx: at.x, wz: at.z, fx: Math.sin(way), fz: -Math.cos(way), flySpeed: speed, flown: 0,
+      seg: Math.floor(from / RACE.segmentLength),
+    });
   }
   if (race.things.length > 40) race.things.shift(); // (never too many lying around)
 }
@@ -279,8 +289,9 @@ function raceUpdateThings(dt) {
     if (thing.kind === "penguin") return racePenguin(thing, dt);
     if (thing.kind === "pigeon") return racePigeon(thing, dt);
     if (thing.kind === "eagle") return raceEagle(thing);
+    if (thing.thrown) return raceThrownRimon(thing, everyone, dt);
     const from = thing.y;
-    if (thing.kind === "mango" || thing.thrown) {
+    if (thing.kind === "mango") {
       thing.y += thing.speed * dt;
       if (thing.kind === "mango") {
         // A mango steers itself toward the nearest sled ahead of it (so you don't have to aim exactly).
@@ -299,13 +310,6 @@ function raceUpdateThings(dt) {
     if (thing.kind === "mango") {
       // It splats when it has flown far enough, on an island, or in the lake.
       if (thing.y > thing.endY || thing.y > TRACK.waterZ || offThePath(findSegment(thing.y), thing.x)) return false;
-    } else if (thing.thrown) {
-      // A thrown rimon: up and over, hitting nobody on the way, then BOOM where it lands.
-      const t = (thing.y - thing.fromY) / (thing.landY - thing.fromY);
-      thing.air = Math.sin(Math.max(0, Math.min(1, t)) * Math.PI) * RACE.rimonArc;
-      if (t < 1) return true;
-      raceExplode(thing);
-      return false;
     } else if (server.time > thing.until) {
       if (thing.kind === "rimon") raceExplode(thing); // an old rimon goes off by itself…
       return false;                                   // …and an old banana peel melts away
@@ -323,6 +327,47 @@ function raceUpdateThings(dt) {
     }
     return true;
   });
+}
+
+// A THROWN rimon (Daniel 2026-12-13): it flies straight over the map in an arc (not along the path),
+// lands RACE.rimonRange away, lies there RACE.rimonFuse seconds and blows up. A sled that runs into
+// it while it is low enough to touch (flying low, or lying there) sets it off at once.
+// Its (y, x) on the path are worked out from its spot on the map, so every phone draws it as usual;
+// speed and vx = how fast those change, so phones can move it on between messages.
+const RIMON_SPOT = {};
+function raceThrownRimon(thing, everyone, dt) {
+  const oldY = thing.y, oldX = thing.x;
+  if (thing.landedAt === undefined) {
+    const step = Math.min(thing.flySpeed * dt, RACE.rimonRange - thing.flown);
+    thing.flown += step;
+    thing.wx += thing.fx * step * 0.01; // (map units = track units × 0.01)
+    thing.wz += thing.fz * step * 0.01;
+    const spot = worldToTrack(thing.wx, thing.wz, RIMON_SPOT, thing.seg);
+    thing.seg = spot.index; thing.y = spot.y; thing.x = spot.x;
+    const t = thing.flown / RACE.rimonRange;
+    thing.air = Math.sin(Math.min(1, t) * Math.PI) * RACE.rimonArc;
+    const jumped = Math.abs(thing.y - oldY) > 3000; // (now over another stretch of path: don't move it smoothly)
+    thing.speed = dt > 0 && !jumped ? (thing.y - oldY) / dt : 0;
+    thing.vx = dt > 0 && !jumped ? (thing.x - oldX) / dt : 0;
+    if (t >= 1) { thing.landedAt = server.time; thing.air = 0; thing.speed = 0; thing.vx = 0; }
+  } else if (server.time - thing.landedAt >= RACE.rimonFuse) {
+    raceExplode(thing);
+    return false;
+  }
+  if (thing.air > RACE.rimonTouchHigh) return true; // (high up in its arc: sleds go right under it)
+  // (Where it was over this moment, along the path. Just switched to another stretch of path: only where it is now.)
+  const switched = Math.abs(thing.y - oldY) > 3000;
+  const low = switched ? thing.y : Math.min(thing.y, oldY), high = switched ? thing.y : Math.max(thing.y, oldY);
+  for (const q of everyone) {
+    if (q.id === thing.owner || q.finished || q.air > 150 || server.time < q.safeUntil) continue;
+    if (Math.abs(q.x - thing.x) > RACE.rimonTrigger) continue;
+    // (A player's spot can be a tenth of a second old, so we look a little way behind the sled too.)
+    const back = q.y - 150 - (q.bot ? 0 : Math.max(0, q.speed) * 0.12), front = q.y + RACE.sledLength;
+    if (high < back || low > front) continue;
+    raceExplode(thing);
+    return false;
+  }
+  return true;
 }
 
 // Who each penguin and pigeon goes after (Daniel 2026-12-09). Worked out every moment, for all
@@ -964,7 +1009,7 @@ function raceSnapshot(snap) {
   snap.race = {
     startAt: race.startAt, finishers: race.finishers,
     // (A penguin that has caught a sled also says whose: drag = that sled's id, dir = which way it pulls.)
-    things: race.things.map((thing) => ({ id: thing.id, kind: thing.kind, x: thing.x, y: thing.y, speed: thing.speed, air: Math.round(thing.air || 0), drag: thing.drag || thing.kind === "eagle" ? thing.target : undefined, dir: thing.dir })),
+    things: race.things.map((thing) => ({ id: thing.id, kind: thing.kind, x: thing.x, y: thing.y, speed: thing.speed, vx: thing.vx ? Math.round(thing.vx * 100) / 100 : undefined, air: Math.round(thing.air || 0), drag: thing.drag || thing.kind === "eagle" ? thing.target : undefined, dir: thing.dir })),
     booms: race.booms.map((boom) => ({ id: boom.id, x: boom.x, y: boom.y })), // rimonim that blew up in the last moment
     goats: Object.keys(race.goats).filter((id) => server.time - race.goats[id].at < RACE.goatAway).map((id) => ({ id: Number(id), at: race.goats[id].at, dir: race.goats[id].dir })), // goats that are away right now
   };

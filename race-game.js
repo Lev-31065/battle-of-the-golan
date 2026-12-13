@@ -475,7 +475,9 @@ function useMyItem(how) {
     }
   }
   itemUsedAt = gameTime;
-  sendToServer({ type: "use", how: how || "" });
+  // (heading = which way my sled is really going on the map: a thrown rimon flies straight that way. race-server.js)
+  const heading = roaming ? roamHeading : gameTime - moveAt < 0.3 ? moveHeading : undefined;
+  sendToServer({ type: "use", how: how || "", heading });
   if (me.item === "anona") {
     // An anona is eaten, not thrown: a burst of speed, starting now.
     anonaUntil = gameTime + RACE.anonaTime;
@@ -1695,7 +1697,8 @@ function raceRender() {
     }
     if (victim) return { id: thing.id, kind: thing.kind, dir: thing.dir, dragging: true, air: 0, x: victim.x + thing.dir * 0.32, y: victim.y + RACE.sledLength * 0.45 };
     return {
-      id: thing.id, kind: thing.kind, x: thing.x, air: thing.air || 0,
+      id: thing.id, kind: thing.kind, air: thing.air || 0,
+      x: thing.x + (thing.vx || 0) * Math.max(0, Math.min(0.2, gameTime - raceInfo.thingsAt)), // (a thrown rimon also moves sideways: it flies straight, not along the path)
       y: thing.y + (thing.speed || 0) * Math.max(0, Math.min(0.2, gameTime - raceInfo.thingsAt)),
     };
   });
