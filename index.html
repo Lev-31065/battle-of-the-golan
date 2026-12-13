@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
   <!-- ?v=… = the version: a new number makes phones download the new file instead of using an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=2026-12-13h">
+  <link rel="stylesheet" href="style.css?v=2026-12-13i">
 </head>
 <body>
   <!-- The canvas is a blank drawing area. All of the map and players are painted onto it by draw.js. -->
@@ -120,16 +120,22 @@
   <div id="home" class="screen farm-screen">
     <canvas id="farm3d"></canvas>
     <div class="farm-top">
-      <button id="menu-button" class="farm-chip farm-round" type="button" aria-label="Menu · תַּפְרִיט">☰</button>
-      <!-- My points, and the food in the barn for my animals (farm.js). -->
-      <div class="farm-middle">
-        <p id="farm-points" class="farm-chip farm-points"></p>
-        <p id="farm-food" class="farm-chip farm-food"></p>
+      <!-- ☰ and, beside it, shortcuts with just a picture (Daniel 2026-12-13: no words; the menu
+           explains them): the language I learn, a private room, and my decks (logged in only). -->
+      <div class="farm-quick">
+        <button id="menu-button" class="farm-chip farm-round" type="button" aria-label="Menu · תַּפְרִיט">☰</button>
+        <button id="quick-course" class="farm-chip farm-round farm-quick-icon" type="button" aria-label="Pick language to learn">🌐</button>
+        <button id="quick-private" class="farm-chip farm-round farm-quick-icon" type="button" aria-label="Private room">🔒</button>
+        <button id="quick-decks" class="farm-chip farm-round farm-quick-icon" type="button" aria-label="Decks" hidden>🗂️</button>
       </div>
       <!-- Logging in is optional (account.js). It saves your progress to your account. -->
       <button id="login-button" class="farm-chip farm-login" type="button"><span class="he" lang="he" dir="rtl">הִתְחַבְּרוּת</span><span class="en">🔑 Log in</span></button>
       <button id="account-chip" class="farm-chip farm-login logged-in" type="button" hidden><span class="he" lang="he" dir="rtl">מְחֻבָּרִים</span><span class="en">✅ Logged in</span></button>
     </div>
+    <!-- My points, pinned on the barn, and the food, pinned on the feed bin (farm.js: farmPins
+         moves them with the 3D picture). -->
+    <p id="farm-points" class="farm-chip farm-points farm-pin"></p>
+    <p id="farm-food" class="farm-chip farm-food farm-pin"></p>
     <div class="farm-bottom">
       <!-- The shop, in two doors: animals and vehicles (looks.js: openShop). Inside you can switch. -->
       <button id="shop-animals" class="farm-chip farm-shop" type="button"><span class="farm-shop-icon">🐾</span><span class="he" lang="he" dir="rtl">חַיּוֹת</span><span class="en">Animals</span></button>
@@ -558,33 +564,33 @@
   <!-- PeerJS: a free library that lets browsers connect directly to each other. -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- The game's code. Order matters: each file can use things from the files above it. -->
-  <script src="map.js?v=2026-12-13h"></script>
-  <script src="rules.js?v=2026-12-13h"></script>
-  <script src="ui-text.js?v=2026-12-13h"></script>
-  <script src="course.js?v=2026-12-13h"></script>
-  <script src="sound.js?v=2026-12-13h"></script>
-  <script src="speech.js?v=2026-12-13h"></script>
-  <script src="levels-b.js?v=2026-12-13h"></script>
-  <script src="words.js?v=2026-12-13h"></script>
-  <script src="progress.js?v=2026-12-13h"></script>
-  <script src="account.js?v=2026-12-13h"></script>
-  <script src="stats.js?v=2026-12-13h"></script>
-  <script src="decks.js?v=2026-12-13h"></script>
-  <script src="looks.js?v=2026-12-13h"></script>
-  <script src="quiz.js?v=2026-12-13h"></script>
-  <script src="ctf-draw.js?v=2026-12-13h"></script>
-  <script src="race-track.js?v=2026-12-13h"></script>
-  <script src="race-draw.js?v=2026-12-13h"></script>
-  <script src="three.min.js?v=2026-12-13h"></script>
-  <script src="race-3d.js?v=2026-12-13h"></script>
-  <script src="network.js?v=2026-12-13h"></script>
-  <script src="server.js?v=2026-12-13h"></script>
-  <script src="ctf-server.js?v=2026-12-13h"></script>
-  <script src="ctf-bots.js?v=2026-12-13h"></script>
-  <script src="race-server.js?v=2026-12-13h"></script>
-  <script src="game.js?v=2026-12-13h"></script>
-  <script src="ctf-game.js?v=2026-12-13h"></script>
-  <script src="race-game.js?v=2026-12-13h"></script>
-  <script src="farm.js?v=2026-12-13h"></script>
+  <script src="map.js?v=2026-12-13i"></script>
+  <script src="rules.js?v=2026-12-13i"></script>
+  <script src="ui-text.js?v=2026-12-13i"></script>
+  <script src="course.js?v=2026-12-13i"></script>
+  <script src="sound.js?v=2026-12-13i"></script>
+  <script src="speech.js?v=2026-12-13i"></script>
+  <script src="levels-b.js?v=2026-12-13i"></script>
+  <script src="words.js?v=2026-12-13i"></script>
+  <script src="progress.js?v=2026-12-13i"></script>
+  <script src="account.js?v=2026-12-13i"></script>
+  <script src="stats.js?v=2026-12-13i"></script>
+  <script src="decks.js?v=2026-12-13i"></script>
+  <script src="looks.js?v=2026-12-13i"></script>
+  <script src="quiz.js?v=2026-12-13i"></script>
+  <script src="ctf-draw.js?v=2026-12-13i"></script>
+  <script src="race-track.js?v=2026-12-13i"></script>
+  <script src="race-draw.js?v=2026-12-13i"></script>
+  <script src="three.min.js?v=2026-12-13i"></script>
+  <script src="race-3d.js?v=2026-12-13i"></script>
+  <script src="network.js?v=2026-12-13i"></script>
+  <script src="server.js?v=2026-12-13i"></script>
+  <script src="ctf-server.js?v=2026-12-13i"></script>
+  <script src="ctf-bots.js?v=2026-12-13i"></script>
+  <script src="race-server.js?v=2026-12-13i"></script>
+  <script src="game.js?v=2026-12-13i"></script>
+  <script src="ctf-game.js?v=2026-12-13i"></script>
+  <script src="race-game.js?v=2026-12-13i"></script>
+  <script src="farm.js?v=2026-12-13i"></script>
 </body>
 </html>

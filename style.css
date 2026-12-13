@@ -1333,3 +1333,17 @@ body[data-game="race"] .drop-button { top: 142px; }
 body.course-es #teacher-button, body.course-de #teacher-button { display: none !important; }
 /* German has no "I want" for a boy and for a girl: no picker in the German course. */
 body.course-de .gender-picker { display: none !important; }
+
+/* ---------- Farm: shortcuts beside ☰, and points/food pinned on the barn and the feed bin (Daniel 2026-12-13) ---------- */
+.farm-quick { display: flex; gap: 6px; flex-wrap: wrap; max-width: 62%; }
+.farm-quick-icon { font-size: 20px; }
+.farm-quick-icon[hidden] { display: none; }
+.farm-pin {
+  position: absolute; left: 0; top: 0; z-index: 2;
+  padding: 6px 12px; font-size: 16px;
+  pointer-events: none; white-space: nowrap;
+}
+/* (until the 3D farm has placed them, or if it can't draw: under the top buttons) */
+.farm-pin:not(.placed) { top: 64px; transform: translateX(-50%); }
+#farm-points:not(.placed) { left: 38%; }
+#farm-food:not(.placed) { left: 62%; }

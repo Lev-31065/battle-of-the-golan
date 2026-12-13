@@ -125,6 +125,8 @@ function updateAccountUI() {
   const loggedIn = Boolean(account.user);
   loginButton.hidden = loggedIn;
   accountBox.hidden = !loggedIn;
+  // (the 🗂️ shortcut beside ☰ on the farm: decks are for logged-in players, in the Hebrew course)
+  document.getElementById("quick-decks").hidden = !loggedIn || COURSE.id !== "he";
   accountLinks.hidden = !loggedIn;
   document.getElementById("account-chip").hidden = !loggedIn; // (the ✅ in the farm's corner: it opens the menu, farm.js)
   if (loggedIn) {

@@ -1,7 +1,7 @@
 // farm.js — THE FARM: the home screen (Daniel 2026-12-10).
 //
 // The whole home screen is my farm, drawn in 3D (with the race's own 3D code, race-3d.js):
-//   • a red barn, hay bales, a water trough, trees, and Mt Hermon far away behind;
+//   • a red barn, hay bales, a feed bin (the 🌾 food shows on it, the ⭐ points on the barn), trees, and Mt Hermon far away behind;
 //   • my ANIMALS (the pets I own) walk around freely on the grass. Everybody has the dog, guests too;
 //   • every VEHICLE I own is parked in a row beside the pen (empty: nobody riding it).
 // On top of it (index.html): ☰ (the menu with everything else), my points, "Log in" or ✅, and ▶.
@@ -42,6 +42,30 @@ document.getElementById("menu-button").addEventListener("click", openFarmMenu);
 document.getElementById("account-chip").addEventListener("click", openFarmMenu); // (✅ = my account: Log out is in the menu)
 document.getElementById("menu-close").addEventListener("click", closeFarmMenu);
 farmMenu.addEventListener("click", (event) => { if (event.target === farmMenu) closeFarmMenu(); }); // (tap the dark part = close)
+// The picture-only shortcuts beside ☰ (Daniel 2026-12-13): they do the same as the menu's tiles.
+document.getElementById("quick-course").addEventListener("click", () => openCoursePicker(true));
+document.getElementById("quick-private").addEventListener("click", () => document.getElementById("private-button").click());
+document.getElementById("quick-decks").addEventListener("click", () => document.getElementById("teacher-button").click());
+
+// My points sit on the barn and the food on the feed bin: each frame, move the two chips to where
+// those spots are on the screen.
+const FARM_PINS = [
+  { id: "farm-points", x: FARM.barn.x, y: 15.5, z: FARM.barn.z + 10.5 }, // (the barn's front gable)
+  { id: "farm-food", x: -6, y: 3.4, z: -10 },                            // (just above the feed bin)
+];
+function farmPins() {
+  const box = farmCanvas.getBoundingClientRect();
+  const v = new THREE.Vector3();
+  for (const pin of FARM_PINS) {
+    const chip = document.getElementById(pin.id);
+    v.set(pin.x, pin.y, pin.z).project(farm.camera);
+    // (Kept on the screen, below the buttons at the top and above the ones at the bottom.)
+    const sx = Math.min(box.width - 50, Math.max(50, (v.x + 1) / 2 * box.width));
+    const sy = Math.min(box.height - 120, Math.max(110, (1 - v.y) / 2 * box.height));
+    chip.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy)}px) translate(-50%, -100%)`;
+    chip.classList.add("placed");
+  }
+}
 
 // ---------- Building the farm ----------
 // (Made much nicer on 2026-12-13, Daniel: "better grass, way better graphics, it should look nice":
@@ -293,9 +317,13 @@ function farmBuildings() {
   bale(bx + W / 2 + 5, bz + 4);
   bale(bx + W / 2 + 5, bz - 2);
   bale(bx + W / 2 + 5, bz + 1, 4.4);
-  // A wooden water trough.
+  // A wooden feed bin, heaped with grain (the 🌾 kg shows on it: farmPins). (It was a water trough.)
   B.box(-6, 1.1, -10, 8, 2.2, 2.6, woodDark);
-  B.box(-6, 2.0, -10, 7, 0.4, 1.8, rgb3("#4f9be8"));
+  B.box(-6, 2.05, -10, 7.2, 0.3, 1.9, rgb3("#c8922f"));
+  B.blob(-6, 2.25, -10, 3.3, 0.75, 0.85, rgb3("#e0b04a"), 7, 0.25, rgb3("#f0c862"));
+  for (let k = 0; k < 7; k++) B.blob(-8.6 + k * 0.85, 2.4 + (k % 2) * 0.2, -10 + ((k * 37) % 5 - 2) * 0.18, 0.5, 0.35, 0.5, rgb3(k % 2 ? "#d39b38" : "#ecc15a"), 11 + k, 0.3);
+  // (a little grain spilled on the grass)
+  for (let k = 0; k < 5; k++) B.blob(-10.5 + k * 2.2, 0.08, -8.4 + (k % 2) * 0.5, 0.45, 0.1, 0.35, rgb3("#ddb04e"), 21 + k, 0.2);
   // Stepping stones from the front of the farm up to the barn door, winding a little.
   for (let k = 0; k < 9; k++) {
     const z = f + 3 + k * 3.6, x = bx + Math.sin(k * 0.7) * 2.2;
@@ -653,6 +681,7 @@ function farmFrame(now) {
   }
   farmCamera(time);
   farm.renderer.render(farm.scene, farm.camera);
+  farmPins();
   requestAnimationFrame(farmFrame);
 }
 
