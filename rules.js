@@ -305,8 +305,9 @@ const AUTO_LEVEL = {
   //    until they're next to each other: the highest one passed is your level.
   //    (Only the main "A" levels; B levels and checkpoints are skipped.) Daniel 2026-11-17: the old
   //    one-level-at-a-time climb was far too slow for new players.
-  placePass: 3,         // RIGHT answers minus wrong ones at a level reaches this = passed it (so 3 right in a row, or 4 right + 1 wrong…)
-  placeFail: 2,         // WRONG answers minus right ones reaches this = too hard. (Counting the difference, not just wrong answers,
+  placeWrongCounts: 2,  // each WRONG answer counts as this many (Daniel 2026-12-13: with 3 answers to pick from, guesses are often right; so 1 wrong outweighs 2 right)
+  placePass: 3,         // RIGHT answers minus wrong ones (counted as above) reaches this = passed it (so 3 right in a row, or 5 right + 1 wrong…)
+  placeFail: 3,         // WRONG answers (counted as above) minus right ones reaches this = too hard (2 wrong in a row, or 3 wrong + 3 right…). (Counting the difference, not just wrong answers,
                         // means one unlucky slip or one lucky guess hardly ever sends a player to the wrong level.)
   bigJump: 10,          // levels to jump up after passing one, until a level is too hard
   // 2) After that: going UP
@@ -318,6 +319,8 @@ const AUTO_LEVEL = {
   // 2) After that: going DOWN
   downLookBack: 10,     // never move down before 10 answers at this level; then judge the last 10
   downIfRight: 0.6,     // move down if less than 60% were right (5 or fewer of 10: guessing alone gets about 3 of 10)
+  farDownIfRight: 0.4,  // less than 40% right (about what guessing gets)? Then not 1 step down but…
+  farDownSteps: 4,      // …this many (A and B parts count as one each, so about 2 levels)
 };
 
 // ---------- Teacher decks ("My decks", decks.js) ----------
@@ -836,7 +839,7 @@ const PUBLIC = {
 // Shown small on the home screen, so you can check that a phone has the NEWEST copy of
 // the game (phones keep old copies for a while). Change it with every upload, together
 // with the ?v=… after each script and style.css in index.html.
-const GAME_VERSION = "2026-12-13q";
+const GAME_VERSION = "2026-12-13r";
 
 // ---------- Helpers ----------
 

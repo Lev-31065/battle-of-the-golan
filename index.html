@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
   <!-- ?v=… = the version: a new number makes phones download the new file instead of using an old saved copy. -->
-  <link rel="stylesheet" href="style.css?v=2026-12-13q">
+  <link rel="stylesheet" href="style.css?v=2026-12-13r">
 </head>
 <body>
   <!-- The canvas is a blank drawing area. All of the map and players are painted onto it by draw.js. -->
@@ -394,8 +394,8 @@
       <!-- One row of smaller buttons: the shop (looks.js), and easy mode (the race) or switch team (Capture the Flag). -->
       <div class="lobby-row">
         <button id="lobby-look-button" class="secondary-button" type="button"><span class="he" lang="he" dir="rtl">חֲנוּת</span><span class="en">🛍️ Shop</span></button>
-        <!-- The race only: easy mode on/off (the sled follows the path by itself; the arrows change lanes). race-game.js fills in the words. -->
-        <button id="easy-button" class="secondary-button easy-button" type="button" data-modes="race" hidden></button>
+        <!-- The race only: easy mode on/off (the sled follows the path by itself; the arrows change lanes). A switch: race-game.js fills in the words and slides it on or off. -->
+        <button id="easy-button" class="secondary-button easy-button" type="button" role="switch" aria-checked="false" data-modes="race" hidden><span id="easy-label"></span><span class="switch" aria-hidden="true"><span class="knob"></span></span></button>
         <button id="switch-team" class="secondary-button" type="button" data-modes="ctf"><span class="he" lang="he" dir="rtl">הַחְלָפַת קְבוּצָה</span><span class="en">⇄ Switch team</span></button>
       </div>
       <button id="start-button" class="big-button" type="button" hidden><span class="he" lang="he" dir="rtl">מַתְחִילִים אֶת הַקְּרָב!</span><span class="en">Start the battle!</span></button>
@@ -578,34 +578,34 @@
   <!-- PeerJS: a free library that lets browsers connect directly to each other. -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <!-- The game's code. Order matters: each file can use things from the files above it. -->
-  <script src="map.js?v=2026-12-13q"></script>
-  <script src="rules.js?v=2026-12-13q"></script>
-  <script src="ui-text.js?v=2026-12-13q"></script>
-  <script src="course.js?v=2026-12-13q"></script>
-  <script src="sound.js?v=2026-12-13q"></script>
-  <script src="speech.js?v=2026-12-13q"></script>
-  <script src="levels-b.js?v=2026-12-13q"></script>
-  <script src="levels-es.js?v=2026-12-13q"></script>
-  <script src="words.js?v=2026-12-13q"></script>
-  <script src="progress.js?v=2026-12-13q"></script>
-  <script src="account.js?v=2026-12-13q"></script>
-  <script src="stats.js?v=2026-12-13q"></script>
-  <script src="decks.js?v=2026-12-13q"></script>
-  <script src="looks.js?v=2026-12-13q"></script>
-  <script src="quiz.js?v=2026-12-13q"></script>
-  <script src="ctf-draw.js?v=2026-12-13q"></script>
-  <script src="race-track.js?v=2026-12-13q"></script>
-  <script src="race-draw.js?v=2026-12-13q"></script>
-  <script src="three.min.js?v=2026-12-13q"></script>
-  <script src="race-3d.js?v=2026-12-13q"></script>
-  <script src="network.js?v=2026-12-13q"></script>
-  <script src="server.js?v=2026-12-13q"></script>
-  <script src="ctf-server.js?v=2026-12-13q"></script>
-  <script src="ctf-bots.js?v=2026-12-13q"></script>
-  <script src="race-server.js?v=2026-12-13q"></script>
-  <script src="game.js?v=2026-12-13q"></script>
-  <script src="ctf-game.js?v=2026-12-13q"></script>
-  <script src="race-game.js?v=2026-12-13q"></script>
-  <script src="farm.js?v=2026-12-13q"></script>
+  <script src="map.js?v=2026-12-13r"></script>
+  <script src="rules.js?v=2026-12-13r"></script>
+  <script src="ui-text.js?v=2026-12-13r"></script>
+  <script src="course.js?v=2026-12-13r"></script>
+  <script src="sound.js?v=2026-12-13r"></script>
+  <script src="speech.js?v=2026-12-13r"></script>
+  <script src="levels-b.js?v=2026-12-13r"></script>
+  <script src="levels-es.js?v=2026-12-13r"></script>
+  <script src="words.js?v=2026-12-13r"></script>
+  <script src="progress.js?v=2026-12-13r"></script>
+  <script src="account.js?v=2026-12-13r"></script>
+  <script src="stats.js?v=2026-12-13r"></script>
+  <script src="decks.js?v=2026-12-13r"></script>
+  <script src="looks.js?v=2026-12-13r"></script>
+  <script src="quiz.js?v=2026-12-13r"></script>
+  <script src="ctf-draw.js?v=2026-12-13r"></script>
+  <script src="race-track.js?v=2026-12-13r"></script>
+  <script src="race-draw.js?v=2026-12-13r"></script>
+  <script src="three.min.js?v=2026-12-13r"></script>
+  <script src="race-3d.js?v=2026-12-13r"></script>
+  <script src="network.js?v=2026-12-13r"></script>
+  <script src="server.js?v=2026-12-13r"></script>
+  <script src="ctf-server.js?v=2026-12-13r"></script>
+  <script src="ctf-bots.js?v=2026-12-13r"></script>
+  <script src="race-server.js?v=2026-12-13r"></script>
+  <script src="game.js?v=2026-12-13r"></script>
+  <script src="ctf-game.js?v=2026-12-13r"></script>
+  <script src="race-game.js?v=2026-12-13r"></script>
+  <script src="farm.js?v=2026-12-13r"></script>
 </body>
 </html>

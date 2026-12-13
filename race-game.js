@@ -179,9 +179,9 @@ function showEasyButton() {
   if (easyShown === on) return;
   easyShown = on;
   easyButton.classList.toggle("on", on);
-  // (Short: it shares a row with the shop button. How to play says what easy mode does.)
-  if (on) setBilingual(easyButton, "🐣 Easy mode: ON", "מַצָּב קַל: פּוֹעֵל ✓");
-  else setBilingual(easyButton, "🐣 Easy mode: off", "מַצָּב קַל: כָּבוּי");
+  easyButton.setAttribute("aria-checked", on ? "true" : "false");
+  // (A switch, Daniel 2026-12-13: green and slid right = on. Short: it shares a row with the shop button.)
+  setBilingual(document.getElementById("easy-label"), "🐣 Easy mode", "מַצָּב קַל");
 }
 
 // How many lanes there are on each side of the middle lane here (1 on a normal stretch = 3 lanes in all).

@@ -293,9 +293,18 @@ const AUTO_SLOT = SPANISH_LEVELS ? "autoEs" : "auto";
 function autoState() {
   if (!progress[AUTO_SLOT] || !findDeck(progress[AUTO_SLOT].deckId)) {
     // Everyone starts at the first real level (Nouns), never in the reading basics before it.
-    progress[AUTO_SLOT] = { deckId: LEVELS[FIRST_MAIN].id, placing: true, recent: [], updated: 0, fast: true };
+    progress[AUTO_SLOT] = { deckId: LEVELS[FIRST_MAIN].id, placing: true, recent: [], updated: 0, fast: true, v: 2 };
   }
   const auto = progress[AUTO_SLOT];
+  // Spanish (Daniel 2026-12-13: "still too hard"): levels found before the easier start and the
+  // stricter search were too high. Everyone in Spanish starts the search again from the first words, once.
+  if (AUTO_SLOT === "autoEs" && auto.v !== 2) {
+    Object.assign(auto, { deckId: LEVELS[FIRST_MAIN].id, placing: true, recent: [], fast: true, v: 2 });
+    delete auto.lo;
+    delete auto.hi;
+    delete auto.retried;
+    saveProgress();
+  }
   // Daniel 2026-11-17: everyone whose level was found the OLD, slow way gets the fast search
   // again, starting from the level they're at now (the levels below it count as passed).
   // `fast` marks that it's done, so it happens once (on every phone and account).
@@ -344,7 +353,7 @@ function noteAutoAnswer(correct, seconds) {
     // (A player who was halfway through the OLD climb passed every level below this one.)
     if (auto.lo === undefined) { auto.lo = at - 1; auto.hi = main.length; }
     const rights = auto.recent.filter((a) => a.right).length;
-    const wrongs = auto.recent.length - rights;
+    const wrongs = (auto.recent.length - rights) * AUTO_LEVEL.placeWrongCounts; // (a wrong answer counts as more than one: see rules.js)
     let next = null;   // the level to try next
     let found = null;  // or: this is your level
     if (rights - wrongs >= AUTO_LEVEL.placePass) {
@@ -390,7 +399,9 @@ function noteAutoAnswer(correct, seconds) {
     } else if (forDown.length >= AUTO_LEVEL.downLookBack
         && share(forDown, "right") < AUTO_LEVEL.downIfRight
         && index > 0) {
-      auto.deckId = DECKS[index - 1].id;
+      // (About as many right as guessing would get? Then several levels down at once: it was much too hard.)
+      const steps = share(forDown, "right") < AUTO_LEVEL.farDownIfRight ? AUTO_LEVEL.farDownSteps : 1;
+      auto.deckId = DECKS[Math.max(0, index - steps)].id;
       move = "down";
     }
     if (move) auto.recent = [];

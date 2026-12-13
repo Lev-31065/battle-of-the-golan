@@ -262,6 +262,7 @@ How to play | Cómo jugar | So wird gespielt
 🏁 Slide all the way down from Mt Hermon to the <b>Kinneret</b>. First one there wins! | 🏁 Deslízate desde el Monte Hermón hasta el <b>Kinéret</b>. ¡El primero en llegar gana! | 🏁 Rutsch vom Hermon ganz hinunter zum <b>See Genezareth</b>. Wer zuerst ankommt, gewinnt!
 🐣 Easy mode: ON | 🐣 Modo fácil: ACTIVADO | 🐣 Einfacher Modus: AN
 🐣 Easy mode: off | 🐣 Modo fácil: apagado | 🐣 Einfacher Modus: aus
+🐣 Easy mode | 🐣 Modo fácil | 🐣 Einfacher Modus
 🤫 A secret shortcut! | 🤫 ¡Un atajo secreto! | 🤫 Eine geheime Abkürzung!
 🤫 A secret trail! | 🤫 ¡Un sendero secreto! | 🤫 Ein geheimer Pfad!
 🦅 Too close to a gate! Use the eagle after it | 🦅 ¡Muy cerca de una puerta! Usa el águila después | 🦅 Zu nah an einem Tor! Benutz den Adler danach

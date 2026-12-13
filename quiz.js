@@ -184,13 +184,16 @@ function choose(button) {
   quiz.locked = true;
   const correctAnswer = quiz.entry.hebrew;
   const isRight = button.textContent === correctAnswer;
+  // Only a FIRST try counts (Daniel 2026-12-13). Missed this word already in this popup (it was just
+  // shown in green)? Then a right answer now does not count for my level, my word list or points.
+  const retry = quiz.missed.includes(quiz.entry);
   // Playing on Auto? Your answer (and how fast it was) may move your level (game.js).
-  quizSafely("auto level", () => autoLevelAnswer(isRight, (performance.now() - quiz.shownAt) / 1000));
+  if (!retry) quizSafely("auto level", () => autoLevelAnswer(isRight, (performance.now() - quiz.shownAt) / 1000));
 
   if (isRight) {
     const onCorrect = quiz.onCorrect; // (the reward: kept safe here before anything else runs)
     quizSafely("sound", () => playSound("correct"));
-    quizSafely("saving", () => recordAnswer(quiz.entry, true));
+    if (!retry) quizSafely("saving", () => recordAnswer(quiz.entry, true));
     // Right the FIRST time (nothing missed on this question)? In the race: a corn stalk for my farm (race-game.js).
     if (quiz.missed.length === 0 && typeof raceFirstTry === "function") quizSafely("corn", raceFirstTry);
     // Read it back: Hebrew, then English + Hebrew, then every word you missed.
@@ -211,7 +214,7 @@ function choose(button) {
     if (onCorrect) quizSafely("reward", onCorrect);
   } else {
     quizSafely("sound", () => playSound("wrong"));
-    quizSafely("saving", () => recordAnswer(quiz.entry, false));
+    if (!retry) quizSafely("saving", () => recordAnswer(quiz.entry, false));
     // Remember it for the read-back, and say the right answer in Hebrew now.
     if (!quiz.missed.includes(quiz.entry)) quiz.missed.push(quiz.entry);
     quizSafely("voice", () => speakSteps([{ card: null, lines: [hebrewLine(quiz.entry)] }]));
